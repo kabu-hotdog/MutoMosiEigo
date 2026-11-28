@@ -102,8 +102,66 @@
     throw new Error('bellStops: 停止形が見つからない');
   }
 
+  // 押し順ベルを「好きな順に止める」ための停止位置（画面用）。
+  //   bellStops は「右が最後」の前提だが、実際はどのリールが最後になるか分からない。そこで1本止めるたびに決める。
+  //   fixed = すでに止めたリールの位置 [p|null, p|null, p|null]、reel = いま止めるリール。
+  //   - reel が最後の1本なら { hit, miss }（そのリールの位置。hit はベル成立、miss はハズレ。7 は両方 opts.sevens 個）。
+  //   - まだ後があるなら位置（数値）。残りのどのリールが最後になっても hit / miss の両方が作れる位置だけから選ぶ。
+  //     （1本目: 残り2本のどちらが最後でも、もう1本の位置を選べば hit/miss が両方ある。2本目: 最後の1本で両方ある。）
+  //   全 sevens(0..3)・全6通りの押し順で解があることは総当たりで確かめてある（test/slot-reels.test.js）。
+  function finalAt(pos, k, n) {
+    var hits = [], misses = [], s = pos.slice();
+    for (var z = 0; z < N; z++) {
+      s[k] = z;
+      var key = keyOf(s);
+      if (key === 'bell:' + n) hits.push(z);
+      else if (key === 'miss:' + n) misses.push(z);
+    }
+    return { hits: hits, misses: misses };
+  }
+  function canFinish(pos, k, n) {
+    var j = -1;
+    for (var i = 0; i < 3; i++) if (i !== k && pos[i] == null) j = i;
+    var s = pos.slice(), f;
+    if (j < 0) { f = finalAt(s, k, n); return f.hits.length > 0 && f.misses.length > 0; }
+    for (var q = 0; q < N; q++) {
+      s[j] = q; f = finalAt(s, k, n);
+      if (f.hits.length && f.misses.length) return true;
+    }
+    return false;
+  }
+  function bellNext(fixed, reel, rng, opts) {
+    var n = normSevens('bell', opts);
+    var pos = [0, 1, 2].map(function (i) { return fixed && fixed[i] != null ? fixed[i] : null; });
+    if (pos[reel] != null) throw new Error('bellNext: すでに止まっているリール ' + reel);
+    var free = [0, 1, 2].filter(function (i) { return i !== reel && pos[i] == null; });
+    if (!free.length) {
+      var f = finalAt(pos, reel, n);
+      if (!f.hits.length || !f.misses.length) throw new Error('bellNext: 停止形が見つからない');
+      return { hit: pick(f.hits, rng), miss: pick(f.misses, rng) };
+    }
+    var cands = [];
+    for (var p = 0; p < N; p++) {
+      pos[reel] = p;
+      if (free.every(function (k) { return canFinish(pos, k, n); })) cands.push(p);
+    }
+    if (!cands.length) throw new Error('bellNext: 停止形が見つからない');
+    return pick(cands, rng);
+  }
+  // 停止位置 → '小役:7の個数'（table() と同じ判定を引くだけ）
+  var KEYS = null;
+  function keyOf(s) {
+    if (!KEYS) {
+      KEYS = [];
+      for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) for (var c = 0; c < N; c++) {
+        var t = [a, b, c]; KEYS.push(judge(t).koyaku + ':' + sevensIn(t));
+      }
+    }
+    return KEYS[s[0] * N * N + s[1] * N + s[2]];
+  }
+
   return {
     SYMBOLS: SYMBOLS, STRIPS: STRIPS, LINES: LINES,
-    lineOf: lineOf, visibleLines: visibleLines, judge: judge, stopsFor: stopsFor, bellStops: bellStops
+    lineOf: lineOf, visibleLines: visibleLines, judge: judge, stopsFor: stopsFor, bellStops: bellStops, bellNext: bellNext
   };
 });

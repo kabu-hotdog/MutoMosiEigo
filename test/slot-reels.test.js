@@ -69,3 +69,23 @@ test('chance は 7-7-BAR なので 7 は最低2個（sevens<2 は 2 に丸める
     assert.equal(sevensIn(s), Math.max(2, n));
   }
 });
+
+test('bellNext: どの押し順でも、最後のリールで hit=ベル／miss=ハズレが作れる（7の個数も守る）', () => {
+  const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  for (let n = 0; n <= 3; n++) for (const order of ORDERS) for (let t = 0; t < 40; t++) {
+    const fixed = [null, null, null];
+    fixed[order[0]] = R.bellNext(fixed, order[0], Math.random, { sevens: n });
+    fixed[order[1]] = R.bellNext(fixed, order[1], Math.random, { sevens: n });
+    assert.equal(typeof fixed[order[0]], 'number');
+    const last = R.bellNext(fixed, order[2], Math.random, { sevens: n });
+    const hit = fixed.slice(), miss = fixed.slice();
+    hit[order[2]] = last.hit; miss[order[2]] = last.miss;
+    assert.equal(R.judge(hit).koyaku, 'bell', `n=${n} order=${order}`);
+    assert.equal(R.judge(miss).koyaku, 'miss', `n=${n} order=${order}`);
+    assert.equal(sevensIn(hit), n); assert.equal(sevensIn(miss), n);
+  }
+});
+
+test('bellNext: 止まっているリールを渡すと例外', () => {
+  assert.throws(() => R.bellNext([3, null, null], 0, Math.random));
+});
