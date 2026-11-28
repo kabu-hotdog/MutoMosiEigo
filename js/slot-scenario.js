@@ -60,7 +60,9 @@
     // 違和感・矛盾の演出（仕様 7）
     'telopGlitch', 'silentStop', 'lampDark', 'lampOnly', 'meterOverflow', 'naviHidden',
     // 決定フェーズの毎ゲームの小さな上乗せ
-    'smallUp'
+    'smallUp',
+    // 通常時・前兆のサプライズナビ
+    'surpriseNavi'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -432,6 +434,8 @@
     var zencho = ctx.stage === 'zencho' || cue.stage === 'zencho' || !!cue.battle ||
                  ['at', 'cz', 'fake'].indexOf(cue.reveal) >= 0;
     if (zencho) out.theme = 'zencho';
+    // サプライズナビ（通常時・前兆の押し順ベルで、エンジンが cue.surpriseNavi とナビを返したとき）: 「ナビ発生!?」とナビを光らせる
+    if (cue.surpriseNavi && ctx.navi) add(out, 'lever', { type: 'surpriseNavi', order: ctx.navi.slice(), sound: 'push_appear' });
     // ステージの切り替え（レバー・止まらない）: 空の色が流れて 昼 → 夕方 → 夜 → 前兆ステージ（上がる）/ 戻る（下がる）
     if (cue.stageChange === 'up' || cue.stageChange === 'down') {
       add(out, 'lever', { type: 'stageChange', dir: cue.stageChange, from: ctx.stage || 'day', to: cue.stage || 'day',

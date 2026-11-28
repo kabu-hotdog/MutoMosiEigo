@@ -322,3 +322,18 @@ test('決定フェーズの小さな上乗せ: 毎ゲーム smallUp と counter�
     if (!big) assert.ok(!steps(sc).some(s => s.type === 'uwanose' || s.type === 'sevenLineUwanose'));
   }
 });
+
+test('サプライズナビ: 通常時・前兆で cue.surpriseNavi とナビがあるゲームだけ（止めない）', () => {
+  const rng = seeded(84);
+  for (let i = 0; i < 2000; i++) {
+    const heat = i % 6, on = i % 2 === 0, navi = i % 3 ? [1, 0, 2] : null;
+    const ctx = { mode: 'normal', stage: i % 4 ? 'day' : 'zencho', heat, koyaku: 'bell', navi, cue: { heat, surpriseNavi: on }, events: [] };
+    const sc = S.build(ctx, rng);
+    check(sc, ctx);
+    const st = sc.lever.filter(s => s.type === 'surpriseNavi');
+    assert.equal(st.length, on && navi ? 1 : 0);
+    if (st.length) { assert.equal(st[0].block, false); assert.deepEqual(st[0].order, navi); }
+  }
+  const at = S.build({ mode: 'at', heat: 2, koyaku: 'bell', navi: [0, 1, 2], cue: { heat: 2, surpriseNavi: true }, events: [] }, rng);
+  assert.ok(!at.lever.some(s => s.type === 'surpriseNavi'));
+});

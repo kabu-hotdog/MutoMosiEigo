@@ -198,6 +198,16 @@
     await x.sleep(700);
   });
 
+  // ── サプライズナビ（通常時・前兆）: 「ナビ発生!?」・ナビの ①②③ が光る ──
+  S.register('surpriseNavi', async function (s, x) {
+    var d = x.mk(lcd(), 'snavi', '<b>ナビ発生!?</b>');
+    var marks = $('#navi-marks');
+    if (marks) { marks.classList.add('surprise'); setTimeout(function () { marks.classList.remove('surprise'); }, 1600 / spd()); }
+    for (var k = 0; k < 3; k++) { snd('navi', { pitch: k }); await x.sleep(110); }
+    await x.sleep(700);
+    d.classList.add('out'); gone(d, 300);
+  });
+
   // ── 違和感・矛盾の演出 ──
   // 3. テロップの書き換え: 「残念…」が文字化けのように一瞬 flash（「確定」）に化けて戻る
   S.register('telopGlitch', async function (s, x) {
