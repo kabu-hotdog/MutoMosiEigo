@@ -544,9 +544,9 @@
       add(out, 'lever', { type: 'sevenHeart', got: gotBefore, n: 7 - gotBefore, sound: 'heartbeat' });
     }
     // 7予告（レバー）: このゲームの 7 の数をルーレットで当てる。たまに多めに止まってから「…」で本当の数に直す（上振れのガセだけ）。
-    // このゲームで決着が見える（ラスト1G・7 個に届く）ときは数を出さず「？」。普段も ときどき「？」にして見分けられないようにする
-    if (rng() < 0.65) {
-      var mystery = final || gotBefore + count >= 7 || rng() < 0.2;
+    // 7 が 7 個に届くゲームでは出さない（「？」も出さない）。出す割合 約45%、「？」は約45%（ラスト1G は必ず「？」）。止められない（block）
+    if (gotBefore + count < 7 && rng() < 0.45) {
+      var mystery = final || rng() < 0.42;
       var r = { type: 'sevenRoulette', count: mystery ? null : count, mystery: mystery, sound: 'stepup' };
       if (!mystery && count < 3 && rng() < 0.15) r.gase = count + 1 + Math.floor(rng() * (3 - count));
       add(out, 'lever', r);
@@ -629,7 +629,7 @@
 
   // block = リール（停止）を待たせるか。lever / stop1〜3 では reelDelay・reelHold・freeze だけが待たせ、
   // ほかは停止と並行して再生する。after / next（全停止後・次のレバー）は順番に見せるので待たせる（counter・leverSound を除く）
-  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin'];
+  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette'];
   var NOBLOCK_AFTER = ['counter', 'leverSound'];
   function setBlock(out) {
     TIMINGS.concat(['next']).forEach(function (t) {

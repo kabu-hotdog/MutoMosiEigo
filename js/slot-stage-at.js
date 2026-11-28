@@ -174,9 +174,10 @@
     var b = d.querySelector('b');
     for (var k = 0; k < 9; k++) { b.textContent = String(k % 4); await x.sleep(55 + k * 8); }
     var land = function (v) { b.textContent = v == null ? '？' : String(v); d.classList.toggle('hot', v >= 2); U.restart(b, 'pop', 350); };
-    if (s.mystery) { land(null); await x.sleep(700); }
-    else if (s.gase != null) { land(s.gase); await x.sleep(550); b.textContent = '…'; await x.sleep(450); land(s.count); await x.sleep(600); }
-    else { land(s.count); await x.sleep(700); }
+    // 止められない演出なので短めに
+    if (s.mystery) { land(null); await x.sleep(500); }
+    else if (s.gase != null) { land(s.gase); await x.sleep(450); b.textContent = '…'; await x.sleep(350); land(s.count); await x.sleep(450); }
+    else { land(s.count); await x.sleep(500); }
     d.classList.add('out'); gone(d, 300);
   });
   // 7テンパイ: 止まったリールに 7 が見えていたら、そのリールの枠を光らせ 7 の影をちらつかせる（1 ゲーム 1 リール 1 回）

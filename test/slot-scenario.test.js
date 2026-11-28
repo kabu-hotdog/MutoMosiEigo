@@ -46,7 +46,7 @@ function check(sc, ctx) {
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
@@ -584,25 +584,27 @@ function challengeCase(rng, heat) {
   return { ctx: { mode: 'challenge', heat, koyaku: 'miss', cue, events, challenge: { left, got } }, count, got, gotAfter, last, win };
 }
 
-test('7集め: 7予告はほとんどのゲームで出て、数を出すときは本当の数（ガセは多めに止まってから直すだけ）', () => {
+test('7集め: 7予告は 7 がそろわないゲームの約45%（止められない）。「？」が約45%、数を出すときは本当の数（ガセは多めに止まってから直すだけ）', () => {
   const rng = seeded(71);
-  let n = 0, shown = 0, gase = 0;
-  for (let i = 0; i < 6000; i++) {
+  let n = 0, shown = 0, gase = 0, mystery = 0;
+  for (let i = 0; i < 12000; i++) {
     const c = challengeCase(rng, Math.floor(rng() * 5));
     const sc = S.build(c.ctx, rng);
     const r = sc.lever.find(s => s.type === 'sevenRoulette');
+    if (c.got + c.count >= 7) { assert.equal(r, undefined, '7 がそろうゲームで 7予告'); continue; }
     n++;
     if (!r) continue;
     shown++;
-    assert.equal(r.block, false);
-    // 決着が見えるゲーム（ラスト1G・7 個に届く）は数を出さない
-    if (c.last || c.got + c.count >= 7) assert.ok(r.mystery && r.count == null, JSON.stringify(r));
-    if (!r.mystery) {
+    assert.equal(r.block, true);
+    if (c.last) assert.ok(r.mystery && r.count == null, JSON.stringify(r));   // ラスト1G は「？」
+    if (r.mystery) { mystery++; assert.equal(r.count, null); assert.equal(r.gase, undefined); }
+    else {
       assert.equal(r.count, c.count);
       if (r.gase != null) { gase++; assert.ok(r.gase > c.count && r.gase <= 3, JSON.stringify(r)); }
-    } else assert.equal(r.gase, undefined);
+    }
   }
-  assert.ok(shown / n > 0.55 && shown / n < 0.8, 'rate ' + shown / n);
+  assert.ok(Math.abs(shown / n - 0.45) < 0.03, 'rate ' + shown / n);
+  assert.ok(Math.abs(mystery / shown - 0.45) < 0.05, 'mystery ' + mystery / shown);
   assert.ok(gase > 50);
 });
 
