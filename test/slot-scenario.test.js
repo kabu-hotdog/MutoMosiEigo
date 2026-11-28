@@ -1,0 +1,303 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const S = require('../js/slot-scenario');
+const Engine = require('../js/slot-engine');
+const SPEC = require('../js/slot-spec');
+
+// 種付き乱数（結果を再現できるように）
+function seeded(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const ALL = ['lever', 'stop1', 'stop2', 'stop3', 'after', 'next'];
+const steps = sc => ALL.flatMap(t => sc[t].map(s => Object.assign({ at: t }, s)));
+const MODES = ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'];
+const KOYAKU = ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss'];
+
+// 形と中身の検査（どの ctx でも守ること）
+function check(sc, ctx) {
+  for (const t of ALL) assert.ok(Array.isArray(sc[t]), t);
+  assert.ok(['stop3', 'nextLever', 'battle', null].includes(sc.announce), String(sc.announce));
+  const win = typeof ctx.win === 'boolean' ? ctx.win : S.winOf(ctx.cue, ctx.events);
+  const heat = ctx.heat != null ? ctx.heat : (ctx.cue || {}).heat || 0;
+  for (const s of steps(sc)) {
+    assert.ok(S.TYPES.includes(s.type), 'unknown type ' + s.type);
+    if (S.CONFIRM.includes(s.type)) assert.ok(win, '確定演出が外れで出た: ' + s.type + ' ' + JSON.stringify(ctx.cue));
+    if (s.color != null) {
+      assert.ok(Number.isInteger(s.color) && s.color >= 0 && s.color <= 5, 'color ' + s.color);
+      if (!s.announce) assert.ok(s.color <= heat, `${s.type}@${s.at} color ${s.color} > heat ${heat}`);
+    }
+    if (s.type === 'cutin') { assert.ok(s.n >= 1 && s.n <= 3); if (s.n === 3) assert.equal(s.color, 4); }
+    if (s.type === 'stepup') assert.ok(s.level >= 1 && s.level <= 5);
+    if (s.type === 'push' || s.type === 'czPush') assert.ok(['press', 'long', 'mash'].includes(s.kind));
+  }
+  if (sc.announce === 'nextLever') assert.ok(sc.next.length > 0);
+  else assert.equal(sc.next.length, 0);
+  if (sc.announce) assert.ok(win);
+}
+
+test('winOf: 告知すべき当選', () => {
+  for (const r of ['at', 'cz', 'cz_win', 'continue']) assert.equal(S.winOf({ reveal: r }, []), true, r);
+  for (const r of ['fake', 'cz_lose', 'end', 'ending', null]) assert.equal(S.winOf({ reveal: r }, []), false, String(r));
+  assert.equal(S.winOf({ reveal: null }, [{ type: 'at_start', ceiling: true }]), true);
+  assert.equal(S.winOf(undefined, undefined), false);
+});
+
+// cue と events の組み合わせ（場面ごと）
+function variants(mode) {
+  const v = [{ cue: {}, events: [] }];
+  if (mode === 'normal' || mode === 'zencho') {
+    for (const b of [1, 2, 3]) v.push({ cue: { battle: b, enemy: 2 }, events: [] });
+    for (const battle of [null, 4]) {
+      v.push({ cue: { battle, enemy: 3, reveal: 'at', push: 3 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] });
+      v.push({ cue: { battle, enemy: 1, reveal: 'at', push: 5 }, events: [{ type: 'kiwami_up', reason: 'freeze' }, { type: 'at_start', kiwami: true, freeze: true, ceiling: false }] });
+      v.push({ cue: { battle, enemy: 2, reveal: 'cz', push: 2 }, events: [{ type: 'cz_start' }] });
+      v.push({ cue: { battle, enemy: 3, reveal: 'fake', push: 1 }, events: [] });
+    }
+    v.push({ cue: { stage: 'zencho' }, events: [] });
+    v.push({ cue: {}, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: true }] });
+  }
+  if (mode === 'cz') {
+    v.push({ cue: { reveal: 'cz_win', push: 4 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] });
+    v.push({ cue: { reveal: 'cz_lose', push: 1 }, events: [] });
+  }
+  if (mode === 'decide') {
+    for (const g of [10, 20, 30, 50, 100, 300]) v.push({ cue: {}, events: [{ type: 'uwanose', games: g, phase: 'decide' }] });
+    v.push({ cue: {}, events: [{ type: 'uwanose', games: 50, phase: 'decide' }, { type: 'decide_end', games: 120 }] });
+    v.push({ cue: {}, events: [{ type: 'decide_end', games: 70 }] });
+  }
+  if (mode === 'at') {
+    v.push({ cue: {}, events: [{ type: 'uwanose', games: 30, phase: 'at' }] });
+    v.push({ cue: {}, events: [{ type: 'kiwami_up', reason: 'chance' }] });
+    for (const bg of [1, 2, 3, 4, 5]) v.push({ cue: { bg }, events: [{ type: 'challenge_start' }] });
+    v.push({ cue: { reveal: 'ending' }, events: [{ type: 'ending' }, { type: 'at_end', sets: 3, gain: 2400 }] });
+  }
+  if (mode === 'challenge') {
+    v.push({ cue: { sevens: 2 }, events: [{ type: 'seven', count: 2, got: 5 }], challenge: { left: 5, got: 3 } });
+    v.push({ cue: { sevens: 0 }, events: [{ type: 'seven', count: 0, got: 6 }], challenge: { left: 2, got: 6 } });
+    v.push({ cue: { sevens: 1, reveal: 'continue', push: 3 }, events: [{ type: 'seven', count: 1, got: 7 }, { type: 'continue', reversal: false, kiwami: false }], challenge: { left: 4, got: 6 } });
+    v.push({ cue: { sevens: 3, sevenLine: true, reveal: 'continue', push: 4 }, events: [{ type: 'seven', count: 3, got: 7 }, { type: 'kiwami_up', reason: 'reversal' }, { type: 'continue', reversal: true, kiwami: true }], challenge: { left: 1, got: 4 } });
+    v.push({ cue: { sevens: 1, reveal: 'end', push: 2 }, events: [{ type: 'seven', count: 1, got: 5 }, { type: 'at_end', sets: 1, gain: 100 }], challenge: { left: 1, got: 4 } });
+    v.push({ cue: { sevens: 0, reveal: 'ending' }, events: [{ type: 'seven', count: 0, got: 2 }, { type: 'ending' }] });
+  }
+  return v;
+}
+
+test('あらゆる mode・heat・小役・cue の組み合わせで例外が出ず、規則を守る', () => {
+  const rng = seeded(1);
+  let n = 0;
+  for (const mode of MODES) for (const v of variants(mode)) for (let heat = 0; heat <= 5; heat++) {
+    // 虹（5）はエンジン上、真実が当たりのときだけ。ここでは外れの heat 5 も試す（確定は win でしか出ないこと）
+    for (const koyaku of KOYAKU) for (const kiwami of [false, true]) for (const navi of [null, [2, 0, 1]]) for (let k = 0; k < 4; k++) {
+      const cue = Object.assign({ heat, stage: mode === 'zencho' ? 'zencho' : 'day' }, v.cue);
+      const ctx = { mode, stage: cue.stage, heat, koyaku, cue, events: v.events, navi, kiwami, challenge: v.challenge || null, cz: mode === 'cz' ? { left: 3 } : null };
+      check(S.build(ctx, rng), ctx);
+      n++;
+    }
+  }
+  assert.ok(n > 10000, String(n));
+  // 壊れた入力でも落ちない
+  for (const bad of [undefined, {}, { mode: 'xxx', heat: 99 }, { mode: 'decide', events: null, cue: null }, { mode: 'challenge', heat: -3, cue: { push: 9 } }]) {
+    const sc = S.build(bad, Math.random);
+    for (const t of ALL) assert.ok(Array.isArray(sc[t]));
+  }
+});
+
+test('確定演出（rainbow/blackout/freeze/kyuin/revive）は win のときだけ。win なら必ず告知がある', () => {
+  const rng = seeded(2);
+  const counts = {};
+  for (let i = 0; i < 20000; i++) {
+    const win = rng() < 0.5, heat = Math.floor(rng() * 6), battle = rng() < 0.3 ? 4 : null;
+    const cue = { heat, battle, enemy: 2, reveal: win ? 'at' : 'fake', push: heat };
+    const events = win ? [{ type: 'at_start', kiwami: false, freeze: rng() < 0.1, ceiling: false }] : [];
+    const sc = S.build({ mode: 'normal', stage: 'zencho', heat, koyaku: 'miss', cue, events }, rng);
+    const types = steps(sc).map(s => s.type);
+    if (!win) assert.ok(!types.some(t => S.CONFIRM.includes(t)), types.join(','));
+    else {
+      assert.ok(sc.announce, 'win なのに告知なし');
+      assert.ok(types.includes('rainbow'));
+      counts[sc.announce] = (counts[sc.announce] || 0) + 1;
+      if (types.includes('revive')) counts.revive = (counts.revive || 0) + 1;
+    }
+  }
+  assert.ok(counts.revive > 0, '復活が出ない');
+});
+
+test('告知のタイミング: 第3停止 60 / 後告知 25 / バトル 15（バトルがあるときだけ）', () => {
+  const rng = seeded(3);
+  const tally = (battle) => {
+    const c = { stop3: 0, nextLever: 0, battle: 0 }, N = 20000;
+    for (let i = 0; i < N; i++) {
+      const cue = { heat: 3, battle, enemy: 1, reveal: 'at', push: 3 };
+      c[S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] }, rng).announce]++;
+    }
+    return { stop3: c.stop3 / N, nextLever: c.nextLever / N, battle: c.battle / N };
+  };
+  const b = tally(4);
+  assert.ok(Math.abs(b.stop3 - 0.60) < 0.02 && Math.abs(b.nextLever - 0.25) < 0.02 && Math.abs(b.battle - 0.15) < 0.02, JSON.stringify(b));
+  const nb = tally(null);
+  assert.equal(nb.battle, 0);
+  assert.ok(Math.abs(nb.stop3 - 0.706) < 0.02, JSON.stringify(nb));
+});
+
+test('後告知: next に復活・確定があり、次のレバーで再生できる', () => {
+  const rng = seeded(4);
+  let seen = 0;
+  for (let i = 0; i < 2000; i++) {
+    const sc = S.build({ mode: 'normal', stage: 'zencho', heat: 2, koyaku: 'miss', cue: { heat: 2, reveal: 'cz', push: 2 }, events: [{ type: 'cz_start' }] }, rng);
+    if (sc.announce !== 'nextLever') continue;
+    seen++;
+    assert.ok(sc.next.some(s => s.type === 'rainbow' && /CZ/.test(s.text)));
+    assert.ok(!sc.after.some(s => s.type === 'rainbow'));
+  }
+  assert.ok(seen > 300);
+});
+
+test('決定フェーズ: 上乗せがあるときだけ uwanose ステップ（量・大きさ付き）', () => {
+  const rng = seeded(5);
+  for (let i = 0; i < 5000; i++) {
+    const g = [0, 0, 0, 10, 20, 30, 50, 100, 300][Math.floor(rng() * 9)];
+    const heat = Math.floor(rng() * 6), kiwami = rng() < 0.3;
+    const events = g ? [{ type: 'uwanose', games: g, phase: 'decide' }] : [];
+    const sc = S.build({ mode: 'decide', heat, koyaku: 'bell', cue: { heat }, events, navi: [0, 1, 2], kiwami }, rng);
+    const ups = steps(sc).filter(s => s.type === 'uwanose');
+    if (g) {
+      assert.equal(ups.length, 1);
+      assert.equal(ups[0].amount, g);
+      assert.equal(ups[0].size, { 10: 'xs', 20: 's', 30: 'm', 50: 'l', 100: 'xl', 300: 'max' }[g]);
+      if (kiwami) assert.ok(ups[0].color >= 4);
+      if (g >= 50) assert.ok(ups[0].shake);
+    } else assert.equal(ups.length, 0);
+    assert.ok(sc.lever.some(s => s.type === 'orb' && s.phase === 'appear'));
+    assert.ok(steps(sc).some(s => s.type === 'orb' && s.phase === 'break'));
+    assert.ok(sc.lever.some(s => s.type === 'navi'));
+  }
+  const end = S.build({ mode: 'decide', heat: 1, cue: { heat: 1 }, events: [{ type: 'decide_end', games: 85 }] }, rng);
+  assert.equal(end.after.find(s => s.type === 'decideTotal').total, 85);
+});
+
+test('継続チャレンジ: 最終ゲームは PUSH、ラスト1G の煽り、逆転は reversal777、失敗は fail(remain)', () => {
+  const rng = seeded(6);
+  for (let i = 0; i < 2000; i++) {
+    const heat = Math.floor(rng() * 6);
+    const lose = S.build({ mode: 'challenge', heat, koyaku: 'miss', cue: { heat, sevens: 1, reveal: 'end', push: heat },
+      events: [{ type: 'seven', count: 1, got: 5 }], challenge: { left: 1, got: 4 } }, rng);
+    assert.ok(lose.lever.some(s => s.type === 'lastGame'));
+    assert.ok(lose.after.some(s => s.type === 'push'));
+    assert.equal(lose.after.find(s => s.type === 'fail').remain, 2);
+    assert.ok(lose.after.some(s => s.type === 'sevenFly' && s.count === 1));
+
+    const rev = S.build({ mode: 'challenge', heat: 5, koyaku: 'miss', cue: { heat: 5, sevens: 3, sevenLine: true, reveal: 'continue', push: 5 },
+      events: [{ type: 'seven', count: 3, got: 7 }, { type: 'continue', reversal: true, kiwami: false }], challenge: { left: 1, got: 4 } }, rng);
+    const types = rev.after.map(s => s.type);
+    assert.ok(types.indexOf('push') >= 0 && types.indexOf('push') < types.indexOf('reversal777'), types.join(','));
+    assert.ok(types.includes('rainbow'));
+
+    const early = S.build({ mode: 'challenge', heat, koyaku: 'bell', navi: [1, 0, 2], cue: { heat, sevens: 2, reveal: 'continue', push: heat },
+      events: [{ type: 'seven', count: 2, got: 7 }, { type: 'continue', reversal: false, kiwami: false }], challenge: { left: 6, got: 5 } }, rng);
+    assert.ok(early.after.some(s => s.type === 'push'));
+    assert.ok(!early.after.some(s => s.type === 'reversal777'));
+    assert.ok(early.lever.some(s => s.type === 'remain' && s.n === 2));
+    assert.ok(!early.lever.some(s => s.type === 'lastGame'));
+  }
+});
+
+test('CZ: 帯と最終ゲームの PUSH、成功は告知・失敗は fail', () => {
+  const rng = seeded(7);
+  const win = S.build({ mode: 'cz', heat: 4, koyaku: 'cherry', cue: { heat: 4, reveal: 'cz_win', push: 4 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }], cz: { left: 4 } }, rng);
+  assert.equal(win.lever[0].type, 'czBand');
+  assert.equal(win.lever[0].left, 3);
+  assert.ok(win.after.some(s => s.type === 'czPush'));
+  assert.ok(win.after.some(s => s.type === 'rainbow' && /CZ成功/.test(s.text)));
+  assert.equal(win.announce, 'stop3');
+  const lose = S.build({ mode: 'cz', heat: 1, koyaku: 'miss', cue: { heat: 1, reveal: 'cz_lose', push: 1 }, events: [] }, rng);
+  assert.ok(lose.after.some(s => s.type === 'czPush' && s.color <= 1));
+  assert.ok(lose.after.some(s => s.type === 'fail' && s.kind === 'cz'));
+});
+
+test('前兆バトル: 毎ゲーム battle、決着ゲームは PUSH → 勝敗', () => {
+  const rng = seeded(8);
+  for (let i = 0; i < 1000; i++) {
+    for (const b of [1, 2, 3]) {
+      const sc = S.build({ mode: 'normal', stage: 'zencho', heat: 2, koyaku: 'miss', cue: { heat: 2, battle: b, enemy: 3 }, events: [] }, rng);
+      assert.equal(sc.lever[0].type, 'battle');
+      assert.equal(sc.lever[0].enemy, 3);
+    }
+    const lose = S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue: { heat: 3, battle: 4, enemy: 3, reveal: 'fake', push: 3 }, events: [] }, rng);
+    assert.ok(lose.after.some(s => s.type === 'push'));
+    assert.equal(lose.after[lose.after.length - 1].result, 'lose');
+  }
+});
+
+test('発展: 色は段階的に上がり、カットインは1→2→3（3回目は金）・後半発展や途中止まりもある', () => {
+  const rng = seeded(9);
+  let multi = 0, gold3 = 0, stall = 0, late = 0, N = 5000;
+  for (let i = 0; i < N; i++) {
+    const sc = S.build({ mode: 'normal', stage: 'day', heat: 4, koyaku: 'miss', cue: { heat: 4 }, events: [] }, rng);
+    const chainColors = ['lever', 'stop1', 'stop2', 'stop3'].map(t => Math.max(-1, ...sc[t].filter(s => s.color != null).map(s => s.color)));
+    const cut = steps(sc).filter(s => s.type === 'cutin').map(s => s.n);
+    for (let k = 1; k < cut.length; k++) assert.ok(cut[k] > cut[k - 1], cut.join(','));
+    if (cut.includes(3)) gold3++;
+    if (chainColors.filter(c => c >= 0).length >= 3) multi++;
+    const top = Math.max(...chainColors);
+    if (top < 4) stall++;
+    if (chainColors[3] === 4 && chainColors[2] >= 0 && chainColors[2] <= 2) late++;
+  }
+  assert.ok(multi / N > 0.5, 'multi ' + multi);
+  assert.ok(gold3 > 0 && stall > 0 && late > 0, JSON.stringify({ gold3, stall, late }));
+});
+
+// エンジンで実際に回して、場面ごとの演出の頻度を測る
+function simulate(modelId, games, seed) {
+  const model = SPEC.MODELS[modelId], rng = seeded(seed), fx = seeded(seed + 1), srng = seeded(seed + 2);
+  let st = Engine.initialState();
+  const tally = {};
+  const bump = (k, any) => { const t = tally[k] || (tally[k] = { n: 0, hit: 0 }); t.n++; if (any) t.hit++; };
+  for (let i = 0; i < games; i++) {
+    const before = Engine.publicState(st), hidden = st.mode;
+    const r = Engine.spin(model, 6, st, rng, null, fx);
+    const ctx = S.context(r, before);
+    const sc = S.build(ctx, srng);
+    check(sc, ctx);
+    const any = S.hasAny(sc);
+    const win = S.winOf(r.cue, r.events);
+    if (hidden === 'normal') {
+      bump('normal', any);
+      if (!win && r.cue.heat === 0) bump('normalHeat0Loss', any);
+    }
+    if (hidden === 'zencho') bump('zencho', any);
+    if (['cz', 'decide', 'at', 'challenge'].includes(hidden)) bump(hidden, any);
+    st = r.pendingStop ? Engine.settleStop(model, 6, r.state, r.navi || null, rng).state : r.state;
+  }
+  const rate = {};
+  for (const k in tally) rate[k] = { n: tally[k].n, rate: +(tally[k].hit / tally[k].n).toFixed(3) };
+  return rate;
+}
+
+test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の外れ 25〜35%・前兆中 約70%・AT/CZ 中は毎ゲーム', () => {
+  for (const [m, seed] of [['A', 11], ['B', 12]]) {
+    const r = simulate(m, 60000, seed);
+    assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
+    assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
+    assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
+    for (const k of ['cz', 'decide', 'at', 'challenge']) if (r[k]) assert.equal(r[k].rate, 1, m + ' ' + k);
+  }
+});
+
+test('context: spin の応答と回す前の state から ctx を作る', () => {
+  const ctx = S.context({ koyaku: 'bell', navi: [1, 2, 0], cue: { heat: 3, push: 3, enemy: 2, bg: 4 }, events: [{ type: 'seven', count: 1, got: 3 }] },
+    { mode: 'challenge', stage: 'day', kiwami: true, challenge: { left: 4, got: 2 } });
+  assert.equal(ctx.mode, 'challenge');
+  assert.equal(ctx.heat, 3);
+  assert.equal(ctx.push, 3);
+  assert.deepEqual(ctx.challenge, { left: 4, got: 2 });
+  assert.equal(ctx.kiwami, true);
+});
+
+module.exports = { simulate };
