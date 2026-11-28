@@ -272,6 +272,23 @@
 .lastg{flex-direction:column}
 .lastg small{display:block;font-size:1.1rem;font-style:normal;margin-top:4px}
 
+
+/* ステージの切り替え（前の空が流れて消え、新しいステージが現れる） */
+.stgchg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;animation:skywipe calc(950ms / var(--slot-speed,1)) ease-in forwards}
+.stgchg.sky-day{background:linear-gradient(180deg,#2f8de4,#8fd0ff)}
+.stgchg.sky-evening{background:linear-gradient(180deg,#3a1d5c,#ff9a4d)}
+.stgchg.sky-night{background:linear-gradient(180deg,#02031a,#1d2a66)}
+.stgchg.sky-zencho{background:linear-gradient(180deg,#3a0000,#a01818)}
+.stgchg .ic{font-size:44px;line-height:1}
+.stgchg .ic.from{animation:icout calc(600ms / var(--slot-speed,1)) ease-in forwards}
+.stgchg .ic.to{opacity:0;animation:icin calc(500ms / var(--slot-speed,1)) calc(400ms / var(--slot-speed,1)) ease-out forwards}
+.stgchg b{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-weight:900;font-size:1.2rem;color:#fff;text-shadow:0 2px 3px #000;opacity:0;animation:icin calc(400ms / var(--slot-speed,1)) calc(450ms / var(--slot-speed,1)) forwards}
+@keyframes skywipe{0%,45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+.stgchg.down{animation-name:skywipe2}
+@keyframes skywipe2{0%,45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 100% 0 0)}}
+@keyframes icout{to{transform:translateY(40px) rotate(40deg);opacity:0}}
+@keyframes icin{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+
 /* CZ・エンディング */
 .czband{position:absolute;left:0;right:0;top:24px;text-align:center;font-weight:900;font-style:italic;color:#fff;background:linear-gradient(90deg,transparent,#08a 15%,#0cf 50%,#08a 85%,transparent);text-shadow:0 1px 2px #000;animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out}
 .czband b{color:#ff3}

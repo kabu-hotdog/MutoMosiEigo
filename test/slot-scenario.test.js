@@ -406,7 +406,7 @@ test('PUSH は当たりのゲームでも出る（押した後に告知）。PUS
     assert.ok(!z.stop3.some(s => s.type === 'kyuin'));
     if (z.announce !== 'nextLever') assert.ok(za.indexOf('push') < za.indexOf('rainbow'), za.join(','));
   }
-  assert.ok(winPush > 200, String(winPush));
+  assert.ok(winPush > 120, String(winPush));   // 夜はカットイン（PUSH なし）が増える
 });
 
 test('音と文字: gako は gako の音・継続は continue の音・虹の予告は告知前に行き先を書かない', () => {
@@ -668,4 +668,39 @@ test('カットイン: 熱さごとの回数の割合・3 回目は 2 回の後�
     if (heat <= 1) continue;
     for (let k = 0; k < 3; k++) assert.ok(Math.abs(cnt[k] / any - want[heat][k]) < 0.03, 'heat ' + heat + ' ' + JSON.stringify(cnt));
   }
+});
+
+// ── ステージ ─────────────────────────────────────────────
+test('ステージの切り替え: cue.stageChange があればレバーで stageChange（止まらない）', () => {
+  const rng = seeded(91);
+  for (const dir of ['up', 'down', null]) for (let i = 0; i < 300; i++) {
+    const heat = Math.floor(rng() * 5);
+    const sc = S.build({ mode: 'normal', stage: 'day', heat, koyaku: 'miss', cue: { heat, stage: dir === 'up' ? 'evening' : 'day', stageChange: dir }, events: [] }, rng);
+    const st = sc.lever.filter(s => s.type === 'stageChange');
+    if (!dir) { assert.equal(st.length, 0); continue; }
+    assert.equal(st.length, 1); assert.equal(st[0].dir, dir); assert.equal(st[0].block, false);
+    assert.equal(st[0].from, 'day'); assert.equal(st[0].to, dir === 'up' ? 'evening' : 'day');
+  }
+});
+
+test('ステージごとに出やすい演出: 昼はテロップ・セリフ、夕方は色変化・ステップアップ、夜はカットイン・リール演出（色の上限は同じ）', () => {
+  const rng = seeded(92);
+  const count = (stage, heat, N) => {
+    const c = {};
+    for (let i = 0; i < N; i++) {
+      const ctx = { mode: 'normal', stage, heat, koyaku: 'miss', cue: { heat, stage }, events: [] };
+      const sc = S.build(ctx, rng);
+      check(sc, ctx);
+      for (const s of steps(sc)) c[s.type] = (c[s.type] || 0) + 1;
+    }
+    return t => (c[t] || 0) / N;
+  };
+  const lowDay = count('day', 2, 20000), lowEve = count('evening', 2, 20000), lowNight = count('night', 2, 20000);
+  assert.ok(lowDay('telop') + lowDay('serif') > lowEve('telop') + lowEve('serif'), 'day light');
+  assert.ok(lowEve('tint') > lowDay('tint') && lowEve('tint') > lowNight('tint'), 'evening tint');
+  const hiDay = count('day', 4, 15000), hiEve = count('evening', 4, 15000), hiNight = count('night', 4, 15000);
+  assert.ok(hiEve('stepup') > hiDay('stepup'), 'evening stepup ' + hiEve('stepup') + ' ' + hiDay('stepup'));
+  assert.ok(hiNight('cutin') > hiDay('cutin'), 'night cutin');
+  assert.ok(hiNight('reelDark') + hiNight('reelHold') > hiDay('reelDark') + hiDay('reelHold'), 'night reel');
+  assert.ok(hiDay('telop') > hiNight('telop') * 0.9, 'day telop');
 });

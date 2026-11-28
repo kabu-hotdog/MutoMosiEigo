@@ -42,8 +42,10 @@
   .cab.at-on{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
   .cab.kiwami{border-color:#e8c25a;box-shadow:0 0 0 3px #7a5a00,0 0 30px rgba(255,210,80,.6)}
   .lcd{position:relative;height:170px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b1055,#7597de);display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:8px;color:#fff;transition:background .3s}
-  .lcd.st-evening{background:linear-gradient(135deg,#5a1a3a,#f08a4b)}
-  .lcd.st-night{background:linear-gradient(135deg,#05051a,#232a5c)}
+  /* ステージ: 昼 = 青空と太陽、夕方 = 夕焼け、夜 = 星空と月、前兆 = 赤く脈打つ */
+  .lcd.st-day{background:radial-gradient(circle at 86% 22%,#fff7c2 0 14px,rgba(255,240,160,.55) 15px 26px,transparent 27px),linear-gradient(180deg,#2f8de4,#8fd0ff 70%,#cdeeff)}
+  .lcd.st-evening{background:radial-gradient(circle at 80% 78%,#ffe08a 0 16px,rgba(255,170,90,.5) 17px 30px,transparent 31px),linear-gradient(180deg,#3a1d5c,#c2457a 55%,#ff9a4d)}
+  .lcd.st-night{background:radial-gradient(circle at 84% 24%,#fffbe0 0 12px,transparent 13px),radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 45% 18%,#fff 0 1px,transparent 2px),radial-gradient(circle at 65% 40%,#fff 0 1px,transparent 2px),radial-gradient(circle at 30% 60%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 70%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#02031a,#101a4a 70%,#1d2a66)}
   .lcd.st-zencho{background:linear-gradient(135deg,#3a0000,#a01818);animation:pulse 1.4s ease-in-out infinite alternate}
   @keyframes pulse{from{filter:none}to{filter:brightness(1.25)}}
   .lcd.m-cz{background:linear-gradient(135deg,#00384a,#18b7c9)}

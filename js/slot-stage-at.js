@@ -241,6 +241,18 @@
     await x.sleep(350);
   });
 
+  // ── ステージの切り替え: 前のステージの空が流れて消え、新しいステージが現れる（太陽 → 夕日 → 月 → 炎）──
+  var STAGE_ICON = { day: '☀️', evening: '🌇', night: '🌙', zencho: '🔥' };
+  var STAGE_NAME = { day: '昼', evening: '夕方', night: '夜', zencho: '前兆' };
+  S.register('stageChange', async function (s, x) {
+    var from = STAGE_ICON[s.from] ? s.from : 'day', to = STAGE_ICON[s.to] ? s.to : 'day';
+    var d = x.mk(lcd(), 'stgchg sky-' + from + (s.dir === 'down' ? ' down' : ''),
+      '<span class="ic from">' + STAGE_ICON[from] + '</span><span class="ic to">' + STAGE_ICON[to] + '</span>' +
+      '<b>' + STAGE_NAME[to] + 'ステージ' + (s.dir === 'up' ? '！' : '') + '</b>');
+    await x.sleep(950);
+    d.classList.add('out'); gone(d, 300);
+  });
+
   S.register('ending', async function (s, x) {
     var d = x.mk(cab(), 'ending-ov', '<div class="et">' + esc(s.text || 'ENDING') + '</div><div class="es">おめでとう！！</div>');
     shake(true); confetti(cab(), 70, false); confetti(cab(), 40, true);

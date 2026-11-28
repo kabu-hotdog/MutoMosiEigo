@@ -46,7 +46,9 @@
     'navi', 'orb', 'uwanose', 'counter', 'decideTotal', 'kiwamiUp', 'challengeStart', 'sevenFly', 'remain',
     'lastGame', 'reversal777', 'fail', 'czBand', 'czPush', 'ending',
     // 継続チャレンジの 7 の演出
-    'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain'
+    'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain',
+    // ステージの切り替え
+    'stageChange'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -117,7 +119,7 @@
   function chain(out, H, opts, rng) {
     if (rng() >= opts.rate[H]) return -1;
     // カットインの流れ（通常時・前兆・CZ だけ）。カットインは停止ごとの発展には使わない
-    if (opts.cutins && !opts.battle && rng() < CUTIN_P[H]) return cutinChain(out, H, opts, rng);
+    if (opts.cutins && !opts.battle && rng() < Math.min(1, CUTIN_P[H] * (H >= 5 ? 1 : flavorOf(opts).cut))) return cutinChain(out, H, opts, rng);
     // 頂点の色: 基本は H。途中止まり（金以上 → 1段下。当たりのときは少なめ）。赤の発展が途中で止まるガセは pattern で作る
     var peak = H;
     if (H >= 4 && rng() < (opts.win ? 0.12 : 0.3)) peak = H - 1;
@@ -139,7 +141,8 @@
       else inc = Math.floor(rest / slots) + (rng() < (rest % slots) / slots ? 1 : 0);
       c[i] = c[i - 1] + Math.max(0, Math.min(rest, inc));
     }
-    var family = pickW([['stepup', 45], ['telop', 35], ['mixed', 20]], rng);
+    var fl = flavorOf(opts);
+    var family = pickW(fl.family, rng);
     var st = { cut: 0, lv: 0, k: 0 };
     leverExtras(out, peak, rng);
     for (i = 0; i < n; i++) {
@@ -148,18 +151,28 @@
       if (up) {
         if (i > 0 && rng() < 0.55) add(out, t, { type: 'flash', color: c[i], sound: 'gako' });       // 発展の瞬間
         add(out, t, mainStep(family, c[i], st, opts, rng));
-        if (c[i] >= 2 && t !== 'lever' && rng() < 0.3) add(out, t, { type: 'tint', color: c[i] });
+        if (c[i] >= 2 && t !== 'lever' && rng() < fl.tint) add(out, t, { type: 'tint', color: c[i] });
       } else if (rng() < 0.45) {
         add(out, t, holdStep(c[i], opts, rng));                        // 色はそのまま（煽りを続ける）
       }
-      if (t === 'stop1' && c[i] >= 3 && rng() < 0.25) add(out, t, { type: 'reelDark', color: 3, sound: 'blackout' });
-      if ((t === 'stop2' || t === 'stop3') && c[i] >= 4 && rng() < 0.2) add(out, t, { type: 'reelHold', color: 4, ms: 1200, sound: 'freeze' });
+      if (t === 'stop1' && c[i] >= 3 && rng() < 0.25 * fl.reel) add(out, t, { type: 'reelDark', color: 3, sound: 'blackout' });
+      if ((t === 'stop2' || t === 'stop3') && c[i] >= 4 && rng() < 0.2 * fl.reel) add(out, t, { type: 'reelHold', color: 4, ms: 1200, sound: 'freeze' });
     }
     // 全停止後の PUSH（色 = 熱さの約束）。当たりなら押した後に告知する。決着の PUSH（cue.push）があるゲームでは出さない
     // 金以上のときだけ、まれに（PUSH はアツいとき限定）
     if (opts.push && peak >= 4 && rng() < 0.3) add(out, 'after', pushStep(peak, rng));
     return peak;
   }
+
+  // ── ステージごとの出やすい演出（色の上限は変えない）──
+  //   昼 = テロップ・セリフ、夕方 = 色変化・ステップアップ、夜 = カットイン・リール演出、前兆ステージは夜と同じ傾向
+  var FLAVOR = {
+    day:     { light: [['telop', 55], ['serif', 35], ['flash', 10], ['tint', 0]], family: [['telop', 50], ['stepup', 25], ['mixed', 25]], tint: 0.2, reel: 0.7, cut: 0.8 },
+    evening: { light: [['telop', 20], ['serif', 15], ['flash', 20], ['tint', 45]], family: [['stepup', 65], ['telop', 10], ['mixed', 25]], tint: 0.55, reel: 1.0, cut: 1.0 },
+    night:   { light: [['telop', 30], ['serif', 25], ['flash', 45], ['tint', 0]], family: [['stepup', 40], ['telop', 30], ['mixed', 30]], tint: 0.3, reel: 2.2, cut: 1.5 }
+  };
+  FLAVOR.zencho = FLAVOR.night;
+  function flavorOf(opts) { return FLAVOR[opts && opts.stage] || FLAVOR.day; }
 
   // ── カットイン（レバーで 1〜2 回・止められない。2 回なら最後の停止で 3 回目）──
   // 回数の割合（熱さごと）: 緑 1回85 / 2回止まり15、赤 40 / 45 / 3回15、金 10 / 30 / 60、虹は必ず 3 回（3 回目が虹）。青以下は出さない。
@@ -169,6 +182,10 @@
   var CUTIN_N = { 2: [[1, 85], [2, 15], [3, 0]], 3: [[1, 40], [2, 45], [3, 15]], 4: [[1, 10], [2, 30], [3, 60]], 5: [[3, 1]] };
   function cutinChain(out, H, opts, rng) {
     var n = pickW(CUTIN_N[H], rng);
+    // 夜（と前兆ステージ）はリール演出も付きやすい（赤以上で消灯、金以上で止まらない）
+    var night = opts.stage === 'night' || opts.stage === 'zencho';
+    if (night && H >= 3 && rng() < 0.35) add(out, 'stop1', { type: 'reelDark', color: 3, sound: 'blackout' });
+    if (night && H >= 4 && rng() < 0.25) add(out, 'stop2', { type: 'reelHold', color: 4, ms: 1200, sound: 'freeze' });
     if (n === 1) {
       var c = Math.min(4, H === 2 ? 2 : Math.max(2, H - (rng() < 0.5 ? 1 : 0)));
       add(out, 'lever', { type: 'cutin', n: 1, color: c, rival: false, sound: 'cutin' });
@@ -187,8 +204,9 @@
 
   // 弱い予告（頂点 0〜2）: レバーで軽いものを1つだけ
   function lightLever(out, color, opts, rng) {
-    var kind = pickW([['telop', 45], ['serif', 30], ['flash', 25]], rng);
-    if (kind === 'telop') add(out, 'lever', { type: 'telop', color: color, text: telopText(color, opts), sound: 'telop' });
+    var kind = pickW(flavorOf(opts).light.map(function (x) { return x[0] === 'tint' && color < 1 ? [x[0], 0] : x; }), rng);
+    if (kind === 'tint') add(out, 'lever', { type: 'tint', color: color });
+    else if (kind === 'telop') add(out, 'lever', { type: 'telop', color: color, text: telopText(color, opts), sound: 'telop' });
     else if (kind === 'serif') add(out, 'lever', { type: 'serif', color: color, text: serifText(color, opts, rng) });
     else add(out, 'lever', { type: 'flash', color: color });
     return color;
@@ -397,6 +415,11 @@
     var zencho = ctx.stage === 'zencho' || cue.stage === 'zencho' || !!cue.battle ||
                  ['at', 'cz', 'fake'].indexOf(cue.reveal) >= 0;
     if (zencho) out.theme = 'zencho';
+    // ステージの切り替え（レバー・止まらない）: 空の色が流れて 昼 → 夕方 → 夜 → 前兆ステージ（上がる）/ 戻る（下がる）
+    if (cue.stageChange === 'up' || cue.stageChange === 'down') {
+      add(out, 'lever', { type: 'stageChange', dir: cue.stageChange, from: ctx.stage || 'day', to: cue.stage || 'day',
+                          sound: cue.stageChange === 'up' ? 'stepup' : null });
+    }
     var hp = null, drama = null;
     if (cue.battle) {
       var b = cue.battle;
@@ -407,7 +430,8 @@
       drama = hpBattle(out, ctx, hp, rng);                       // 停止ごとの攻防（チャンス演出の代わり）
     } else {
       // 前兆のステージでは、たまに液晶がざわつく（白）
-      var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5, cutins: true }, rng);
+      var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5, cutins: true,
+                                stage: cue.stage || ctx.stage }, rng);
       if (zencho && got < 0 && rng() < 0.25) add(out, 'lever', { type: 'zenchoAura', color: 0 });
     }
     // 前兆の決着ゲーム: PUSH（色 = cue.push）
