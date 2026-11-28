@@ -162,6 +162,7 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
     try {
       await client.query('BEGIN');
       const { rows: [u] } = await client.query('SELECT COALESCE(medals,0) AS medals FROM users WHERE id=$1 FOR UPDATE', [uid]);
+      if (!u) { await client.query('ROLLBACK'); return res.status(401).json({ error: 'ユーザーがいません' }); }
       if (u.medals < SPEC.BET) { // 精算前のメダルで判定
         await client.query('ROLLBACK');
         return res.status(400).json({ error: 'メダルが足りません', code: 'no_medals' });
@@ -181,7 +182,7 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
       await client.query('COMMIT');
       res.json({ koyaku: r.koyaku, payout: r.payout, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
         events: r.events, medals, state: Engine.publicState(r.state), stats,
-        settledPayout: settled ? settled.payout : null });
+        settledPayout: settled ? settled.payout : null, settledEvents: settled ? settled.events : [] });
     } catch (e) {
       failed = e; // 壊れた接続をプールに戻さない
       await client.query('ROLLBACK').catch(() => {});
@@ -209,6 +210,7 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
     try {
       await client.query('BEGIN');
       const { rows: [u] } = await client.query('SELECT COALESCE(medals,0) AS medals FROM users WHERE id=$1 FOR UPDATE', [uid]);
+      if (!u) { await client.query('ROLLBACK'); return res.status(401).json({ error: 'ユーザーがいません' }); }
       const { state: cur } = await loadState(client, uid, machineId); // 連打判定は使わない
       if (!cur.pending) {
         await client.query('ROLLBACK');
