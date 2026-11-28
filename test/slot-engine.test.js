@@ -1012,3 +1012,43 @@ test('サプライズナビ: 押し順ベル以外・CZ 中には出ない', () 
     assert.ok(!r.cue.surpriseNavi); assert.equal(r.navi, null);
   }
 });
+
+// ---- AT 中のナビ消失 ----
+test('ナビ消失: 隠れたベルはどの押し順でも 8 枚（pending.autoHit）。publicState に正解を出さない', () => {
+  let hidden = 0;
+  for (let i = 0; i < 20000 && hidden < 50; i++) {
+    const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1, atGain: 100 });
+    const r = E.spin(A, 1, st, Math.random, 'bell', Math.random);
+    if (!r.cue.naviHidden) { assert.deepEqual(r.navi, r.state.pending.order); continue; }
+    hidden++;
+    assert.equal(r.navi, null);
+    assert.equal(r.state.pending.autoHit, true);
+    assert.equal(E.publicState(r.state).pending.order, undefined);
+    for (const ord of [[0, 1, 2], [2, 1, 0], null]) {
+      const s = E.settleStop(A, 1, r.state, ord);
+      assert.equal(s.payout, 8); assert.equal(s.correct, true);
+      assert.equal(s.state.atGain, 97 + 8);
+    }
+    assert.equal(E.fromData(r.state).pending.autoHit, true);
+  }
+  assert.ok(hidden > 0);
+});
+
+test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以外は約1.5%。ナビのない場面・ベル以外では出ない', () => {
+  const rate = (st, force, pred) => { let n = 0, m = 0;
+    for (let i = 0; i < 40000; i++) {
+      const r = E.spin(A, 1, Object.assign(E.initialState(), st), Math.random, force, Math.random);
+      if (!pred(r)) continue;
+      m++; if (r.cue.naviHidden) n++;
+    } return n / m; };
+  const up = r => r.events.some(e => (e.type === 'uwanose' && !e.small) || e.type === 'kiwami_up');
+  // 決定フェーズの大きい上乗せ・AT 本編の通常のベル
+  const dec = { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1 };
+  const hit = rate(dec, 'bell', up), miss = rate({ mode: 'at', atLeft: 30, atSets: 1 }, 'bell', r => !up(r));
+  assert.ok(Math.abs(hit - A.naviHide.hit) < 0.08, 'hit ' + hit);
+  assert.ok(Math.abs(miss - A.naviHide.miss) < 0.006, 'miss ' + miss);
+  for (let i = 0; i < 3000; i++) {
+    assert.ok(!E.spin(A, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1 }), Math.random, 'miss', Math.random).cue.naviHidden);
+    assert.ok(!E.spin(A, 1, E.initialState(), Math.random, 'bell', Math.random).cue.naviHidden);
+  }
+});

@@ -66,7 +66,8 @@ function simulate(model, setting, games, seed) {
     if (mode === 'cz' && r.cue.reveal === 'cz_win') czWins++;
     st = r.state;
     if (r.pendingStop) {
-      const order = r.navi || (rng() < 1 / 6 ? st.pending.order : null);
+      // ナビ消失のベル（autoHit）はどの押し順でも 8 枚なので押し順を引かない
+      const order = r.navi || (r.cue.naviHidden ? null : (rng() < 1 / 6 ? st.pending.order : null));
       const s = E.settleStop(model, setting, st, order, rng);
       out += s.payout; count(s.events); st = s.state;
     }

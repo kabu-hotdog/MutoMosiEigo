@@ -480,6 +480,19 @@
     cue.heat = scene === 'decide' ? decideHeat(decideG, fxRng) : heatOf(SPEC.HEAT[scene], truth, fxRng);
     if (push) cue.push = cue.heat;
 
+    // AT 中のナビ消失（上乗せ・極昇格のサイン）: ナビの出る押し順ベルで、このゲームに大きい上乗せ・極への昇格があれば
+    // naviHide.hit、なければ naviHide.miss でナビを消す。消したベルはどの押し順でも 8 枚（pending.autoHit）なので
+    // 払い出しは変わらず、演出の乱数（fxRng）で引く
+    if (inAT(mode) && koyaku === 'bell' && navi && st.pending && st.pending.navi && model.naviHide) {
+      var upHere = events.some(function (e) { return (e.type === 'uwanose' && !e.small) || e.type === 'kiwami_up'; });
+      if (fxRng() < model.naviHide[upHere ? 'hit' : 'miss']) {
+        navi = null;
+        st.pending.navi = false;
+        st.pending.autoHit = true;
+        cue.naviHidden = true;
+      }
+    }
+
     // 前兆の HP バトル（SlotBattle が展開を作る。勝敗 = 前兆の真実、決着ゲームでちょうど KO。乱数は fxRng だけ）
     if (battleZ && Battle) {
       var brng = battleRng(battleZ);
@@ -521,8 +534,9 @@
     rng = rng || Math.random;
     var st = clone(state);
     var want = st.pending.order;
-    var correct = Array.isArray(order) && order.length === 3 &&
-      Number(order[0]) === want[0] && Number(order[1]) === want[1] && Number(order[2]) === want[2];
+    // autoHit = ナビ消失のベル（どの押し順でも当たり）
+    var correct = st.pending.autoHit === true || (Array.isArray(order) && order.length === 3 &&
+      Number(order[0]) === want[0] && Number(order[1]) === want[1] && Number(order[2]) === want[2]);
     var payout = correct ? SPEC.PAYOUT.bell : SPEC.PAYOUT.bellMiss;
     var events = [];
     var startedInAT = st.pending.at === true;
@@ -596,7 +610,7 @@
     st.atGain = num(data.atGain); st.atSets = num(data.atSets);
     var pd = obj(data.pending);
     st.pending = pd && Array.isArray(pd.order) && pd.order.length === 3
-      ? { order: pd.order, navi: pd.navi === true, at: pd.at === true } : null;
+      ? { order: pd.order, navi: pd.navi === true, at: pd.at === true, autoHit: pd.autoHit === true } : null;
     st.forceReversal = data.forceReversal === true;
     st.forceHiki = data.forceHiki === true;
     st.forceRetry = data.forceRetry === true;
