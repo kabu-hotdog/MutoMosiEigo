@@ -51,8 +51,7 @@
     normal:    [0.26, 0.3, 0.6, 1, 1, 1],
     zencho:    [0.57, 0.75, 0.9, 1, 1, 1],
     cz:        [0.55, 0.75, 0.92, 1, 1, 1],
-    at:        [0.12, 0.45, 0.8, 1, 1, 1],
-    challenge: [0.45, 0.7, 0.9, 1, 1, 1]
+    at:        [0.6, 0.8, 1, 1, 1, 1]           // AT 本編・継続チャレンジ: 上乗せ・昇格のあるゲームだけ（atTeaser）
   };
   var TELOP = ['？', '？？', 'チャンス！', '大チャンス！！', '激アツ！！', '激アツ！！'];  // 5 は告知前は行き先を書かない（telopText）
   var SERIF = [['ん？', 'なにか来る…？', '気のせい？'], ['来るかも？', 'ちょっと期待'], ['いけそう！', 'チャンスだよ！'],
@@ -273,7 +272,8 @@
     var style = timing === 'stop3' && (mode === 'cz' || mode === 'challenge')
       ? pickW([['blackout', 30], ['plain', 70]], rng)
       : pickW([['kyuin', 40], ['blackout', 30], ['plain', hasPush ? 30 : 10]], rng);
-    var revive = timing !== 'nextLever' && !(atStart && atStart.freeze) && rng() < 0.12;
+    // 復活: 継続チャレンジでは使わない（7 が 7 個そろえば継続は見えている）
+    var revive = timing !== 'nextLever' && mode !== 'challenge' && !(atStart && atStart.freeze) && rng() < 0.12;
     var steps = revealSteps(text, style, rng);
 
     if (timing === 'nextLever') {
@@ -298,6 +298,8 @@
       if (cue.battle !== 4) add(out, 'after', { type: 'telop', color: 0, text: '……', sound: null });
       add(out, 'after', { type: 'revive', sound: 'kyuin', announce: true });
     }
+    // 継続チャレンジは 7 に関係する演出だけ（告知は虹だけでテロップは足さない）
+    if (mode === 'challenge') steps = steps.filter(function (x) { return x.type === 'rainbow'; });
     out.after = out.after.concat(steps);
   }
 
@@ -346,7 +348,7 @@
     for (var i = 0; i < T.length; i++) {
       var to = i === T.length - 1 && rng() < 0.6 ? peak : Math.min(peak, c + (rng() < 0.5 ? 1 : 0));
       if (to > c) { c = to; add(out, T[i], { type: 'orb', phase: 'up', color: c, sound: 'stepup' }); }
-      else if (c >= 2 && rng() < 0.3) add(out, T[i], { type: 'serif', color: c, text: serifText(c, ctx, rng) });
+      // （ベル揃いなどのゲームに煽りは足さない。玉の色の変化だけ）
     }
     if (peak > c) { c = peak; add(out, 'stop3', { type: 'orb', phase: 'up', color: c, sound: 'stepup' }); }
     var ups = allEv(ctx.events, 'uwanose');
@@ -371,7 +373,7 @@
   function sceneAt(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
-    chain(out, H, { rate: RATE.at, win: false, t5: ctx.t5 }, rng);
+    atTeaser(out, ctx, rng);
     var ups = allEv(ctx.events, 'uwanose');
     for (var u = 0; u < ups.length; u++) {
       var g = ups[u].games | 0, look = uwanoseLook(g, ctx.kiwami);
@@ -384,6 +386,14 @@
       var bg = Math.max(1, Math.min(5, ctx.bg | 0 || 1));
       add(out, 'after', { type: 'challengeStart', bg: bg, text: ['', '普通', 'チャンス', 'チャンス！！', '激アツ', '継続確定'][bg], sound: 'telop' });
     }
+  }
+
+  // AT 中（決定フェーズ以外）の予告: ベル・リプレイ・ハズレのゲームには出さない。
+  // 上乗せ・極への昇格があるゲームだけ発展する予告、レア小役は軽いもの1つ（＋違和感）。
+  function atTeaser(out, ctx, rng) {
+    var real = !!(findEv(ctx.events, 'uwanose') || findEv(ctx.events, 'kiwami_up'));
+    if (real) chain(out, ctx.heat, { rate: RATE.at, win: false, t5: ctx.t5 }, rng);
+    else if (RARE.indexOf(ctx.koyaku) >= 0 && ctx.heat >= 1) lightLever(out, Math.min(2, ctx.heat), ctx, rng);
   }
 
   function kiwamiSteps(out, events, reason) {
@@ -404,7 +414,7 @@
     add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore != null ? Math.max(0, leftBefore - 1) : null, got: gotBefore });
     if (leftBefore === 1) add(out, 'lever', { type: 'lastGame', text: 'ラスト1G', sound: 'telop' });
     else if (7 - gotBefore <= 2 && gotBefore < 7) add(out, 'lever', { type: 'remain', n: 7 - gotBefore, gamesLeft: leftBefore, sound: 'telop' });
-    chain(out, H, { rate: RATE.challenge, win: ctx.win, t5: ctx.t5 }, rng);
+    // 7 に関係しない予告（発展・レア役の煽り）は出さない
     var cont = findEv(ctx.events, 'continue');
     var final = ctx.push != null;
     if (cue.sevenLine && cont && cont.reversal) {
@@ -414,7 +424,6 @@
       if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
       out.announce = 'stop3';
       out.after.push({ type: 'rainbow', text: '奇跡の逆転！', sound: 'continue', announce: true });
-      out.after.push({ type: 'telop', color: 5, text: '継続！', sound: null, announce: true });
       kiwamiSteps(out, ctx.events, 'reversal');
       return;
     }
@@ -464,7 +473,7 @@
     // AT 中以外で AT が始まった（天井など、上で告知していない当選）
     if (c.win && !out.announce) announceWin(out, c, events, rng);
     // レア小役の違和感（停止音・枠の光・ランプ）
-    if (RARE.indexOf(c.koyaku) >= 0) {
+    if (RARE.indexOf(c.koyaku) >= 0 && c.mode !== 'challenge') {
       out.stop1.unshift({ type: 'rareSign', koyaku: c.koyaku, sound: 'reel_stop_special', lamp: c.koyaku === 'chance' ? 'blink' : 'glow' });
     }
     if (findEv(events, 'ending')) out.after.push({ type: 'ending', text: 'ENDING', sound: 'ending' });

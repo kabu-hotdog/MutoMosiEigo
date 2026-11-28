@@ -392,4 +392,56 @@ test('音と文字: gako は gako の音・継続は continue の音・虹の予
   assert.ok(gako > 0);
 });
 
+test('AT 中のベル・リプレイ・ハズレには予告を出さない（上乗せ・昇格・レア役のときだけ）', () => {
+  const rng = seeded(15);
+  const TEASER = ['telop', 'serif', 'cutin', 'flash', 'tint', 'stepup', 'reelDelay', 'reelDark', 'reelHold', 'leverSound', 'push'];
+  const teasers = sc => steps(sc).filter(s => TEASER.includes(s.type) && !s.announce);
+  for (let i = 0; i < 3000; i++) for (const mode of ['at', 'decide', 'challenge']) for (const koyaku of ['bell', 'replay', 'miss']) {
+    const heat = Math.floor(rng() * 6);
+    const ev = mode === 'decide' ? []  // 上乗せのある決定フェーズは「後乗せ！？」などの上乗せの流れを出してよい
+      : mode === 'challenge' ? [{ type: 'seven', count: 1, got: 3 }] : [];
+    const sc = S.build({ mode, heat, koyaku, cue: { heat, sevens: mode === 'challenge' ? 1 : 0 }, events: ev, navi: koyaku === 'bell' ? [0, 1, 2] : null, challenge: mode === 'challenge' ? { left: 6, got: 2 } : null }, rng);
+    assert.deepEqual(teasers(sc).map(s => s.type), [], mode + ' ' + koyaku + ' heat ' + heat);
+    if (koyaku === 'bell') assert.ok(sc.lever.some(s => s.type === 'navi'));
+  }
+  // 上乗せ・昇格のあるゲームは発展する（熱さが赤以上なら必ず何か）
+  let shown = 0;
+  for (let i = 0; i < 2000; i++) {
+    const heat = 3 + Math.floor(rng() * 3);
+    const ev = rng() < 0.5 ? [{ type: 'uwanose', games: 30, phase: 'at' }] : [{ type: 'kiwami_up', reason: 'chance' }];
+    const sc = S.build({ mode: 'at', heat, koyaku: 'chance', cue: { heat }, events: ev }, rng);
+    if (teasers(sc).length) shown++;
+    assert.ok(sc.after.some(s => s.type === 'uwanose' || s.type === 'kiwamiUp'));
+  }
+  assert.equal(shown, 2000);
+  // レア小役だけ: 違和感＋軽い予告1つまで（停止ごとの発展なし）
+  for (let i = 0; i < 2000; i++) {
+    const heat = Math.floor(rng() * 6);
+    const sc = S.build({ mode: 'at', heat, koyaku: 'cherry', cue: { heat }, events: [] }, rng);
+    assert.ok(sc.stop1.some(s => s.type === 'rareSign'));
+    assert.ok(teasers(sc).length <= 1 && teasers(sc).every(s => s.at === 'lever'));
+  }
+});
+
+test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
+  const rng = seeded(16);
+  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp'];
+  let wins = 0;
+  for (let i = 0; i < 4000; i++) {
+    const heat = Math.floor(rng() * 6), koyaku = KOYAKU[Math.floor(rng() * KOYAKU.length)];
+    const kind = Math.floor(rng() * 5), count = Math.floor(rng() * 4);
+    let cue = { heat, sevens: count }, events = [{ type: 'seven', count, got: 3 + count }], challenge = { left: 5, got: 3 };
+    if (kind === 1) { cue = { heat, sevens: 2, reveal: 'continue', push: heat }; events = [{ type: 'seven', count: 2, got: 7 }, { type: 'continue', reversal: false, kiwami: false }]; challenge = { left: 4, got: 5 }; }
+    if (kind === 2) { cue = { heat, sevens: 3, sevenLine: true, reveal: 'continue', push: heat }; events = [{ type: 'seven', count: 3, got: 7 }, { type: 'continue', reversal: true, kiwami: false }]; challenge = { left: 1, got: 4 }; }
+    if (kind === 3) { cue = { heat, sevens: 1, reveal: 'end', push: heat }; events = [{ type: 'seven', count: 1, got: 5 }]; challenge = { left: 1, got: 4 }; }
+    if (kind === 4) { cue = { heat, sevens: 1, reveal: 'continue', push: heat }; events = [{ type: 'seven', count: 1, got: 7 }, { type: 'kiwami_up', reason: 'reversal' }, { type: 'continue', reversal: false, kiwami: true }]; challenge = { left: 2, got: 6 }; }
+    const sc = S.build({ mode: 'challenge', heat, koyaku, cue, events, navi: koyaku === 'bell' ? [2, 1, 0] : null, challenge }, rng);
+    const types = steps(sc).map(s => s.type);
+    assert.ok(!types.includes('revive'), '復活が出た: ' + types.join(','));
+    for (const t of types) assert.ok(ALLOWED.includes(t), 'チャレンジ中に ' + t);
+    if (kind === 1 || kind === 2 || kind === 4) { wins++; assert.ok(types.includes('rainbow')); }
+  }
+  assert.ok(wins > 1000);
+});
+
 module.exports = { simulate };
