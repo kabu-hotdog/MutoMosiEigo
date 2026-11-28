@@ -1,30 +1,41 @@
 // HP バトルの展開を作る（純粋関数・UMD・依存なし）。サーバー（エンジン）が勝敗を知った上で 1 ゲームずつ呼ぶ。
-// ダメージは本物で積み上がり、負ける側の HP は最後のバトルゲームでちょうど 0 になる（KO）。勝つ側は必ず残る。
+// ダメージは 7 を集めるゲームと同じく「普通の乱数」で決める（基本の攻撃力 ± ばらつき・会心・連続攻撃・回避/ガード）。
+// 逆算はしない: 毎ゲーム、残りのゲームを最後まで本当にシミュレーションし、
+//   「勝つ側が勝つ」「決着ゲームの全停止後（after）より前にどちらも 0 にならない」「決着の一撃の乱数が残り HP 以上」
+// を満たす並びが出るまで引き直す（棄却サンプリング）。採用した並びのうち このゲームの分だけを使う。
+// 次のゲームは実際の小役で同じことをするので、流れ（大きく振れる・逆転する）はすべて乱数から自然に出てくる。
+// 決着の一撃は乱数のまま（残り HP を超えてよい = オーバーキル）。HP は 0 で止まる。
 //
 // start(enemy, rng) → bs（バトルの状態）
-//   { me, meMax: 100, en, enMax（敵の強さ 1/2/3 → 60/100/140）, enemy, atk（敵の攻撃の強さ 0.8/1/1.25）, arc, total }
+//   { me, meMax: 100, en, enMax（敵の強さ 1/2/3 → 60/100/140）, enemy, atk（敵の攻撃の強さ 0.8/1/1.25）,
+//     total（バトルの長さ・最初の turn で決まる）, pw（こちらの基本攻撃力）, epw（敵の基本攻撃力） }
 // turn(bs, { win, gamesLeftIncludingThis, koyaku, heat }, rng)
-//   → { exchanges: { stop1: [ex], stop2: [ex], stop3: [ex] }, after: [ex]（最後のゲームの KO だけ）, next: 新しい bs, ko: 'enemy'|'me'|null }
-//   ex = { who: 攻撃した側 'me'|'enemy', kind: 'hit'|'combo'|'crit'|'dodge'|'guard', hits: [ダメージ, ...], hp: { me, en }（この攻撃の後） }
+//   → { exchanges: { stop1: [ex], stop2: [ex], stop3: [ex] }, after: [ex]（決着ゲームの KO だけ）, next: 新しい bs, ko: 'enemy'|'me'|null }
+//   ex = { who: 攻撃した側 'me'|'enemy', kind: 'hit'|'combo'|'crit'|'dodge'|'guard'|'phantom', hits: [ダメージ, ...]（乱数のまま）,
+//          dealt: 実際に減った HP（after のオーバーキル以外は hits の合計）, hp: { me, en }（この攻撃の後・0 で止まる） }
 //
 // 停止ごとの攻防: 第1停止 = こちらの攻撃、第2停止 = 敵の攻撃、第3停止 = 小役しだい
 //   （レア役 = こちらの会心/連続攻撃、リプレイ = 敵の攻撃を回避、ベル = こちらの攻撃、ハズレ = 敵の攻撃）。
-// 展開（arc。最初の turn で勝敗に合わせて決める）:
-//   steady   … 負ける側がじわじわ削られる（勝ち・負けどちらも）
-//   comeback … 勝ち: こちらが瀕死まで追い込まれてから、最後に大逆転
-//   choke    … 負け: こちらが押していたのに、最後に逆転される
-// 熱さは「目安」: 熱いほどこちらの与えるダメージが多く、受けるダメージが少ない（確実ではない）。
+//   ハズレの敵の攻撃はときどき「すり抜ける」（kind 'phantom'・ダメージ 0）。勝つバトルで 30%、負けるバトルで 5%（勝ちの目安）。
+// 熱さは「目安」: そのゲームのこちらの与ダメージが少し増え、受けるダメージが少し減る（±6%/段階。確実ではない）。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SlotBattle = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var EN_MAX = [0, 60, 100, 140], ATK = [0, 0.8, 1, 1.25], ME_MAX = 100;
   var RARE = ['cherry', 'watermelon', 'chance'];
+  // 先のゲームの小役（シミュレーション用の目安）
+  var FUTURE = [['replay', 25], ['bell', 25], ['cherry', 4], ['watermelon', 3], ['chance', 3], ['miss', 40]];
+  var TRIES = 1000;
+  var HEAT_STEP = 0.06;
+  var PHANTOM = { win: 0.3, lose: 0.05 };   // ハズレの第3停止で敵の攻撃がすり抜ける割合（勝つバトルほど多い）
+  var WIN_SHARE = 0.66, LOSE_SHARE = 0.5;
+  var READY_LOSER = [0.2, 0.5], READY_WINNER = 0.25;
 
   function clampEnemy(e) { e = e | 0; return e >= 1 && e <= 3 ? e : 2; }
   function start(enemy, rng) {
     var e = clampEnemy(enemy);
-    return { me: ME_MAX, meMax: ME_MAX, en: EN_MAX[e], enMax: EN_MAX[e], enemy: e, atk: ATK[e], arc: null, total: 0 };
+    return { me: ME_MAX, meMax: ME_MAX, en: EN_MAX[e], enMax: EN_MAX[e], enemy: e, atk: ATK[e], total: 0, pw: 0, epw: 0 };
   }
   function copy(bs) { var o = {}; for (var k in bs) o[k] = bs[k]; return o; }
   function pickW(rows, rng) {
@@ -33,43 +44,91 @@
     for (i = 0; i < rows.length; i++) { if (r < rows[i][1]) return rows[i][0]; r -= rows[i][1]; }
     return rows[rows.length - 1][0];
   }
-  // n 個に分ける（合計 = total、どれも 1 以上。total < n なら n を減らす）
-  function split(total, n, rng) {
-    n = Math.max(1, Math.min(n, total));
-    var w = [], s = 0, i;
-    for (i = 0; i < n; i++) { w.push(0.6 + rng()); s += w[i]; }
-    var out = [], used = 0;
-    for (i = 0; i < n; i++) {
-      var v = i === n - 1 ? total - used : Math.max(1, Math.round(total * w[i] / s));
-      if (i < n - 1 && used + v > total - (n - 1 - i)) v = total - (n - 1 - i) - used;
-      out.push(v); used += v;
+  // ばらつき（0.55〜1.45・山なり）
+  function vary(rng) { return 0.55 + 0.45 * (rng() + rng()); }
+  function hit(v) { return Math.max(1, Math.round(v)); }
+
+  // バトルの長さ L から基本攻撃力を決める（長さが変わっても同じくらいの削れ方になるように）
+  // 決着の一撃の前までに、負ける側は平均で最大 HP の 2/3 くらい、勝つ側は半分くらいを受ける目安
+  // 勝つ側が少しだけ押し気味（7 の台本と同じく「当たりやすさ」に差があるだけ。1 回 1 回は普通の乱数）
+  function setup(b, L, win) {
+    b.total = L;
+    b.pw = (win ? WIN_SHARE : LOSE_SHARE) * b.enMax / (L * 1.35);
+    b.epw = (win ? LOSE_SHARE : WIN_SHARE) * b.meMax / (L * 1.4) * b.atk;
+  }
+
+  // 1 回の攻撃の乱数（ダメージの並び）。mode: 'normal' | 'rare'
+  function roll(base, mode, rng) {
+    if (mode === 'rare') {
+      if (rng() < 0.5) { var n = 3 + Math.floor(rng() * 3), hs = []; for (var i = 0; i < n; i++) hs.push(hit(base * 0.45 * vary(rng))); return { kind: 'combo', hits: hs }; }
+      return { kind: 'crit', hits: [hit(base * 2.2 * vary(rng))] };
     }
-    return out;
+    var r = rng();
+    if (r < 0.07) return { kind: 'guard', hits: [] };
+    if (r < 0.17) return { kind: 'crit', hits: [hit(base * (1.7 + 0.6 * rng()) * vary(rng))] };
+    if (r < 0.30) {
+      var m = 2 + Math.floor(rng() * 4), h2 = [];
+      for (var j = 0; j < m; j++) h2.push(hit(base * 0.4 * vary(rng)));
+      return { kind: 'combo', hits: h2 };
+    }
+    return { kind: 'hit', hits: [hit(base * vary(rng))] };
+  }
+  // 決着の一撃（勝つ側の大技）。負ける側の最大 HP の 2〜6 割くらい
+  function finisher(loserMax, mul, rng) {
+    var T = loserMax * 0.42 * vary(rng) * mul;
+    if (rng() < 0.45) return { kind: 'crit', hits: [hit(T * 1.15)] };
+    var n = 3 + Math.floor(rng() * 3), hs = [];
+    for (var i = 0; i < n; i++) hs.push(hit(T / n * (0.6 + 0.8 * rng())));
+    return { kind: 'combo', hits: hs };
+  }
+  function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+
+  // 1 ゲームをシミュレーションする。hp は書き換える。safe = 0 になる攻撃をガード/回避に変える（引き直しが尽きたときだけ）
+  // 戻り値: { ex, after, ok }（ok = 全停止の後まで両方残り、決着ゲームなら負ける側が KO された）
+  function simGame(b, hp, koyaku, heat, final, loser, rng, safe) {
+    var f = HEAT_STEP * (heat - 2), myMul = 1 + f, enMul = 1 - f;
+    var ex = { stop1: [], stop2: [], stop3: [] }, ok = true, boosted = false;
+    function act(slot, who, r) {
+      var side = who === 'me' ? 'en' : 'me', d = sum(r.hits);
+      if (d > 0 && hp[side] - d <= 0) {
+        if (safe) { r = { kind: who === 'me' ? 'guard' : 'dodge', hits: [] }; d = 0; }
+        else ok = false;
+      }
+      hp[side] = Math.max(0, hp[side] - d);
+      ex[slot].push({ who: who, kind: r.kind, hits: r.hits, dealt: d, hp: { me: hp.me, en: hp.en } });
+    }
+    act('stop1', 'me', roll(b.pw * myMul, 'normal', rng));
+    act('stop2', 'enemy', roll(b.epw * enMul, 'normal', rng));
+    if (RARE.indexOf(koyaku) >= 0) act('stop3', 'me', roll(b.pw * myMul, 'rare', rng));
+    else if (koyaku === 'replay') act('stop3', 'enemy', { kind: 'dodge', hits: [] });
+    else if (koyaku === 'bell') act('stop3', 'me', roll(b.pw * myMul, 'normal', rng));
+    else if (rng() < (loser === 'en' ? PHANTOM.win : PHANTOM.lose)) act('stop3', 'enemy', { kind: 'phantom', hits: [] });   // 敵の攻撃がすり抜ける
+    else act('stop3', 'enemy', roll(b.epw * enMul, 'normal', rng));
+    var after = [];
+    if (final && ok) {
+      var who = loser === 'en' ? 'me' : 'enemy';
+      var r = finisher(loser === 'en' ? b.enMax : b.meMax, loser === 'en' ? myMul : enMul, rng);
+      var rest = hp[loser], d = sum(r.hits);
+      if (d < rest) {
+        if (safe) {   // 引き直しが尽きたときだけ: 一撃を大きくして届かせる（少しオーバーキル）
+          var k = rest * (1 + 0.15 * rng()) / d;
+          r.hits = r.hits.map(function (h) { return Math.max(1, Math.ceil(h * k)); });
+          boosted = true;
+        } else ok = false;
+      }
+      if (ok) {
+        hp[loser] = 0;
+        after.push({ who: who, kind: r.kind, hits: r.hits, dealt: rest, hp: { me: hp.me, en: hp.en } });
+      }
+    }
+    return { ex: ex, after: after, ok: ok, boosted: boosted };
   }
 
-  // このゲームの後に、各側の HP をどこまで減らすか（最後のゲームの手前まで）
-  // done = このゲームを終えた時点でのバトルの進み（0〜1。最後のゲームの手前で 1）
-  function targetFrac(arc, side, loser, done, heat, rng) {
-    var drop;
-    var isLoser = side === loser;
-    if (arc === 'comeback') drop = side === 'me' ? 0.84 : 0.42;          // 勝ち: こちら（勝つ側）が瀕死、敵はまだ元気
-    else if (arc === 'choke') drop = side === 'en' ? 0.86 : 0.55;        // 負け: 敵（勝つ側）が瀕死、こちらは半分
-    else drop = isLoser ? 0.68 : 0.40;                                   // じわじわ
-    var f = 1 - drop * done + (rng() - 0.5) * 0.08;
-    // 熱さの目安: 熱いほど敵は減り、こちらは減らない
-    var skew = 0.045 * ((heat | 0) - 2);
-    f += side === 'en' ? -skew : skew;
-    return Math.max(0.04, Math.min(1, f));
-  }
-
-  // 1 回の攻撃（damage = 0 ならガード）
-  function strike(who, kind, dmg, hp, rng) {
-    var hits;
-    if (dmg <= 0) return { who: who, kind: kind === 'dodge' ? 'dodge' : 'guard', hits: [], hp: { me: hp.me, en: hp.en } };
-    if (kind === 'combo') hits = split(dmg, 2 + Math.floor(rng() * 4), rng);
-    else hits = [dmg];
-    if (who === 'me') hp.en -= dmg; else hp.me -= dmg;
-    return { who: who, kind: hits.length > 1 ? 'combo' : kind, hits: hits, hp: { me: hp.me, en: hp.en } };
+  // 決着ゲームに入る時点で、どんな小役でも決着できそうな HP か（負ける側が削れていて、勝つ側に少し余裕がある）
+  // これを満たさない並びは捨てる → 実際の小役が想定と違っても決着ゲームで引き直しが尽きない
+  function ready(b, hp, loser) {
+    var win = loser === 'en' ? 'me' : 'en', mx = { me: b.meMax, en: b.enMax };
+    return hp[loser] >= READY_LOSER[0] * mx[loser] && hp[loser] <= READY_LOSER[1] * mx[loser] && hp[win] >= READY_WINNER * mx[win];
   }
 
   function turn(bs, o, rng) {
@@ -79,74 +138,50 @@
     var L = Math.max(1, o.gamesLeftIncludingThis | 0 || 1);
     var win = !!o.win, heat = Math.max(0, Math.min(5, o.heat | 0)), k = o.koyaku || 'miss';
     var loser = win ? 'en' : 'me';
-    if (!b.arc) {
-      b.arc = pickW(win ? [['steady', 55], ['comeback', 45]] : [['steady', 55], ['choke', 45]], rng);
-      b.total = L;
-    }
-    if (b.total < L) b.total = L;
-    var hp = { me: b.me, en: b.en };
-    var final = L === 1;
+    if (!b.total || b.total < L || !b.pw) setup(b, L, win);
+    var final = L === 1, res = null;
 
-    // このゲームで各側が受けるダメージ（合計）
-    var need = { me: 0, en: 0 };
-    if (!final) {
-      var done = b.total > 1 ? (b.total - L + 1) / (b.total - 1) : 1;   // 最後のゲームの手前で 1
-      ['me', 'en'].forEach(function (side) {
-        var max = side === 'me' ? b.meMax : b.enMax;
-        var t = Math.round(max * targetFrac(b.arc, side, loser, Math.min(1, done), heat, rng));
-        t = Math.max(1, Math.min(hp[side], t));                          // 減るだけ・最後のゲームまで 0 にしない
-        need[side] = hp[side] - t;
-      });
-    } else {
-      // 最後のゲーム: 停止ごとの攻防で負ける側を少し削り（0 にはしない）、KO は全停止後。勝つ側は残す
-      need[loser] = Math.max(0, Math.min(hp[loser] - 1, Math.floor(hp[loser] * (0.15 + 0.25 * rng()))));
-      var w = win ? 'me' : 'en';
-      need[w] = Math.max(0, Math.min(hp[w] - 1, Math.floor((w === 'me' ? b.meMax : b.enMax) * 0.08 * rng())));
-    }
-
-    // 停止ごとの役割（攻撃する側）
-    var roles = { stop1: 'me', stop2: 'enemy' };
-    var k3;
-    if (RARE.indexOf(k) >= 0) { roles.stop3 = 'me'; k3 = rng() < 0.5 || heat >= 4 ? 'combo' : 'crit'; }
-    else if (k === 'replay') { roles.stop3 = 'enemy'; k3 = 'dodge'; }
-    else if (k === 'bell') { roles.stop3 = 'me'; k3 = 'hit'; }
-    else { roles.stop3 = 'enemy'; k3 = 'hit'; }
-
-    // ダメージを攻撃ごとに分ける（こちらの攻撃 = 敵が受ける、敵の攻撃 = こちらが受ける）
-    var ours = ['stop1'].concat(roles.stop3 === 'me' ? ['stop3'] : []);
-    var theirs = ['stop2'].concat(roles.stop3 === 'enemy' && k3 !== 'dodge' ? ['stop3'] : []);
-    function share(total, slots, bigLast) {
-      var out = {};
-      if (slots.length === 1) { out[slots[0]] = total; return out; }
-      var a = Math.round(total * (bigLast ? 0.3 + 0.15 * rng() : 0.4 + 0.2 * rng()));
-      out[slots[0]] = a; out[slots[1]] = total - a;
-      return out;
-    }
-    var dEn = share(need.en, ours, RARE.indexOf(k) >= 0), dMe = share(need.me, theirs, false);
-
-    var ex = { stop1: [], stop2: [], stop3: [] };
-    ['stop1', 'stop2', 'stop3'].forEach(function (t) {
-      if (roles[t] === 'me') {
-        var kind = t === 'stop3' ? k3 : (dEn[t] >= 0.3 * b.enMax && rng() < 0.6 ? 'combo' : 'hit');
-        ex[t].push(strike('me', kind, dEn[t] || 0, hp, rng));
-      } else {
-        var dodge = t === 'stop3' && k3 === 'dodge';
-        var kd = dodge ? 'dodge' : (dMe[t] >= 0.3 * b.meMax && rng() < 0.6 ? 'combo' : 'hit');
-        ex[t].push(strike('enemy', kd, dodge ? 0 : (dMe[t] || 0), hp, rng));
+    // 残りのゲーム（n ゲーム）を先の小役を引きながら最後まで回して、勝つ側が勝って終われるか
+    function future(hp0, n, strict) {
+      var h = { me: hp0.me, en: hp0.en };
+      for (; n >= 1; n--) {
+        if (n === 1 && strict) {
+          // 決着ゲームの手前: 小役がレア役（こちらの大技が必ず出る）でもリプレイ（削れない）でも決着できる HP か
+          if (!ready(b, h, loser)) return false;
+          if (!simGame(b, { me: h.me, en: h.en }, 'cherry', 2, true, loser, rng, false).ok) return false;
+          if (!simGame(b, { me: h.me, en: h.en }, 'replay', 2, true, loser, rng, false).ok) return false;
+        }
+        if (!simGame(b, h, pickW(FUTURE, rng), 2, n === 1, loser, rng, false).ok) return false;
       }
-    });
-
-    // KO（最後のゲームの全停止後）: 負ける側の残りを全部
-    var after = [], ko = null;
-    if (final) {
-      var rest = hp[loser];
-      var kind = rest >= 0.25 * (loser === 'en' ? b.enMax : b.meMax) || rng() < 0.5 ? 'combo' : 'crit';
-      after.push(strike(win ? 'me' : 'enemy', kind, rest, hp, rng));
-      ko = win ? 'enemy' : 'me';
+      return true;
     }
+    // 1 周目: 先の流れを 2 通り回してどちらも決着できる並びだけ（実際の小役が想定と違っても行き詰まりにくい）
+    // 2 周目: 1 通りでよい
+    for (var pass = 0; pass < 2 && !res; pass++) {
+      for (var t = 0; t < TRIES && !res; t++) {
+        var hp = { me: b.me, en: b.en };
+        var g = simGame(b, hp, k, heat, final, loser, rng, false);
+        if (!g.ok) continue;
+        var good = true;
+        for (var r = 0; r < (pass === 0 ? 2 : 1) && good && !final; r++) good = future(hp, L - 1, pass === 0);
+        if (good) res = { g: g, hp: hp };
+      }
+    }
+    if (!res) {
+      // 引き直しが尽きたとき（レア役が続いたときなど・まれ）: 0 になる攻撃はガード/回避にして、
+      // 決着の一撃が自然に届く並びを探す。それでもだめなら一撃を大きくして届かせる
+      for (var u = 0; u < TRIES && (!res || res.g.boosted); u++) {
+        var hp2 = { me: b.me, en: b.en };
+        var g2 = simGame(b, hp2, k, heat, final, loser, rng, true);
+        if (!res || !g2.boosted) res = { g: g2, hp: hp2, fallback: true };
+      }
+    }
+
     var next = copy(b);
-    next.me = hp.me; next.en = hp.en;
-    return { exchanges: ex, after: after, next: next, ko: ko };
+    next.me = res.hp.me; next.en = res.hp.en;
+    var out = { exchanges: res.g.ex, after: res.g.after, next: next, ko: final ? (win ? 'enemy' : 'me') : null };
+    if (res.fallback) out.fallback = true;
+    return out;
   }
 
   return { start: start, turn: turn, EN_MAX: EN_MAX, ME_MAX: ME_MAX };
