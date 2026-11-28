@@ -69,10 +69,10 @@
   .meter[hidden]{display:none}
   .meter i{width:20px;height:24px;border-radius:4px;background:rgba(255,255,255,.18);font-style:normal;font-family:Georgia,serif;font-weight:900;color:transparent;display:flex;align-items:center;justify-content:center}
   .meter i.on{background:#fff;color:#d00;box-shadow:0 0 6px #fff}
-  .navi-marks{display:flex;gap:8px;width:max-content;margin:0 auto 4px;min-height:22px}
-  .navi-marks span{width:84px;text-align:center;font-weight:900;font-size:1.1rem;color:#ffef7a;text-shadow:0 0 6px #f90;transition:opacity .2s,transform .2s}
+  .navi-marks{display:flex;gap:8px;width:max-content;margin:0 auto 4px;height:28px;align-items:center;overflow:visible}
+  .navi-marks span{width:84px;height:28px;line-height:28px;text-align:center;font-weight:900;font-size:1.1rem;color:#ffef7a;text-shadow:0 0 6px #f90;transition:opacity .2s,transform .2s}
   .navi-marks span.wait{opacity:.3;transform:scale(.8);text-shadow:none}
-  .navi-marks span.next{font-size:1.6rem;line-height:22px;color:#fff;text-shadow:0 0 6px #ff0,0 0 14px #f90,0 0 22px #f60;animation:navinext .45s ease-in-out infinite alternate}
+  .navi-marks span.next{font-size:1.6rem;line-height:28px;color:#fff;text-shadow:0 0 6px #ff0,0 0 14px #f90,0 0 22px #f60;animation:navinext .45s ease-in-out infinite alternate}
   .navi-marks span.done{opacity:0;transform:scale(.6)}
   @keyframes navinext{from{transform:scale(1)}to{transform:scale(1.25)}}
   .reels{position:relative;display:flex;gap:8px;width:max-content;margin:0 auto 12px;--h:52px}
