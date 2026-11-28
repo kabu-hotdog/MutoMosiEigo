@@ -598,7 +598,7 @@ test('決定フェーズ延長: 最後のゲームで延長が当たると +5G�
   assert.ok(!r.events.some(e => e.type === 'decide_extend'));
 });
 
-test('決定フェーズ延長: 約15%（極は約28%）', () => {
+test('決定フェーズ延長: 機種ごとの延長率どおり（A 15%/極28%・B 30%/極15%）', () => {
   for (const M of [A, B]) {
     const rate = kiwami => { let n = 0; const N = 20000;
       for (let i = 0; i < N; i++) {
@@ -606,8 +606,9 @@ test('決定フェーズ延長: 約15%（極は約28%）', () => {
         if (E.spin(M, 1, st, Math.random, 'miss').state.mode === 'decide') n++;
       } return n / N; };
     const n = rate(false), k = rate(true);
-    assert.ok(n > 0.12 && n < 0.18, M.id + ' 通常 ' + n);
-    assert.ok(k > 0.24 && k < 0.32, M.id + ' 極 ' + k);
+    assert.ok(Math.abs(n - M.extendRate) < 0.03, M.id + ' 通常 ' + n + ' vs ' + M.extendRate);
+    assert.ok(Math.abs(k - M.extendRateKiwami) < 0.03, M.id + ' 極 ' + k + ' vs ' + M.extendRateKiwami);
+    assert.ok(M.extendRate >= 0.1 && M.extendRate <= 0.35 && M.extendRateKiwami >= 0.1 && M.extendRateKiwami <= 0.35);
   }
 });
 
@@ -843,8 +844,8 @@ test('ボーナスタイム: 逆転継続（最後のゲームで7個）はボ�
   assert.ok(!r.events.some(e => e.type === 'seven_bonus'));
 });
 
-test('ボーナスタイム: まれ（下位 AT のチャレンジで A 約1/7・B 約1/12）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
-  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.10, 0.19, 35, 60], [B, 0.05, 0.12, 17, 32]]) {
+test('ボーナスタイム: まれ（下位 AT のチャレンジで A 約1/8・B 約1/22。設定1）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
+  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.08, 0.17, 35, 60], [B, 0.025, 0.08, 17, 32]]) {
     let ch = 0, bonus = 0, sumG = 0, big = 0;
     for (let i = 0; i < 40000; i++) {
       let st = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state;

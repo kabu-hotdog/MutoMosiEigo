@@ -15,13 +15,15 @@ function mulberry32(a) {
 }
 
 // 目標
+const LOW_RATIO = [[0.55, 0.75], [0.6, 0.8], [0.65, 0.88], [0.7, 0.95], [0.75, 1.0], [0.85, 1.05]];
 const TARGET = {
   // gainLow = 極にならなかった一連の AT の平均獲得、gainKw = 極になった AT の平均獲得、kiwami = 極になった AT の割合、
   // endingKw = 極になった AT のうちエンディングまで行った割合（null はチェックしない）
   // 下位 AT は「負けを取り戻す役」: 平均獲得 ≈ AT 1回あたりの通常時の負け（lowRatio = 下位の獲得 / 通常時の負け）。
   // 極は「増やす役」: 下位より大きいこと（kwOverLow 倍以上）。kiwami = 極になった AT の割合
-  A: { rate: [[95, 99], [109, 114]], lowRatio: [0.8, 1.2], kwOverLow: 2, kiwami: [0.12, 0.20], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
-  B: { rate: [[95, 99], [105, 110]], lowRatio: [0.8, 1.2], kwOverLow: 2, kiwami: [0.08, 0.15], atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
+  // lowRatio は設定 1..6 ごとの [下限, 上限]（低設定ほど下位で取り戻す割合が小さい）
+  A: { rate: [[95, 97], [109, 114]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.12, 0.20], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
+  B: { rate: [[95, 97], [105, 110]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.08, 0.15], atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];
 
@@ -106,7 +108,8 @@ function check(key, setting, r, prevRate) {
   if (t >= 0 && (r.rate < T.rate[t][0] || r.rate > T.rate[t][1])) msgs.push(`機械割 ${T.rate[t][0]}〜${T.rate[t][1]}% の外`);
   if (prevRate != null && r.rate < prevRate - 0.5) msgs.push('機械割が下の設定より低い');
   const lr = r.gainLow / r.lossPerHit;
-  if (lr < T.lowRatio[0] || lr > T.lowRatio[1]) msgs.push(`下位AT獲得/通常時の負け ${lr.toFixed(2)} が ${T.lowRatio[0]}〜${T.lowRatio[1]} の外`);
+  const LR = T.lowRatio[setting - 1];
+  if (lr < LR[0] || lr > LR[1]) msgs.push(`下位AT獲得/通常時の負け ${lr.toFixed(2)} が ${LR[0]}〜${LR[1]} の外`);
   if (r.gainKw < T.kwOverLow * r.gainLow) msgs.push(`極の獲得が下位の ${T.kwOverLow} 倍未満`);
   if (r.czSuccess < CZ_SUCCESS[0] || r.czSuccess > CZ_SUCCESS[1]) msgs.push(`CZ成功率 ${CZ_SUCCESS[0]}〜${CZ_SUCCESS[1]} の外`);
   if (r.kiwami < T.kiwami[0] || r.kiwami > T.kiwami[1]) msgs.push(`極 ${T.kiwami[0]}〜${T.kiwami[1]} の外`);
