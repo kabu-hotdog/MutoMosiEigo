@@ -14,8 +14,9 @@
 ```
 normal ─(AT/CZ当選・ガセ)→ zencho(前兆 8〜32G・最後の4Gはバトルのことも) ─決着→ cz(A 10G / B 6G) or decide or normal(ガセ)
 cz ─成功→ decide ／ 失敗→ normal
-decide(決定フェーズ10G・AT のG数を積む) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個) ─継続→ decide(atSets+1)
-                                                                                                    └失敗→ hikimodoshi
+decide(決定フェーズ10G・AT のG数を積む・最後に延長 25%/極40% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個) ─継続→ decide(atSets+1)
+                                                       失敗 ─再チャレンジ(約15%・1回だけ・開始時に決定)→ challenge(メーター0・10G)
+                                                       └失敗→ hikimodoshi
 hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約20%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
                                                                            └失敗(最後のゲーム)→ normal（at_end）
 AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
@@ -25,7 +26,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 
 ## 小役・押し順ベル・5ライン
 - 5ライン（中・上・下・斜め↘・斜め↗）。チェリーは左リール3段のどこか。
-- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.53・B 1/1.75、極なら `atBellKiwami` = A 1/1.26・B 1/1.41 でその分ハズレが減る。AT 純増 A 約2.75・B 約2.3枚/G、極 A 約3.9・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
+- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.58・B 1/1.78、極なら `atBellKiwami` = A 1/1.29・B 1/1.42 でその分ハズレが減る。AT 純増 A 約2.6・B 約2.2枚/G、極 A 約3.7・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
   ナビは decide/at/challenge だけ。通常時・前兆・CZ は自力（1/6）。
 - 2段階 API: spin で抽選（払い出し保留・`pendingStop: true`）→ 3本止めた後に stop で精算。
   stop を呼ばずに次の spin が来たら（ページを閉じた等）、Engine.lever が「外れ（1枚）」で精算してから回す（`settledPayout` / `settledEvents`）。
@@ -57,9 +58,9 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
 - **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
-- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
+- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
 - **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
-- force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ `hiki`（次の AT 終了を成功確定の引き戻しゾーンに）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
+- force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ `hiki`（次の AT 終了を成功確定の引き戻しゾーンに）/ `retry`（次の継続チャレンジ失敗を再チャレンジに）/ `extend`（次の決定フェーズを延長）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
 
 ## 画面の注意
 - `appshell:auth` は `appShell.mount()` の中で同期に発火することがあるので、リスナーは mount より前に登録する（`if (appShell.user) start()` も）。

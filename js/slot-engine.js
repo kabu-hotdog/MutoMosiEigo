@@ -20,7 +20,7 @@
   function initialState() {
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
-             hiki: null, forceHiki: false };
+             hiki: null, forceHiki: false, forceRetry: false, forceExtend: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -143,6 +143,25 @@
     st.pending = pending;
   }
 
+  // 継続チャレンジを始める（AT 本編の終わり・再チャレンジ）。継続の抽選・7 の台本・再チャレンジの有無をここで決める。
+  // 残りゲーム数は台本の長さによらず常に CHALLENGE_GAMES（短い台本＝継続、と画面から分からないように）。
+  // retried = 再チャレンジの回（もう再チャレンジしない）
+  function startChallenge(model, s, st, rng, fxRng, cue, retried) {
+    var fr = !!st.forceReversal;
+    st.forceReversal = false;
+    var win = fr || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
+    var sc = Script.sevenScript(win, rng, { forceReversal: fr });
+    var retry = false;
+    if (!win && !retried) {
+      retry = st.forceRetry || rng() < model.retryRate[s];
+      st.forceRetry = false;
+    }
+    st.challenge = { left: SPEC.CHALLENGE_GAMES, total: SPEC.CHALLENGE_GAMES, script: sc.script, got: 0, win: win,
+                     reversal: sc.reversal, retry: retry, retried: !!retried };
+    st.mode = 'challenge';
+    cue.bg = 1 + pickWeighted(SPEC.HEAT.bg[win ? 'hit' : 'miss'].slice(1), fxRng); // 開始画面の背景 1〜5
+  }
+
   // 継続チャレンジ失敗 → 引き戻しゾーン（hikiGames がない機種はそのまま AT 終了）
   function startHiki(model, s, st, events, rng) {
     var n = model.hikiGames | 0;
@@ -169,6 +188,7 @@
   // 結果（小役・払い出し・遷移）を全部決めた後に、真実に応じて fxRng で引く。rng の消費は fxRng に左右されない。
   // force（演出確認用・サーバーは管理者にだけ許す）: 小役名 / 'at' / 'cz' / 'zencho_at' / 'zencho_fake' / 'kiwami' / 'reversal'
   //   / 'hiki'（次に AT が終わるとき、引き戻しゾーンを成功確定にする）
+  //   / 'retry'（次に継続チャレンジが失敗するとき再チャレンジ）/ 'extend'（次の決定フェーズを延長）
   function spin(model, setting, state, rng, force, fxRng) {
     fxRng = fxRng || Math.random;
     var s = setting - 1;
@@ -213,6 +233,13 @@
     if (force === 'reversal' && (mode === 'decide' || mode === 'at')) st.forceReversal = true;
     // 引き戻し成功の強制も、次に AT が終わるときまで持ち越す（ゾーン中は成否が決まっているので効かない）
     if (force === 'hiki' && mode !== 'hikimodoshi') st.forceHiki = true;
+    // 決定フェーズ延長の強制は、次に決定フェーズが終わるときまで持ち越す（延長済みの決定フェーズでは次の回へ）
+    if (force === 'extend') st.forceExtend = true;
+    // 再チャレンジの強制: 失敗が決まっている（まだ再チャレンジしていない）継続チャレンジ中ならそれに、なければ次のチャレンジへ
+    if (force === 'retry') {
+      if (mode === 'challenge' && st.challenge && !st.challenge.win && !st.challenge.retried) st.challenge.retry = true;
+      else st.forceRetry = true;
+    }
 
     // 2. mode ごとの処理
     if (mode === 'normal') {
@@ -292,7 +319,15 @@
       var g = drawUwanose(st.kiwami ? model.uwanoseTableKiwami : model.uwanoseTable, rng);
       if (g) { st.decide.total += g; events.push({ type: 'uwanose', games: g, phase: 'decide' }); }
       decideG = g;
-      if (st.decide.left <= 0) {
+      if (st.decide.left <= 0 && !st.decide.extended &&
+          (st.forceExtend || rng() < (st.kiwami ? model.extendRateKiwami : model.extendRate))) {
+        // 延長（1つの決定フェーズで1回だけ）: もう extendGames G 上乗せを抽選してから AT 本編
+        st.forceExtend = false;
+        st.decide.extended = true;
+        st.decide.left = model.extendGames;
+        events.push({ type: 'decide_extend', games: model.extendGames });
+        cue.reveal = 'extend';
+      } else if (st.decide.left <= 0) {
         st.atLeft = st.decide.total;
         events.push({ type: 'decide_end', games: st.decide.total });
         st.decide = null; st.mode = 'at';
@@ -307,15 +342,8 @@
       }
       if (st.atLeft <= 0) {
         st.atLeft = 0;
-        var fr = !!st.forceReversal;
-        st.forceReversal = false;
-        var win = fr || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
-        var sc = Script.sevenScript(win, rng, { forceReversal: fr });
-        // 残りゲーム数は台本の長さによらず常に CHALLENGE_GAMES（短い台本＝継続、と画面から分からないように）
-        st.challenge = { left: SPEC.CHALLENGE_GAMES, total: SPEC.CHALLENGE_GAMES, script: sc.script, got: 0, win: win, reversal: sc.reversal };
-        st.mode = 'challenge';
+        startChallenge(model, s, st, rng, fxRng, cue, false);
         events.push({ type: 'challenge_start' });
-        cue.bg = 1 + pickWeighted(SPEC.HEAT.bg[win ? 'hit' : 'miss'].slice(1), fxRng); // 開始画面の背景 1〜5
       }
     } else if (mode === 'challenge') {
       var c = st.challenge;
@@ -326,6 +354,8 @@
       events.push({ type: 'seven', count: n, got: c.got });
       if (c.got >= 7 || c.left <= 0) {
         push = true;
+        // 決着ゲームの熱さは「このゲームの後も AT が続くか」（継続 or 再チャレンジ）が真実
+        truth = !!c.win || !!c.retry;
         if (c.win) {
           if (c.reversal) {
             cue.sevenLine = true;
@@ -339,6 +369,11 @@
           st.challenge = null;
           st.atSets += 1;
           startDecide(model, st);
+        } else if (c.retry && !c.retried) {
+          // 再チャレンジ: メーターを 0 に戻して新しい継続チャレンジ（継続の抽選・7 の台本も新しく。極・セット数はそのまま）
+          cue.reveal = 'retry';
+          events.push({ type: 'challenge_retry' });
+          startChallenge(model, s, st, rng, fxRng, cue, true);
         } else {
           cue.reveal = 'end';
           st.challenge = null;
@@ -420,6 +455,8 @@
     p.zencho = null;
     delete p.forceReversal;
     delete p.forceHiki;
+    delete p.forceRetry;
+    delete p.forceExtend;
     if (p.hiki) p.hiki = { left: p.hiki.left };            // 引き戻しの成否（win / winLeft）を消す
     if (p.cz) p.cz = { left: p.cz.left };                  // CZ の成否（win / winLeft）を消す
     if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
@@ -461,6 +498,8 @@
       ? { order: pd.order, navi: pd.navi === true, at: pd.at === true } : null;
     st.forceReversal = data.forceReversal === true;
     st.forceHiki = data.forceHiki === true;
+    st.forceRetry = data.forceRetry === true;
+    st.forceExtend = data.forceExtend === true;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
     // mode に必要な中身がなければ normal に戻す

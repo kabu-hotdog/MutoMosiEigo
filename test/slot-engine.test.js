@@ -360,7 +360,8 @@ test('継続チャレンジ: 開始ゲームに bg（1〜5）、最終ゲーム�
     st = r.state; let last;
     while (st.mode === 'challenge') {
       last = E.spin(A, 6, st, Math.random, 'miss'); st = last.state;
-      if (st.mode === 'challenge') assert.equal(last.cue.push, undefined);
+      if (st.mode === 'challenge' && last.cue.reveal !== 'retry') assert.equal(last.cue.push, undefined);
+      if (last.cue.reveal === 'retry') assert.equal(last.cue.push, last.cue.heat); // 再チャレンジの決着ゲームも push
     }
     assert.equal(last.cue.push, last.cue.heat);
   }
@@ -444,7 +445,8 @@ test('継続チャレンジ: 残りゲーム数は継続でも終了でも必ず
     let prev = 10;
     while (st.mode === 'challenge') {
       const r = E.spin(A, 1, st, Math.random, 'miss'); st = r.state;
-      if (st.mode === 'challenge') { assert.equal(st.challenge.left, prev - 1); prev = st.challenge.left; }
+      if (r.cue.reveal === 'retry') { assert.equal(prev, 1); assert.equal(E.publicState(st).challenge.left, 10); prev = 10; }
+      else if (st.mode === 'challenge') { assert.equal(st.challenge.left, prev - 1); prev = st.challenge.left; }
       else {
         // 継続は 7 個そろったとき、終了は 10G 消化したとき
         if (r.cue.reveal === 'continue') assert.ok(r.events.find(e => e.type === 'seven').got >= 7);
@@ -572,4 +574,90 @@ test('引き戻し: fromData は正しいゾーンを残し、壊れたゾーン
   assert.equal(E.fromData({ mode: 'hikimodoshi' }).mode, 'normal');
   assert.equal(E.fromData({ mode: 'hikimodoshi', hiki: { left: 3 } }).mode, 'normal');
   assert.equal(E.toLegacyRow(ok).mode, 'at');
+});
+
+// ---- 決定フェーズの延長 ----
+test('決定フェーズ延長: 最後のゲームで延長が当たると +5G（1回だけ）→ その後 AT 本編', () => {
+  let r = E.spin(A, 1, Object.assign(E.initialState(), { mode: 'decide', decide: { left: 1, total: 20 }, atSets: 1 }), hi, 'extend');
+  assert.equal(r.state.mode, 'decide'); assert.equal(r.state.decide.left, 5);
+  assert.ok(r.events.some(e => e.type === 'decide_extend' && e.games === 5));
+  assert.equal(r.cue.reveal, 'extend');
+  assert.ok(!r.events.some(e => e.type === 'decide_end'));
+  let st = r.state;
+  for (let i = 0; i < 4; i++) { st = E.spin(A, 1, st, hi, 'miss').state; assert.equal(st.mode, 'decide'); }
+  r = E.spin(A, 1, st, hi, 'extend');   // 2回目の延長はない
+  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, 20);
+  assert.ok(!r.events.some(e => e.type === 'decide_extend'));
+});
+
+test('決定フェーズ延長: 約25%（極は約40%）', () => {
+  for (const M of [A, B]) {
+    const rate = kiwami => { let n = 0; const N = 20000;
+      for (let i = 0; i < N; i++) {
+        const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 1, total: 20 }, atSets: 1, kiwami });
+        if (E.spin(M, 1, st, Math.random, 'miss').state.mode === 'decide') n++;
+      } return n / N; };
+    const n = rate(false), k = rate(true);
+    assert.ok(n > 0.21 && n < 0.29, M.id + ' 通常 ' + n);
+    assert.ok(k > 0.35 && k < 0.45, M.id + ' 極 ' + k);
+  }
+});
+
+// ---- 継続チャレンジの再チャレンジ ----
+const failLast = extra => Object.assign(E.initialState(), { mode: 'challenge', atSets: 2, atGain: 200, kiwami: true,
+  challenge: Object.assign({ left: 1, total: 10, script: [1, 0, 1, 0, 1, 0, 1, 0, 0, 0], got: 4, win: false, reversal: false }, extra) });
+
+test('再チャレンジ: 失敗の最後のゲームで再チャレンジ → メーター 0・10G の新しいチャレンジ（極・セット数はそのまま）', () => {
+  const r = E.spin(A, 1, failLast({ retry: true }), hi, 'miss');
+  assert.equal(r.state.mode, 'challenge');
+  assert.equal(r.state.challenge.left, 10); assert.equal(r.state.challenge.got, 0);
+  assert.equal(r.state.kiwami, true); assert.equal(r.state.atSets, 2);
+  assert.equal(r.cue.reveal, 'retry'); assert.equal(r.cue.push, r.cue.heat);
+  assert.ok(r.events.some(e => e.type === 'challenge_retry'));
+  assert.ok(!r.events.some(e => e.type === 'hiki_start' || e.type === 'at_end'));
+  assert.equal(E.publicState(r.state).challenge.left, 10);
+});
+
+test('再チャレンジは1回だけ: 再チャレンジも失敗したら引き戻しゾーンへ', () => {
+  let st = E.spin(A, 1, failLast({ retry: true }), hi, 'miss').state;   // hi なので新しいチャレンジも失敗
+  assert.equal(st.challenge.win, false); assert.ok(!st.challenge.retry);
+  let last;
+  while (st.mode === 'challenge') { last = E.spin(A, 1, st, hi, 'retry'); st = last.state; }
+  assert.equal(st.mode, 'hikimodoshi');
+  assert.notEqual(last.cue.reveal, 'retry');
+});
+
+test('再チャレンジなしの失敗は引き戻しゾーン。その決着ゲームに虹は出ない', () => {
+  const r = E.spin(A, 1, failLast({ retry: false }), hi, 'miss');
+  assert.equal(r.state.mode, 'hikimodoshi'); assert.equal(r.cue.reveal, 'end');
+  for (let i = 0; i < 2000; i++) assert.notEqual(E.spin(A, 1, failLast({ retry: false }), hi, 'miss', Math.random).cue.heat, 5);
+});
+
+test('再チャレンジ: 失敗するチャレンジの約15%（チャレンジ開始時に決める）', () => {
+  for (const M of [A, B]) {
+    let lose = 0, retry = 0;
+    for (let i = 0; i < 30000; i++) {
+      const c = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state.challenge;
+      if (!c.win) { lose++; if (c.retry) retry++; } else assert.ok(!c.retry);
+    }
+    assert.ok(retry / lose > 0.12 && retry / lose < 0.18, M.id + ' ' + retry / lose);
+  }
+});
+
+test('再チャレンジ: force=retry で次の失敗は再チャレンジ', () => {
+  let st = E.spin(A, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), hi, 'retry').state;
+  assert.equal(st.mode, 'challenge'); assert.equal(st.challenge.retry, true);
+  const evs = [];
+  while (st.mode === 'challenge' && evs.length < 40) { const r = E.spin(A, 1, st, hi, 'miss'); st = r.state; evs.push(...r.events); }
+  assert.ok(evs.some(e => e.type === 'challenge_retry'));
+});
+
+test('再チャレンジ・延長: publicState に秘密を出さない・fromData は強制フラグを残す', () => {
+  const p = JSON.stringify(E.publicState(failLast({ retry: true, retried: false })));
+  for (const k of ['retry', 'retried', 'win', 'script']) assert.ok(!p.includes('"' + k + '"'), k);
+  const st = Object.assign(failLast({ retry: true }), { forceRetry: true, forceExtend: true });
+  const q = JSON.stringify(E.publicState(st));
+  assert.ok(!q.includes('forceRetry') && !q.includes('forceExtend'));
+  const d = E.fromData(st);
+  assert.equal(d.forceRetry, true); assert.equal(d.forceExtend, true); assert.equal(d.challenge.retry, true);
 });
