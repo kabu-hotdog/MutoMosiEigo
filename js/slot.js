@@ -300,20 +300,24 @@
     hall = await backend.hall();
     if (hall.dailyBonus) msg('今日のボーナス +' + hall.dailyBonus + '枚！');
   }
-  var started = false;
+  var started = false, gen = 0; // gen: ログアウトで古い読み込み結果を捨てるための世代番号
   function showLogin() {
+    gen++;
     msg('ログインするとスロットで遊べます（右上からログイン）');
     $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
   }
   async function start() {
     if (started) return;
     started = true;
+    var my = ++gen;
     try { await loadHall(); }
     catch (e) {
+      if (my !== gen) return;
       started = false;
       msg(e && e.status === 423 ? 'サイトがロック中のため遊べません' : '読み込みに失敗しました。再読み込みしてください', true);
       return;
     }
+    if (my !== gen) return;
     if (MACHINE) enterMachine(); else renderHall();
   }
 
@@ -323,7 +327,7 @@
   } else {
     // appshell:auth は mount 中に同期で発火することがあるので、先に待ち受ける
     window.addEventListener('appshell:auth', function (e) {
-      if (e.detail) { msg(''); start(); }
+      if (e.detail) { if (!started) msg(''); start(); } // トークン更新でも発火するので、遊んでいる最中のメッセージは消さない
       else { started = false; showLogin(); }
     });
     appShell.mount(document.getElementById('app-shell-bar'), { nav: window.APP_NAV });
