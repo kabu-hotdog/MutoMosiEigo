@@ -20,9 +20,16 @@
     };
   }
   function demoBackend() {
-    var settings = Engine.pickSettings(SPEC.MACHINES.length, Math.random);
-    var states = {}, stats = {}, medals = 1000;
     var blank = function () { return { games: 0, at_count: 0, replay: 0, bell: 0, cherry: 0, watermelon: 0, chance: 0 }; };
+    // タブ内ではホールと台画面で同じ設定・メダルを共有する（sessionStorage）
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem('slot_demo')); } catch (e) { saved = null; }
+    if (!saved || !saved.settings || saved.settings.length !== SPEC.MACHINES.length || typeof saved.medals !== 'number') saved = null;
+    var settings = saved ? saved.settings : Engine.pickSettings(SPEC.MACHINES.length, Math.random);
+    var states = saved ? (saved.states || {}) : {}, stats = saved ? (saved.stats || {}) : {}, medals = saved ? saved.medals : 1000;
+    var day = (saved && saved.day) || new Date().toISOString().slice(0, 10);
+    function save() { try { sessionStorage.setItem('slot_demo', JSON.stringify({ settings: settings, medals: medals, states: states, stats: stats, day: day })); } catch (e) { /* 保存できなくても動く */ } }
+    save();
     console.info('[slot demo] 設定', settings);
     return {
       settings: settings,
@@ -47,11 +54,12 @@
         st.games++;
         if (r.koyaku in st) st[r.koyaku]++;
         if (r.events.some(function (e) { return e.type === 'at_win'; })) st.at_count++;
+        save();
         return sleep(120).then(function () {
           return { koyaku: r.koyaku, payout: r.payout, medals: medals, events: r.events, state: r.state, stats: Object.assign({}, st) };
         });
       },
-      rescue: function () { medals = 30; return Promise.resolve({ medals: medals }); }
+      rescue: function () { medals = 30; save(); return Promise.resolve({ medals: medals }); }
     };
   }
   var backend = DEMO ? demoBackend() : serverBackend();
@@ -90,8 +98,12 @@
     }).join('') : '<li class="muted">まだありません</li>';
   }
   $('#rescue').addEventListener('click', function () {
+    var btn = $('#rescue');
+    if (btn.disabled) return;
+    btn.disabled = true;
     backend.rescue().then(function (r) { hall.medals = r.medals; hall.rescueAvailable = false; renderHall(); msg('救済で ' + r.medals + '枚 になりました'); })
-      .catch(function (e) { msg(esc((e.body && e.body.error) || '受け取れませんでした'), true); });
+      .catch(function (e) { msg(esc((e.body && e.body.error) || '受け取れませんでした'), true); })
+      .then(function () { btn.disabled = false; });
   });
 
   // ── 台画面: リール ─────────────────────────────────────
@@ -114,20 +126,21 @@
   function spinAll() { strips.forEach(function (el) { el.style.transform = ''; el.classList.add('spinning'); }); }
 
   // ── 台画面: 1 ゲームの流れ ──────────────────────────────
-  var state = Engine.initialState(), medals = 0, mstats = null;
+  var state = Engine.initialState(), medals = 0, mstats = null, sessionGain = 0;
   var busy = false, pending = null;
   var stopBtns = Array.prototype.slice.call(document.querySelectorAll('.stop'));
   function setStopsEnabled(on) { stopBtns.forEach(function (b, i) { b.disabled = !on || !pending || pending.stopped[i]; }); }
 
+  function sg(g) { return (g >= 0 ? '+' : '') + g; }
   function renderMachineInfo() {
     $('#bar-medals').textContent = medals.toLocaleString();
     $('#cab').classList.toggle('mode-at', state.mode === 'at');
     if (state.mode === 'at') {
       $('#lcd-msg').textContent = 'AT SET ' + state.atSet + ' ／ 残り ' + state.atGamesLeft + 'G ／ ' + (state.atGain >= 0 ? '+' : '') + state.atGain + '枚';
-      $('#bar-at').textContent = 'AT中 +' + state.atGain + '枚';
+      $('#bar-at').textContent = 'AT中 ' + sg(state.atGain) + '枚 ／ 今回 ' + sg(sessionGain) + '枚';
     } else {
       $('#lcd-msg').textContent = state.sinceHit + 'G';
-      $('#bar-at').textContent = '';
+      $('#bar-at').textContent = '今回 ' + sg(sessionGain) + '枚';
     }
     if (mstats) $('#bar-stats').textContent = '台' + MACHINE.id + ' ' + statsText(mstats);
   }
@@ -142,7 +155,7 @@
 
   async function pullLever() {
     if (busy) return;
-    if (medals < SPEC.BET) { noMedals(); return; }
+    if (medals < SPEC.BET) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
     var before = state;
@@ -151,26 +164,35 @@
     try {
       res = await backend.spin(MACHINE.id, forceValue());
     } catch (e) {
-      strips.forEach(function (_, i) { setStop(i, Reels.stopsFor('miss', Math.random)[i]); });
+      var s = Reels.stopsFor('miss', Math.random);
+      strips.forEach(function (_, i) { setStop(i, s[i]); });
       busy = false; $('#lever').disabled = false;
       await onSpinError(e);
       return;
     }
-    var fx = Fx.pick({ mode: before.mode, koyaku: res.koyaku, events: res.events }, Math.random);
-    await sleep(Math.max(0, 500 - (Date.now() - started)));
-    await preEffect(fx);
-    await new Promise(function (resolve) {
-      pending = { stops: Reels.stopsFor(res.koyaku, Math.random), stopped: [false, false, false], done: resolve };
-      setStopsEnabled(true);
-      if (auto()) autoStop(pending);
-    });
-    pending = null; setStopsEnabled(false);
-    medals = res.medals; state = res.state; mstats = res.stats;
-    renderMachineInfo();
-    await postEffect(fx, res);
-    busy = false;
-    $('#lever').disabled = false;
-    if (fx.win || medals < SPEC.BET) setAuto(false);
+    try {
+      var fx = Fx.pick({ mode: before.mode, koyaku: res.koyaku, events: res.events }, Math.random);
+      await sleep(Math.max(0, 500 - (Date.now() - started)));
+      await preEffect(fx);
+      await new Promise(function (resolve) {
+        pending = { stops: Reels.stopsFor(res.koyaku, Math.random), stopped: [false, false, false], done: resolve };
+        setStopsEnabled(true);
+        if (auto()) autoStop(pending);
+      });
+      pending = null; setStopsEnabled(false);
+      sessionGain += res.payout - SPEC.BET;
+      medals = res.medals; state = res.state; mstats = res.stats;
+      renderMachineInfo();
+      await postEffect(fx, res);
+      if (fx.win || medals < SPEC.BET) setAuto(false);
+    } catch (e) {
+      setAuto(false);
+      msg('表示でエラーが起きました', true);
+      try { await loadHall(); enterMachine(); } catch (e2) { /* そのまま */ }
+    } finally {
+      pending = null; setStopsEnabled(false);
+      busy = false; $('#lever').disabled = false;
+    }
     if (medals < SPEC.BET) noMedals();
     if (auto()) setTimeout(pullLever, 250);
   }
@@ -179,15 +201,15 @@
   }
 
   async function onSpinError(e) {
+    if (e.status === 429) { await sleep(500); if (auto()) pullLever(); return; }
     setAuto(false);
     if (e.status === 400 && e.body && e.body.code === 'no_medals') { medals = 0; renderMachineInfo(); noMedals(); return; }
-    if (e.status === 429) { await sleep(500); return; }
     if (e.status === 423) { msg('サイトがロック中のため回せません', true); return; }
     msg('通信エラーが起きました。状態を読み込み直します', true);
-    try { await loadHall(); enterMachine(); } catch (e2) { /* そのまま */ }
+    try { await loadHall(); enterMachine(); msg(''); } catch (e2) { /* そのまま */ }
   }
   function noMedals() {
-    msg('メダルが足りません。' + (hall && hall.rescueAvailable ? '<a href="' + link() + '">ホール</a>で救済（1日1回）を受け取れます。' : '') +
+    msg('メダルが足りません。' + '<a href="' + link() + '">ホール</a>で救済（1日1回）を受け取れる場合があります。' +
         '<a href="/">勉強してポイントを稼ぐ</a>とメダルも増えます（獲得ptの1/10）。', true);
   }
 
@@ -206,6 +228,12 @@
     if (fx.kind === 'flash') {
       var l = $('#lcd'); l.classList.remove('fx-flash'); void l.offsetWidth; l.classList.add('fx-flash');
       await sleep(300);
+    } else if (fx.kind === 'tint') {
+      var t = $('#lcd'); t.classList.add('fx-tint');
+      await sleep(700); t.classList.remove('fx-tint');
+    } else if (fx.kind === 'freeze') {
+      var m = $('#lcd-msg'), old = m.textContent; m.textContent = '……';
+      await sleep(1200); m.textContent = old; // リールは回ったまま止められない
     } else if (fx.kind === 'cutin') {
       await showFx('fx-cutin', '<div class="big">' + esc(myAvatar()) + '</div><div>チャンス！</div>', 900); clearFx();
     } else if (fx.kind === 'rival') {
@@ -239,10 +267,14 @@
   function forceValue() { return $('#admin-force').hidden ? '' : $('#force').value; }
   $('#lever').addEventListener('click', pullLever);
   stopBtns.forEach(function (b, i) { b.addEventListener('click', function () { stopReel(i); }); });
-  $('#auto').addEventListener('change', function () { if (auto() && !busy) pullLever(); });
+  $('#auto').addEventListener('change', function () {
+    this.blur();
+    if (!auto()) return;
+    if (!busy) pullLever(); else if (pending) autoStop(pending);
+  });
   document.addEventListener('keydown', function (e) {
     if (!MACHINE || $('#machine').hidden) return;
-    if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]),select,textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); pullLever(); }
     var k = { KeyJ: 0, KeyK: 1, KeyL: 2 }[e.code];
     if (k != null) stopReel(k);
@@ -269,20 +301,32 @@
     if (hall.dailyBonus) msg('今日のボーナス +' + hall.dailyBonus + '枚！');
   }
   var started = false;
+  function showLogin() {
+    msg('ログインするとスロットで遊べます（右上からログイン）');
+    $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
+  }
   async function start() {
     if (started) return;
     started = true;
     try { await loadHall(); }
-    catch (e) { started = false; msg('読み込みに失敗しました。再読み込みしてください', true); return; }
+    catch (e) {
+      started = false;
+      msg(e && e.status === 423 ? 'サイトがロック中のため遊べません' : '読み込みに失敗しました。再読み込みしてください', true);
+      return;
+    }
     if (MACHINE) enterMachine(); else renderHall();
   }
 
-  appShell.mount(document.getElementById('app-shell-bar'), { nav: window.APP_NAV });
-  if (DEMO) { msg('デモモード：サーバーを使わずに回しています（メダルは保存されません）'); start(); }
-  else {
+  if (DEMO) {
+    appShell.mount(document.getElementById('app-shell-bar'), { nav: window.APP_NAV });
+    msg('デモモード：サーバーを使わずに回しています（メダルは保存されません）'); start();
+  } else {
+    // appshell:auth は mount 中に同期で発火することがあるので、先に待ち受ける
     window.addEventListener('appshell:auth', function (e) {
       if (e.detail) { msg(''); start(); }
-      else if (!started) msg('ログインするとスロットで遊べます（右上からログイン）');
+      else { started = false; showLogin(); }
     });
+    appShell.mount(document.getElementById('app-shell-bar'), { nav: window.APP_NAV });
+    if (appShell.user) start();
   }
 })();

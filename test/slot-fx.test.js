@@ -9,7 +9,7 @@ test('AT 当選時は必ず演出が出て、win=true', () => {
     const f = Fx.pick({ mode: 'normal', koyaku: 'miss', events: [{ type: 'at_win' }] }, Math.random);
     assert.equal(f.win, true);
     assert.notEqual(f.level, 'none');
-    assert.ok(['flash', 'cutin', 'battle', 'rival', 'blackout'].includes(f.kind));
+    assert.ok(['flash', 'tint', 'cutin', 'freeze', 'battle', 'rival', 'blackout'].includes(f.kind));
   }
 });
 

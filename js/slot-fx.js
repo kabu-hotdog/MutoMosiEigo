@@ -38,11 +38,13 @@
 
     out.win = has('at_win');
     out.level = weighted(out.win ? TABLE.win : (TABLE[input.koyaku] || TABLE.other), rng);
-    out.kind = {
-      none: 'none', weak: 'flash', mid: 'cutin',
-      strong: rng() < 0.5 ? 'battle' : 'rival',
-      sure: 'blackout'
-    }[out.level];
+    switch (out.level) {
+      case 'weak': out.kind = rng() < 0.5 ? 'flash' : 'tint'; break;      // フラッシュ／色の変化
+      case 'mid': out.kind = rng() < 0.5 ? 'cutin' : 'freeze'; break;     // カットイン／リールが止まらない
+      case 'strong': out.kind = rng() < 0.5 ? 'battle' : 'rival'; break;
+      case 'sure': out.kind = 'blackout'; break;
+      default: out.kind = 'none';
+    }
     return out;
   }
 

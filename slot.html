@@ -46,6 +46,8 @@
   .lcd-fx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:800;text-align:center;font-size:1.3rem;color:#fff}
   .lcd-fx.on{display:flex}
   .lcd.fx-flash{animation:flash .6s}
+  .lcd{transition:background .3s}
+  .lcd.fx-tint,.cab.mode-at .lcd.fx-tint{background:linear-gradient(135deg,#0a6,#7f7)}
   @keyframes flash{0%,100%{filter:none}30%{filter:brightness(2.4)}}
   .fx-cutin{background:rgba(0,0,0,.35)}
   .fx-cutin .big{font-size:64px;animation:cutin .5s ease-out}
@@ -59,7 +61,7 @@
   @keyframes shake{0%,100%{transform:none}50%{transform:translateX(6px) rotate(6deg)}}
   .fx-lose{background:rgba(0,0,0,.75)}
   .fx-uwanose{background:rgba(0,0,0,.45);font-size:2.4rem;color:var(--amber)}
-  .reels{position:relative;display:flex;gap:8px;justify-content:center;margin-bottom:12px;--h:52px}
+  .reels{position:relative;display:flex;gap:8px;width:max-content;margin:0 auto 12px;--h:52px}
   .reel{width:84px;height:calc(var(--h) * 3);overflow:hidden;background:#fff;border-radius:8px}
   .strip{will-change:transform}
   .strip.spinning{animation:reelspin .35s linear infinite}
