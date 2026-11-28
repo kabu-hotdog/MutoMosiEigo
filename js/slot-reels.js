@@ -30,21 +30,47 @@
   function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
   function randomStop(reel, rng) { return Math.floor(rng() * STRIPS[reel].length); }
 
-  // 小役に合う停止位置 [左, 中, 右] を選ぶ
+  // 見えている5本のライン（中段が先頭）。上段・下段・斜め2本は「揃って見える」偽の当たりを避けるための検査対象
+  function visibleLines(stops) {
+    var t = stops.map(function (p, i) { return STRIPS[i][(p + STRIPS[i].length - 1) % STRIPS[i].length]; });
+    var m = lineOf(stops);
+    var b = stops.map(function (p, i) { return STRIPS[i][(p + 1) % STRIPS[i].length]; });
+    return [m, t, b, [t[0], m[1], b[2]], [b[0], m[1], t[2]]];
+  }
+
+  function allSame(l) { return l[0] === l[1] && l[1] === l[2]; }
+
+  // 中段以外の見た目がきれいか: 揃い・7-7-BAR が無い／🍒は左リールに出るのがサクランボのときだけ
+  function looksClean(koyaku, stops) {
+    var lines = visibleLines(stops);
+    for (var i = 1; i < lines.length; i++) {
+      var l = lines[i];
+      if (allSame(l)) return false;
+      if (l[0] === '7' && l[1] === '7' && l[2] === 'BAR') return false;
+    }
+    if (koyaku !== 'cherry') {
+      if (lines[1][0] === '🍒' || lines[0][0] === '🍒' || lines[2][0] === '🍒') return false;
+    }
+    return true;
+  }
+
+  // 小役に合う停止位置 [左, 中, 右] を選ぶ（中段が小役に合い、他の見える段にも偽の当たりが出ないものだけ）
   function stopsFor(koyaku, rng) {
-    var sym = { replay: '🔁', bell: '🔔', watermelon: '🍉' }[koyaku];
-    if (sym) return [0, 1, 2].map(function (i) { return pick(positions(i, sym), rng); });
-    if (koyaku === 'chance') return [pick(positions(0, '7'), rng), pick(positions(1, '7'), rng), pick(positions(2, 'BAR'), rng)];
+    var fixed = { replay: '🔁', bell: '🔔', watermelon: '🍉' };
+    var sym = fixed[koyaku];
+    if (!sym && ['chance', 'cherry', 'miss'].indexOf(koyaku) < 0) throw new Error('stopsFor: 不明な小役 ' + koyaku);
     for (var n = 0; n < 1000; n++) {
-      var s = koyaku === 'cherry'
-        ? [pick(positions(0, '🍒'), rng), randomStop(1, rng), randomStop(2, rng)]
-        : [randomStop(0, rng), randomStop(1, rng), randomStop(2, rng)];
+      var s;
+      if (sym) s = [0, 1, 2].map(function (i) { return pick(positions(i, sym), rng); });
+      else if (koyaku === 'chance') s = [pick(positions(0, '7'), rng), pick(positions(1, '7'), rng), pick(positions(2, 'BAR'), rng)];
+      else if (koyaku === 'cherry') s = [pick(positions(0, '🍒'), rng), randomStop(1, rng), randomStop(2, rng)];
+      else s = [randomStop(0, rng), randomStop(1, rng), randomStop(2, rng)];
       var line = lineOf(s);
-      var same = line[0] === line[1] && line[1] === line[2];
-      if (!same && classify(line) === koyaku) return s;
+      if (!sym && koyaku !== 'chance' && allSame(line)) continue;
+      if (classify(line) === koyaku && looksClean(koyaku, s)) return s;
     }
     throw new Error('stopsFor: 停止形が見つからない ' + koyaku);
   }
 
-  return { SYMBOLS: SYMBOLS, STRIPS: STRIPS, lineOf: lineOf, classify: classify, stopsFor: stopsFor };
+  return { SYMBOLS: SYMBOLS, STRIPS: STRIPS, lineOf: lineOf, visibleLines: visibleLines, looksClean: looksClean, classify: classify, stopsFor: stopsFor };
 });
