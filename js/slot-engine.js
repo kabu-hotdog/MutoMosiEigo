@@ -90,6 +90,9 @@
     var cue = { stage: st.stage, battle: null, sevens: 0, sevenLine: false, reveal: null };
     var mode = st.mode;
     var koyaku = drawKoyaku(model, s, rng, force);
+    // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
+    if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
+        st.challenge.script[st.challenge.script.length - st.challenge.left] < 2) koyaku = 'miss';
     var rare = RARE.indexOf(koyaku) >= 0;
     var payout = 0, pendingStop = false, navi = null;
 

@@ -208,3 +208,14 @@ test('settleStop は文字列の押し順も数値として比べる', () => {
   const r = E.spin(A, 1, E.initialState(), hi, 'bell');
   assert.equal(E.settleStop(A, 1, r.state, r.state.pending.order.map(String)).payout, 8);
 });
+
+test('継続チャレンジ中、7が2個未満のゲームではチャンス目を出さない（7-7-BARの7と数がずれるため）', () => {
+  const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+    challenge: { left: 3, script: [0, 1, 3], got: 0, win: false, reversal: false } });
+  const r = E.spin(A, 1, st, () => 0.999, 'chance');
+  assert.equal(r.koyaku, 'miss');
+  assert.equal(r.cue.sevens, 0);
+  const st2 = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+    challenge: { left: 1, script: [3], got: 4, win: true, reversal: false } });
+  assert.equal(E.spin(A, 1, st2, () => 0.999, 'chance').koyaku, 'chance');
+});
