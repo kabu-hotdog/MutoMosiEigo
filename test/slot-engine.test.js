@@ -125,11 +125,16 @@ test('publicState は秘密を消す', () => {
     zencho: { left: 5, total: 10, dest: 'at', stageAt: 4, battle: true, freeze: true },
     pending: { order: [2, 0, 1], navi: false } });
   const p = E.publicState(st);
-  assert.equal(p.zencho.dest, undefined); assert.equal(p.zencho.freeze, undefined);
+  assert.equal(p.mode, 'normal', '前兆中は normal に見せる'); assert.equal(p.zencho, null);
   assert.equal(p.pending.order, undefined);
+  for (const k of ['stageAt', 'total', 'dest', 'freeze', 'script', 'win', 'reversal', 'forceReversal', 'battle']) {
+    assert.ok(!JSON.stringify(p).includes('"' + k + '"'), k);
+  }
   const st2 = Object.assign(E.initialState(), { mode: 'challenge',
     challenge: { left: 3, script: [1, 2, 3], got: 4, win: true, reversal: false } });
   assert.deepEqual(E.publicState(st2).challenge, { left: 3, got: 4 });
+  const j2 = JSON.stringify(E.publicState(Object.assign(st2, { forceReversal: true })));
+  for (const k of ['script', 'win', 'reversal', 'forceReversal', 'dest', 'freeze', 'stageAt']) assert.ok(!j2.includes('"' + k + '"'), k);
 });
 
 test('spin は渡した state を書き換えない', () => {
@@ -147,4 +152,59 @@ test('fromData は壊れた値でも initialState を返す', () => {
 test('長時間回しても例外なく、mode は既知の値', () => {
   const { st } = run(E.initialState(), 20000, undefined);
   assert.ok(['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'].includes(st.mode));
+});
+
+test('force=reversal は決定フェーズ中でも継続チャレンジまで持ち越す', () => {
+  let st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 10, total: 20 }, atSets: 1 });
+  st = E.spin(A, 1, st, hi, 'reversal').state;
+  assert.equal(st.forceReversal, true);
+  let last, guard = 0;
+  while (st.mode !== 'challenge' && guard++ < 500) st = E.spin(A, 1, st, hi, 'miss').state;
+  assert.equal(st.mode, 'challenge'); assert.equal(st.challenge.reversal, true); assert.ok(!st.forceReversal);
+  while (st.mode === 'challenge') { last = E.spin(A, 1, st, hi, 'miss'); st = last.state; }
+  assert.equal(last.cue.sevenLine, true); assert.equal(last.cue.reveal, 'continue');
+  assert.equal(E.fromData(Object.assign(E.initialState(), { mode: 'at', atLeft: 3, forceReversal: true })).forceReversal, true);
+});
+
+test('AT の境界: AT 開始ゲームのベルは差枚に入れない・AT 中のベルは入れる', () => {
+  const lo = () => 0.001;
+  const st = Object.assign(E.initialState(), { mode: 'cz', cz: { left: 5 } });
+  const r = E.spin(A, 1, st, lo, 'bell');
+  assert.equal(r.state.mode, 'decide');
+  const s = E.settleStop(A, 1, r.state, r.state.pending.order);
+  assert.equal(s.payout, 8); assert.equal(s.state.atGain, 0);
+  const st2 = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1, atGain: 100 });
+  const r2 = E.spin(A, 1, st2, hi, 'bell');
+  assert.equal(E.settleStop(A, 1, r2.state, r2.state.pending.order).state.atGain, 105);
+});
+
+test('AT 開始で stage は day', () => {
+  const st = Object.assign(E.initialState(), { sinceHit: A.ceiling - 1, stage: 'night' });
+  assert.equal(E.spin(A, 1, st, hi).state.stage, 'day');
+});
+
+test('エンディング: settleStop のベルで到達しても AT 終了', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 4 });
+  const r = E.spin(A, 1, st, hi, 'bell');
+  assert.equal(r.state.mode, 'at');
+  const s = E.settleStop(A, 1, r.state, r.state.pending.order, hi);
+  assert.ok(s.events.some(e => e.type === 'ending'));
+  const end = s.events.find(e => e.type === 'at_end');
+  assert.ok(end && end.ending === true && end.gain >= A.endingGain);
+  assert.equal(s.state.mode, 'normal'); assert.equal(s.state.pending, null);
+});
+
+test('AT が終わったゲームのベルは pending が残り、あとで精算できる', () => {
+  const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+    challenge: { left: 1, script: [0], got: 4, win: false, reversal: false } });
+  const r = E.spin(A, 1, st, hi, 'bell');
+  assert.ok(r.events.some(e => e.type === 'at_end'));
+  assert.equal(r.state.mode, 'normal'); assert.ok(r.state.pending);
+  const s = E.settleStop(A, 1, r.state, r.state.pending.order);
+  assert.equal(s.payout, 8); assert.equal(s.state.pending, null); assert.equal(s.state.atGain, 0);
+});
+
+test('settleStop は文字列の押し順も数値として比べる', () => {
+  const r = E.spin(A, 1, E.initialState(), hi, 'bell');
+  assert.equal(E.settleStop(A, 1, r.state, r.state.pending.order.map(String)).payout, 8);
 });

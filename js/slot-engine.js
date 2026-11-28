@@ -18,7 +18,7 @@
 
   function initialState() {
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
-             atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null };
+             atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -55,7 +55,7 @@
   // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
   function startAT(model, st, events, freeze, ceiling) {
     st.sinceHit = 0; st.atGain = 0; st.atSets = 0;
-    st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0;
+    st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0; st.stage = 'day';
     if (freeze && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'freeze' });
     st.kiwami = !!(st.kiwami || freeze);
     startDecide(model, st);
@@ -97,7 +97,8 @@
     if (koyaku === 'bell') {
       var order = ORDERS[Math.floor(rng() * ORDERS.length)].slice();
       var nv = inAT(mode);
-      st.pending = { order: order, navi: nv };
+      // at = このゲームが AT 中に始まったか（BET を atGain から引いたか）。settleStop はこれで差枚に足すか決める
+      st.pending = { order: order, navi: nv, at: nv };
       pendingStop = true;
       if (nv) navi = order.slice();
     } else {
@@ -106,6 +107,9 @@
 
     // 3. AT 中の差枚（このゲーム開始時の mode で判定。ベルの払い出しは settleStop 側で足す）
     if (inAT(mode)) st.atGain += payout - SPEC.BET;
+
+    // 逆転継続の強制は、AT 中ならどこで受けても次の継続チャレンジまで持ち越す
+    if (force === 'reversal' && (mode === 'decide' || mode === 'at')) st.forceReversal = true;
 
     // 2. mode ごとの処理
     if (mode === 'normal') {
@@ -181,8 +185,10 @@
       }
       if (st.atLeft <= 0) {
         st.atLeft = 0;
-        var win = force === 'reversal' || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
-        var sc = Script.sevenScript(win, rng, { forceReversal: force === 'reversal' });
+        var fr = !!st.forceReversal;
+        st.forceReversal = false;
+        var win = fr || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
+        var sc = Script.sevenScript(win, rng, { forceReversal: fr });
         st.challenge = { left: sc.script.length, script: sc.script, got: 0, win: win, reversal: sc.reversal };
         st.mode = 'challenge';
         events.push({ type: 'challenge_start' });
@@ -232,11 +238,14 @@
     var st = clone(state);
     var want = st.pending.order;
     var correct = Array.isArray(order) && order.length === 3 &&
-      order[0] === want[0] && order[1] === want[1] && order[2] === want[2];
+      Number(order[0]) === want[0] && Number(order[1]) === want[1] && Number(order[2]) === want[2];
     var payout = correct ? SPEC.PAYOUT.bell : SPEC.PAYOUT.bellMiss;
     var events = [];
+    var startedInAT = st.pending.at === true;
     st.pending = null;
-    if (inAT(st.mode)) {
+    // BET を AT 中に引いたベルだけ差枚に足す。AT 開始ゲームのベルは入れない。
+    // そのベルのゲームで AT が終わった場合は at_end 済みなので、払い出しは差枚に入らない（少なめに数えるのは許容）
+    if (startedInAT && inAT(st.mode)) {
       st.atGain += payout;
       if (st.atGain >= model.endingGain) {
         events.push({ type: 'ending' });
@@ -253,12 +262,16 @@
     return { settled: settled, result: spin(model, setting, st, rng, force) };
   }
 
-  // 画面に返す state（前兆の行き先・継続の結果などの秘密を消す）
+  // 画面に返す state（前兆の行き先・継続の結果などの秘密を消す）。
+  // 前兆は中身（残りG・移行タイミング）で真偽や決着ゲームが分かるので、mode ごと normal に見せる。
+  // 画面は cue.stage（'zencho'）と cue.battle で前兆を表現する
   function publicState(state) {
     var p = clone(state);
-    if (p.zencho) { delete p.zencho.dest; delete p.zencho.freeze; }
+    if (p.mode === 'zencho') p.mode = 'normal';
+    p.zencho = null;
+    delete p.forceReversal;
     if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
-    if (p.pending && !p.pending.navi) delete p.pending.order;
+    if (p.pending) p.pending = p.pending.navi ? { order: p.pending.order, navi: true } : { navi: false };
     return p;
   }
 
@@ -290,7 +303,9 @@
     st.atLeft = num(data.atLeft); st.kiwami = data.kiwami === true;
     st.atGain = num(data.atGain); st.atSets = num(data.atSets);
     var pd = obj(data.pending);
-    st.pending = pd && Array.isArray(pd.order) && pd.order.length === 3 ? { order: pd.order, navi: pd.navi === true } : null;
+    st.pending = pd && Array.isArray(pd.order) && pd.order.length === 3
+      ? { order: pd.order, navi: pd.navi === true, at: pd.at === true } : null;
+    st.forceReversal = data.forceReversal === true;
     // mode に必要な中身がなければ normal に戻す
     var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge' }[st.mode];
     if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }
