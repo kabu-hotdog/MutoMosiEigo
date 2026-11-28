@@ -1864,6 +1864,14 @@ app.get('/api/roadmaps', (req, res) => {
   }
 });
 
+// 一時的な診断用: サーバー→DB の往復時間を測る（データは読み書きしない。確認後に削除する）
+app.get('/api/_diag/dbping', async (req, res) => {
+  const ms = [];
+  for (let i = 0; i < 4; i++) { const t = Date.now(); await pool.query('SELECT 1'); ms.push(Date.now() - t); }
+  const t = Date.now(); try { await supabaseAdmin.auth.getUser('x'); } catch (e) {} const authMs = Date.now() - t;
+  res.json({ region: process.env.VERCEL_REGION || null, selectOneMs: ms, supabaseAuthGetUserMs: authMs });
+});
+
 // スロット（server/slot-routes.js）
 slot.mount(app, { pool, auth, getFlags, bonusDay, isAdmin: u => u.email === 'kabu6113450@gmail.com', ready: () => ensureInit() });
 app.use(express.static('.'));
