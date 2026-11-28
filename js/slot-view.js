@@ -98,6 +98,7 @@
       sub = '<span class="left">残り ' + c.left + 'G</span>';
     }
     if (at && mode !== 'challenge' && opts.endingGain && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
+    if (mode !== 'challenge') meterColors = [];
     $('#lcd-label').textContent = label;
     $('#lcd-msg').innerHTML = msg;
     var big = $('#lcd-msg .big');
@@ -106,7 +107,7 @@
     m.hidden = meter == null;
     if (meter != null) {
       var h = '';
-      for (var i = 0; i < 7; i++) h += '<i class="' + (i < meter ? 'on' : '') + '">7</i>';
+      for (var i = 0; i < 7; i++) h += '<i class="' + (i < meter ? 'on c' + (meterColors[i] | 0) : '') + '">7</i>';
       m.innerHTML = h;
     }
     lastSub = sub;
@@ -121,6 +122,9 @@
   }
   function sg(g) { return (g >= 0 ? '+' : '') + g; }
   var lastKey = null;
+  // 継続チャレンジのメーターのマスの色（集めた 7 の色 = そのときの熱さ）。チャレンジの外では忘れる
+  var meterColors = [];
+  function setMeterColor(i, c) { meterColors[i] = c | 0; }
   function numOf(el) { if (!el) return null; var n = parseInt(String(el.textContent).replace(/[^0-9-]/g, ''), 10); return isNaN(n) ? null : n; }
   function bigTarget(html) { var m = /<span class="big">(-?\d+)<\/span>/.exec(html); return m ? m[1] : ''; }
   function paintSub() { $('#lcd-sub').innerHTML = hint || lastSub; } // lastSub は数字と固定の文だけ
@@ -171,7 +175,7 @@
   function dismissEnd() { if (closeEnd) closeEnd(); }
 
   window.SlotView = {
-    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue,
+    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue, setMeterColor: setMeterColor,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
     endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };

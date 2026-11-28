@@ -4,7 +4,7 @@
   'use strict';
   var NAMES = ['lever', 'lever_special', 'reel_stop', 'reel_stop_special', 'replay', 'bell', 'payout_tick', 'navi',
     'telop', 'cutin', 'stepup', 'push_appear', 'push_press', 'battle_hit', 'kyuin', 'gako', 'blackout', 'freeze',
-    'uwanose_small', 'uwanose_big', 'seven_get', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare'];
+    'uwanose_small', 'uwanose_big', 'seven_get', 'heartbeat', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare'];
   var BGMS = ['bgm_at', 'bgm_kiwami'];
   var KEY = 'slotAudio';
 
@@ -87,6 +87,7 @@
     replay: function (d, t) { arp(d, t, [G5, C6], 0.08, 0.14, 'triangle', 0.3); },
     bell: function (d, t) { tone(d, t, 1568, 0.35, 'sine', 0.3); tone(d, t, 3136, 0.2, 'sine', 0.1); tone(d, t + 0.11, 2093, 0.5, 'sine', 0.3); tone(d, t + 0.11, 4186, 0.25, 'sine', 0.1); },
     payout_tick: function (d, t) { tone(d, t, 1200, 0.03, 'square', 0.18, { end: 900 }); },
+    heartbeat: function (d, t) { tone(d, t, 70, 0.14, 'sine', 0.6, { end: 42 }); tone(d, t + 0.2, 62, 0.16, 'sine', 0.5, { end: 38 }); }, // 鼓動（ドクン）
     navi: function (d, t, o) { var f = [C6, E6, G6][Math.max(0, Math.min(2, ((o && o.pitch) | 0)))]; tone(d, t, f, 0.18, 'sine', 0.3); tone(d, t + 0.07, f * 1.5, 0.22, 'sine', 0.22); },
     telop: function (d, t) { tone(d, t, 880, 0.06, 'square', 0.18); tone(d, t + 0.07, 1175, 0.1, 'square', 0.18); },
     cutin: function (d, t) { noise(d, t, 0.25, 0.45, { f: 6000, fend: 400 }); tone(d, t, 90, 0.3, 'sine', 0.5, { end: 40 }); tone(d, t + 0.02, 600, 0.18, 'sawtooth', 0.2, { end: 300 }); },

@@ -44,7 +44,9 @@
     'revive', 'blackout', 'rainbow', 'kyuin', 'freeze',
     // AT・決定フェーズ・継続チャレンジ・CZ
     'navi', 'orb', 'uwanose', 'counter', 'decideTotal', 'kiwamiUp', 'challengeStart', 'sevenFly', 'remain',
-    'lastGame', 'reversal777', 'fail', 'czBand', 'czPush', 'ending'
+    'lastGame', 'reversal777', 'fail', 'czBand', 'czPush', 'ending',
+    // 継続チャレンジの 7 の演出
+    'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -473,29 +475,50 @@
     var leftBefore = pre && typeof pre.left === 'number' ? pre.left : null;
     // 残りゲーム数のカウンター（毎ゲーム。1G 減らす）
     add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore != null ? Math.max(0, leftBefore - 1) : null, got: gotBefore });
-    if (leftBefore === 1) add(out, 'lever', { type: 'lastGame', text: 'ラスト1G', sound: 'telop' });
-    else if (7 - gotBefore <= 2 && gotBefore < 7) add(out, 'lever', { type: 'remain', n: 7 - gotBefore, gamesLeft: leftBefore, sound: 'telop' });
-    // 7 に関係しない予告（発展・レア役の煽り）は出さない
+    var count = seven ? seven.count | 0 : cue.sevens | 0;
     var cont = findEv(ctx.events, 'continue');
-    var final = ctx.push != null;
+    var final = ctx.push != null || leftBefore === 1;
+    // ラスト1G: 4 個以下なら「7-7-7 で大逆転!?」（リールに 7 の影）、5 個以上なら「あと N 個！」
+    if (leftBefore === 1) {
+      var need = Math.max(0, 7 - gotBefore);
+      add(out, 'lever', { type: 'lastGame', text: 'ラスト1G', reversal: gotBefore <= 4, need: need,
+                          sub: gotBefore <= 4 ? '7-7-7で大逆転!?' : 'あと ' + need + ' 個！', sound: 'telop' });
+    } else if (7 - gotBefore <= 2 && gotBefore < 7) {
+      // 5・6 個: メーターが鼓動する（「あと1個」は大きく）
+      add(out, 'lever', { type: 'sevenHeart', got: gotBefore, n: 7 - gotBefore, sound: 'heartbeat' });
+    }
+    // 7予告（レバー）: このゲームの 7 の数をルーレットで当てる。たまに多めに止まってから「…」で本当の数に直す（上振れのガセだけ）。
+    // このゲームで決着が見える（ラスト1G・7 個に届く）ときは数を出さず「？」。普段も ときどき「？」にして見分けられないようにする
+    if (rng() < 0.65) {
+      var mystery = final || gotBefore + count >= 7 || rng() < 0.2;
+      var r = { type: 'sevenRoulette', count: mystery ? null : count, mystery: mystery, sound: 'stepup' };
+      if (!mystery && count < 3 && rng() < 0.15) r.gase = count + 1 + Math.floor(rng() * (3 - count));
+      add(out, 'lever', r);
+    }
+    // 7テンパイ（停止ごと）: 止めたリールに 7 が見えていれば枠が光り 7 の影がちらつく（どのリールかは画面が見て決める）
+    if (count > 0) ['stop1', 'stop2', 'stop3'].forEach(function (t) { add(out, t, { type: 'sevenTenpai' }); });
+    // 7の雨（熱いときだけ・7 が 0 個のゲーム）: 7 が降って「まだまだ！」（数は変わらない）
+    if (count === 0 && !final && H >= 3 && rng() < 0.5) add(out, 'stop3', { type: 'sevenRain', color: Math.min(H, 4), text: 'まだまだ！' });
+    // 集めた 7 の色 = 熱さ（虹は このゲームで継続するときだけ）
+    var sevenColor = cont ? H : Math.min(H, 4);
     if (cue.sevenLine && cont && cont.reversal) {
       // 逆転継続: PUSH → 7-7-7 → 7 が飛ぶ → 虹 → 奇跡の逆転
       decisivePush(out, Math.min(ctx.push != null ? ctx.push : H, H), rng, 'push');
       add(out, 'after', { type: 'reversal777', sound: 'reversal', announce: true });
-      if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
+      if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, color: sevenColor, sound: 'seven_get' });
       out.announce = 'stop3';
       out.after.push({ type: 'rainbow', text: '奇跡の逆転！', sound: 'continue', announce: true });
       kiwamiSteps(out, ctx.events, 'reversal');
       return;
     }
-    if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
-    if (final) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
+    if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, color: sevenColor, sound: 'seven_get' });
+    if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
       kiwamiSteps(out, ctx.events, 'reversal');
     } else if (cue.reveal === 'end') {
       add(out, 'after', { type: 'fail', kind: 'challenge', remain: Math.max(0, 7 - gotAfter), text: 'あと' + Math.max(0, 7 - gotAfter) + '個…', sound: 'at_end' });
-    } else if (!final && gotAfter < 7 && 7 - gotAfter <= 2 && seven && seven.count > 0) {
+    } else if (ctx.push == null && gotAfter < 7 && 7 - gotAfter <= 2 && seven && seven.count > 0) {
       add(out, 'after', { type: 'remain', n: 7 - gotAfter, gamesLeft: leftBefore != null ? leftBefore - 1 : null, sound: 'telop' });
     }
   }

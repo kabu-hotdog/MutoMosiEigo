@@ -100,7 +100,12 @@
     var meter = $('#lcd-meter'), fly = U.layer('fly');
     var count = Math.max(1, s.count | 0), got = Math.min(7, s.got | 0), first = Math.max(0, got - count);
     var cells = meter && !meter.hidden ? meter.querySelectorAll('i') : [];
-    var srcs = visibleSevens(), FLY = 700, GAP = 180;
+    var srcs = visibleSevens(), FLY = 700, GAP = 180, color = s.color | 0;
+    // 2 個・3 個そろったら DOUBLE / TRIPLE のカットイン
+    if (count >= 2) {
+      var cb = x.mk(lcd(), 'combo7 c' + color + (count >= 3 ? ' triple' : ''), count >= 3 ? 'TRIPLE 7!!!' : 'DOUBLE 7!!');
+      gone(cb, 1300); shake(count >= 3);
+    }
     for (var k = 0; k < count; k++) {
       var r = srcs[Math.min(k, srcs.length - 1)], cell = cells[first + k];
       var t = cell ? cell.getBoundingClientRect() : $('#lcd').getBoundingClientRect();
@@ -111,7 +116,8 @@
       f.style.setProperty('--dy', (t.top + t.height / 2 - sy) + 'px');
       f.style.animationDelay = 'calc(' + (k * GAP) + 'ms / var(--slot-speed, 1))';
       gone(f, FLY + k * GAP + 60);
-      if (cell) landAt(cell, FLY + k * GAP);
+      f.className = 'fly7 c' + color;
+      if (cell) landAt(cell, FLY + k * GAP, color, first + k);
     }
     await x.sleep(FLY + (count - 1) * GAP + 120);
     for (var i = 0; i < cells.length; i++) if (i < got) cells[i].classList.add('on');   // 念のため（7 が見えていない等）
@@ -120,8 +126,12 @@
     gone(tx, 1000);
     await x.sleep(600);
   });
-  function landAt(cell, ms) {
-    setTimeout(function () { cell.classList.add('on', 'pop'); snd('seven_get', { volume: 0.5 }); }, ms / spd());
+  function landAt(cell, ms, color, idx) {
+    setTimeout(function () {
+      cell.classList.add('on', 'pop', 'c' + color);
+      if (window.SlotView) window.SlotView.setMeterColor(idx, color);
+      snd('seven_get', { volume: 0.5 });
+    }, ms / spd());
   }
   function visibleSevens() {
     var out = [];
@@ -140,8 +150,77 @@
     gone(d, 1000); await x.sleep(800);
   });
   S.register('lastGame', async function (s, x) {
-    var d = x.mk(lcd(), 'lastg', esc(s.text || 'ラスト1G'));
-    shake(false); gone(d, 1200); await x.sleep(1000);
+    var d = x.mk(lcd(), 'lastg', esc(s.text || 'ラスト1G') + (s.sub ? '<small>' + esc(s.sub) + '</small>' : ''));
+    shake(false); gone(d, 1600);
+    // 逆転の可能性があるとき: 3 本のリールに 7 の影
+    if (s.reversal) reelMarks(x, 'sil7', 1600);
+    await x.sleep(1300);
+  });
+  // リールの窓の上に要素を重ねる（画面全体の層。位置はリールの見た目から）
+  function reelMarks(x, cls, ms, only) {
+    var fly = U.layer('fly');
+    Array.prototype.forEach.call(document.querySelectorAll('#reels .reel'), function (reel, i) {
+      if (only && only.indexOf(i) < 0) return;
+      var r = reel.getBoundingClientRect(), m = x.mk(fly, cls, '7');
+      m.style.left = r.left + 'px'; m.style.top = r.top + 'px'; m.style.width = r.width + 'px'; m.style.height = r.height + 'px';
+      gone(m, ms);
+    });
+  }
+
+  // ── 7 の演出（継続チャレンジ）──
+  // 7予告: ルーレットでこのゲームの 7 の数を予告（？ = 予告しない）。ガセは多めに止まってから「…」で本当の数に直す
+  S.register('sevenRoulette', async function (s, x) {
+    var d = x.mk(lcd(), 'roul7', '<span class="r7">7</span><span class="rx">×</span><b>0</b>');
+    var b = d.querySelector('b');
+    for (var k = 0; k < 9; k++) { b.textContent = String(k % 4); await x.sleep(55 + k * 8); }
+    var land = function (v) { b.textContent = v == null ? '？' : String(v); d.classList.toggle('hot', v >= 2); U.restart(b, 'pop', 350); };
+    if (s.mystery) { land(null); await x.sleep(700); }
+    else if (s.gase != null) { land(s.gase); await x.sleep(550); b.textContent = '…'; await x.sleep(450); land(s.count); await x.sleep(600); }
+    else { land(s.count); await x.sleep(700); }
+    d.classList.add('out'); gone(d, 300);
+  });
+  // 7テンパイ: 止まったリールに 7 が見えていたら、そのリールの枠を光らせ 7 の影をちらつかせる（1 ゲーム 1 リール 1 回）
+  S.register('sevenTenpai', async function (s, x) {
+    var hit = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#reels .reel'), function (reel, i) {
+      var strip = reel.querySelector('.strip');
+      if (!strip || strip.classList.contains('spinning') || reel.classList.contains('tenpai')) return;
+      var rr = reel.getBoundingClientRect();
+      var has = Array.prototype.some.call(reel.querySelectorAll('.sym.s7'), function (sym) {
+        var r = sym.getBoundingClientRect(); return r.top >= rr.top - 2 && r.bottom <= rr.bottom + 2;
+      });
+      if (has) { reel.classList.add('tenpai'); hit.push(i); }
+    });
+    if (!hit.length) return;
+    snd('seven_get', { volume: 0.35, pitch: 5 });
+    reelMarks(x, 'sil7 flick', 700, hit);
+    await x.sleep(600);
+  });
+  // 5・6 個: メーターが鼓動し、「あと1個」を大きく
+  S.register('sevenHeart', async function (s, x) {
+    var meter = $('#lcd-meter');
+    if (meter) meter.classList.add('heart');
+    var d = x.mk(lcd(), 'heart7' + (s.n === 1 ? ' one' : ''), 'あと <b>' + (s.n | 0) + '</b> 個' + (s.n === 1 ? '!!' : '！'));
+    try {
+      for (var k = 0; k < 3; k++) { snd('heartbeat'); await x.sleep(520); }
+    } finally {
+      d.classList.add('out'); gone(d, 300);
+      if (meter) meter.classList.remove('heart');
+    }
+  }, true);
+  // 7の雨（熱い 0 個のゲーム）: 7 が降って「まだまだ！」
+  S.register('sevenRain', async function (s, x) {
+    var box = x.mk(lcd(), 'rain7 c' + (s.color | 0));
+    for (var k = 0; k < 16; k++) {
+      var i = document.createElement('i');
+      i.textContent = '7';
+      i.style.left = (Math.random() * 94) + '%';
+      i.style.animationDelay = 'calc(' + Math.floor(Math.random() * 700) + 'ms / var(--slot-speed, 1))';
+      box.appendChild(i);
+    }
+    var t = x.mk(lcd(), 'rain7t', esc(s.text || 'まだまだ！'));
+    gone(t, 1500); gone(box, 1700);
+    await x.sleep(1400);
   });
   S.register('reversal777', async function (s, x) {
     var d = x.mk(cab(), 'rev777', '<span>7</span><span>7</span><span>7</span>');

@@ -233,6 +233,35 @@
 @keyframes drop7{from{transform:translateY(-120px) scale(2);opacity:0}to{transform:none;opacity:1}}
 .fail-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);font-size:1.8rem;font-weight:900;color:#99a;animation:pop calc(300ms / var(--slot-speed,1))}
 
+/* 7 の演出（継続チャレンジ） */
+.fly7.c1{color:#3a8ee6}.fly7.c2{color:#2fbf5f}.fly7.c3{color:#ee2b36}.fly7.c4{color:#ffc61a;text-shadow:0 0 12px #fff,0 0 22px #fa0}
+.fly7.c5{color:#fff;text-shadow:0 0 6px #f0f,0 0 12px #0ff,0 0 20px #ff0}
+.meter i.on.c1{color:#3a8ee6}.meter i.on.c2{color:#1a9a48}.meter i.on.c3{color:#d00}
+.meter i.on.c4{background:linear-gradient(#fff6b0,#ffc61a);color:#a00;box-shadow:0 0 8px #ffc61a}
+.meter i.on.c5{background:linear-gradient(90deg,#f99,#ff9,#9f9,#9ff,#99f,#f9f);color:#a00;box-shadow:0 0 10px #fff}
+.meter.heart{animation:heartb calc(520ms / var(--slot-speed,1)) ease-in-out infinite}
+@keyframes heartb{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(1.02)}45%{transform:scale(1.12)}}
+.heart7{position:absolute;left:0;right:0;top:20%;text-align:center;font-weight:900;font-size:1.4rem;color:#fff;text-shadow:0 0 10px #f33,0 2px 2px #000;animation:pop calc(300ms / var(--slot-speed,1))}
+.heart7 b{font-size:2rem;color:#ffd34d}
+.heart7.one{font-size:2rem}.heart7.one b{font-size:3rem;color:#ff4040;text-shadow:0 0 14px #fff}
+.roul7{position:absolute;right:10px;top:26px;display:flex;align-items:baseline;gap:2px;padding:2px 10px;border-radius:10px;background:rgba(0,0,0,.65);border:2px solid #f33;font-family:Georgia,serif;font-weight:900;color:#fff;animation:pop calc(300ms / var(--slot-speed,1))}
+.roul7 .r7{color:#f33;font-size:1.6rem}.roul7 .rx{font-size:.9rem}.roul7 b{font-size:1.6rem;min-width:1.2em;text-align:center}
+.roul7.hot{border-color:#ffd34d;box-shadow:0 0 14px #ffd34d}
+.reel.tenpai{box-shadow:0 0 0 3px #f33,0 0 18px #f33}
+.sil7{position:fixed;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-weight:900;font-size:110px;color:rgba(255,40,40,.35);text-shadow:0 0 18px rgba(255,0,0,.6);pointer-events:none;animation:silin calc(500ms / var(--slot-speed,1)) ease-out}
+.sil7.flick{animation:flick7 calc(120ms / var(--slot-speed,1)) steps(2) 5}
+@keyframes silin{from{transform:scale(1.6);opacity:0}}
+@keyframes flick7{50%{opacity:.1}}
+.rain7{position:absolute;inset:0;overflow:hidden}
+.rain7 i{position:absolute;top:-30px;font-style:normal;font-family:Georgia,serif;font-weight:900;font-size:26px;color:var(--hc);text-shadow:0 0 8px var(--hg);animation:rain7 calc(1100ms / var(--slot-speed,1)) ease-in forwards}
+@keyframes rain7{to{transform:translateY(220px) rotate(20deg)}}
+.rain7t{position:absolute;left:0;right:0;top:40%;text-align:center;font-weight:900;font-size:1.6rem;font-style:italic;color:#fff;text-shadow:0 0 10px #f33,0 2px 2px #000;animation:pop calc(300ms / var(--slot-speed,1))}
+.combo7{position:absolute;left:-10%;right:-10%;top:30%;padding:4px 0;text-align:center;font-family:Georgia,serif;font-weight:900;font-style:italic;font-size:2rem;color:#fff;background:linear-gradient(90deg,transparent,var(--hc) 20%,var(--hc) 80%,transparent);text-shadow:0 2px 3px #000;transform:skewY(-6deg);animation:bandin calc(300ms / var(--slot-speed,1)) ease-out}
+.combo7.c0{--hc:#c00}.combo7.triple{font-size:2.5rem;top:26%}
+.combo7.c5{background:var(--rainbow);background-size:400% 100%}
+.lastg{flex-direction:column}
+.lastg small{display:block;font-size:1.1rem;font-style:normal;margin-top:4px}
+
 /* CZ・エンディング */
 .czband{position:absolute;left:0;right:0;top:24px;text-align:center;font-weight:900;font-style:italic;color:#fff;background:linear-gradient(90deg,transparent,#08a 15%,#0cf 50%,#08a 85%,transparent);text-shadow:0 1px 2px #000;animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out}
 .czband b{color:#ff3}
@@ -251,7 +280,7 @@
 .snd input{width:90px}
 
 @media (prefers-reduced-motion:reduce){
-  .cab.shake,.cab.shake-l,.confetti,.tintl,.kyuin-frame,.orb i,.pushb{animation:none!important}
+  .cab.shake,.cab.shake-l,.confetti,.tintl,.kyuin-frame,.orb i,.pushb,.meter.heart,.rain7 i,.sil7{animation:none!important}
   .confetti{display:none}
   .telop.c5,.cutin.c5 .band,.battle.finish.special .bt,.revive.go,.rainbow-ov,.uwanose.sz-xl,.uwanose.sz-max,.total-ov.kw,.ch-start.c5,
   .cab.th-kiwami .lcd.m-decide,.cab.th-kiwami .lcd.m-at,.cab.th-kiwami .lcd.m-challenge,.lcd.st-zencho,.lastg{animation:none!important}

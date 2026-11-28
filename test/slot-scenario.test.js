@@ -57,8 +57,8 @@ function check(sc, ctx) {
   else assert.ok(!pushes.some(p => p.decisive), '緑以下で決着の PUSH');
   // 停止ごとの発展・リールを待たせる演出は赤以上だけ（reelHold は金以上）
   // （決定フェーズの玉・上乗せは場面の本体なので除く。レア小役の違和感・告知も除く）
-  // （HP バトルの攻防 hp は前兆バトルの本体なので除く）
-  const chainStop = ctx.mode === 'decide' ? [] : ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t]).filter(s => s.type !== 'rareSign' && s.type !== 'hp' && !s.announce);
+  // （HP バトルの攻防 hp・継続チャレンジの 7テンパイ は場面の本体なので除く）
+  const chainStop = ctx.mode === 'decide' ? [] : ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t]).filter(s => !['rareSign', 'hp', 'sevenTenpai'].includes(s.type) && !s.announce);
   if (chainStop.length) assert.ok(heat >= 3, 'heat ' + heat + ' で停止ごとの演出: ' + chainStop.map(s => s.type).join(','));
   for (const s of steps(sc)) {
     if (s.type === 'reelDelay' || s.type === 'reelDark') assert.ok(heat >= 3, s.type + ' heat ' + heat);
@@ -236,7 +236,7 @@ test('継続チャレンジ: 最終ゲームは PUSH、ラスト1G の煽り、�
     assert.equal(early.after.some(s => s.type === 'push'), heat >= 3);
     assert.ok(early.after.some(s => s.type === 'rainbow'));
     assert.ok(!early.after.some(s => s.type === 'reversal777'));
-    assert.ok(early.lever.some(s => s.type === 'remain' && s.n === 2));
+    assert.ok(early.lever.some(s => s.type === 'sevenHeart' && s.n === 2));
     assert.ok(!early.lever.some(s => s.type === 'lastGame'));
   }
 });
@@ -426,7 +426,8 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
 
 test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
   const rng = seeded(16);
-  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp'];
+  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp',
+                   'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain'];
   let wins = 0;
   for (let i = 0; i < 4000; i++) {
     const heat = Math.floor(rng() * 6), koyaku = KOYAKU[Math.floor(rng() * KOYAKU.length)];
@@ -534,4 +535,78 @@ test('HP バトル: ときどき「瀕死からの逆転」（勝ち）と「あ
     if (fin.nearMiss) { near++; assert.ok(fin.from.enemy <= 4, JSON.stringify(fin.from)); }
   }
   assert.ok(comeback > 40 && near > 40, comeback + ' ' + near);
+});
+
+// ── 7 集めの演出 ──────────────────────────────────────────
+function challengeCase(rng, heat) {
+  const got = Math.floor(rng() * 7), left = 1 + Math.floor(rng() * 8);
+  const count = Math.min(3, 7 - got, Math.floor(rng() * 4));
+  const gotAfter = Math.min(7, got + count), last = left === 1, done = gotAfter >= 7 || last;
+  const win = done && (gotAfter >= 7 || (heat === 5) || rng() < 0.5) && gotAfter >= 7;
+  const cue = { heat, sevens: count };
+  const events = [{ type: 'seven', count, got: gotAfter }];
+  if (done) { cue.push = heat; cue.reveal = win ? 'continue' : 'end'; }
+  if (win) events.push({ type: 'continue', reversal: false, kiwami: false });
+  return { ctx: { mode: 'challenge', heat, koyaku: 'miss', cue, events, challenge: { left, got } }, count, got, gotAfter, last, win };
+}
+
+test('7集め: 7予告はほとんどのゲームで出て、数を出すときは本当の数（ガセは多めに止まってから直すだけ）', () => {
+  const rng = seeded(71);
+  let n = 0, shown = 0, gase = 0;
+  for (let i = 0; i < 6000; i++) {
+    const c = challengeCase(rng, Math.floor(rng() * 5));
+    const sc = S.build(c.ctx, rng);
+    const r = sc.lever.find(s => s.type === 'sevenRoulette');
+    n++;
+    if (!r) continue;
+    shown++;
+    assert.equal(r.block, false);
+    // 決着が見えるゲーム（ラスト1G・7 個に届く）は数を出さない
+    if (c.last || c.got + c.count >= 7) assert.ok(r.mystery && r.count == null, JSON.stringify(r));
+    if (!r.mystery) {
+      assert.equal(r.count, c.count);
+      if (r.gase != null) { gase++; assert.ok(r.gase > c.count && r.gase <= 3, JSON.stringify(r)); }
+    } else assert.equal(r.gase, undefined);
+  }
+  assert.ok(shown / n > 0.55 && shown / n < 0.8, 'rate ' + shown / n);
+  assert.ok(gase > 50);
+});
+
+test('7集め: 集めた 7 の色は熱さ。虹はこのゲームで継続するときだけ', () => {
+  const rng = seeded(72);
+  let rainbow = 0;
+  for (let i = 0; i < 6000; i++) {
+    const heat = Math.floor(rng() * 6);
+    const c = challengeCase(rng, heat);
+    if (heat === 5 && !c.win) continue;                      // 虹の熱さは継続のときだけ（エンジンが保証）
+    const sc = S.build(c.ctx, rng);
+    for (const f of sc.after.filter(s => s.type === 'sevenFly')) {
+      assert.ok(f.color >= 0 && f.color <= heat, JSON.stringify(f));
+      if (f.color === 5) { rainbow++; assert.ok(c.win, '継続しないのに虹の 7'); }
+      if (!c.win) assert.ok(f.color <= 4);
+    }
+  }
+  assert.ok(rainbow > 0);
+});
+
+test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5/6 個・7の雨は熱い 0 個のゲームだけ・ラスト1G は逆転か「あと N 個」', () => {
+  const rng = seeded(73);
+  let rain = 0, heart = 0;
+  for (let i = 0; i < 6000; i++) {
+    const heat = Math.floor(rng() * 5);
+    const c = challengeCase(rng, heat);
+    const sc = S.build(c.ctx, rng);
+    for (const t of ['stop1', 'stop2', 'stop3']) assert.equal(sc[t].some(s => s.type === 'sevenTenpai'), c.count > 0, t);
+    const h = sc.lever.find(s => s.type === 'sevenHeart');
+    if (h) { heart++; assert.ok(c.got >= 5 && c.got <= 6 && !c.last); assert.equal(h.n, 7 - c.got); }
+    const rn = steps(sc).find(s => s.type === 'sevenRain');
+    if (rn) { rain++; assert.ok(heat >= 3 && c.count === 0 && !c.last); assert.equal(rn.block, false); }
+    const lg = sc.lever.find(s => s.type === 'lastGame');
+    if (c.last) {
+      assert.ok(lg);
+      if (c.got <= 4) { assert.equal(lg.reversal, true); assert.match(lg.sub, /7-7-7/); }
+      else { assert.equal(lg.reversal, false); assert.equal(lg.sub, 'あと ' + (7 - c.got) + ' 個！'); }
+    } else assert.ok(!lg);
+  }
+  assert.ok(rain > 50 && heart > 200, rain + ' ' + heart);
 });

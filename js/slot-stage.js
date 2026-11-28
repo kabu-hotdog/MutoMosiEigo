@@ -377,6 +377,7 @@
     init();
     Array.prototype.slice.call(document.querySelectorAll('.stg .keep')).forEach(function (n) { n.remove(); });
     var r = $('#reels'); if (r) r.classList.remove('dark', 'rare', 'hold', 'paused', 'reverse');
+    Array.prototype.forEach.call(document.querySelectorAll('#reels .reel.tenpai'), function (n) { n.classList.remove('tenpai'); });
   }
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
