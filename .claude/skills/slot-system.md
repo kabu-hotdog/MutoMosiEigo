@@ -14,12 +14,12 @@
 ```
 normal ─(AT/CZ当選・ガセ)→ zencho(前兆 8〜32G・最後の4Gはバトルのことも) ─決着→ cz(A 10G / B 6G) or decide or normal(ガセ)
 cz ─成功→ decide ／ 失敗→ normal
-decide(決定フェーズ A 5G / B 3G・初期 A 3G / B 2G、極は decideBaseKiwami A 21G / B 10G・AT のG数を積む・最後に延長 15%/極28% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個。7個で継続確定→残りはボーナスタイム: 超えた7×A8G/B4G を次の decide に上乗せ) ─10G後→ decide(atSets+1)
+decide(決定フェーズ A 6G / B 3G・毎ゲームかならず +1〜5G（極 +3〜8G、event uwanose small:true）＋まれに +10G・初期 下位 0G、極 decideBaseKiwami A 30G / B 15G・最後に延長 15%/極28% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個。7個で継続確定→残りはボーナスタイム: 超えた7×A8G/B4G を次の decide に上乗せ) ─10G後→ decide(atSets+1)
                                                        失敗 ─再チャレンジ(約15%・1回だけ・開始時に決定)→ challenge(メーター0・10G)
                                                        └失敗→ hikimodoshi
 hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約15%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
                                                                            └失敗(最後のゲーム)→ normal（at_end）
-下位 AT は控えめ（継続 A 46% / B 24%・平均 A 約115 / B 約57枚）、極でドカン（継続 A 85% / B 78%・平均 A 約1300 / B 約600枚）。極への昇格: 継続ごと kiwamiOnContinue（A 13〜14% / B 16〜17.5%）・逆転 20%・チャンス目・フリーズ。at_end.everKiwami = 一連で一度でも極。
+下位 AT は「負けを取り戻す役」（平均獲得 ≈ AT 1回あたりの通常時の負け: A 約350→280 / B 約105）、極は「増やす役」（継続率に設定差 A 10%→70% / B 5%→52%、獲得 A 約800→1440 / B 約270→500）。極への昇格: 継続ごと kiwamiOnContinue（A 3〜4.8% / B 5.5〜7%）・逆転 8%・チャンス目・フリーズ（A 2% / B 4.5%）。at_end.everKiwami = 一連で一度でも極。
 AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
 ```
 - kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。

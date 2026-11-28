@@ -27,21 +27,23 @@
       czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
       fakeZencho: 1 / 150,                                        // 外れ前兆（ガセ）
       czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
-      decideGames: 5,                                            // 決定フェーズのゲーム数
-      decideBase: 3,
-      atDirect: [1/556, 1/541, 1/513, 1/455, 1/385, 1/303],     // 通常時の AT 直撃 → 前兆(dest at)
-      czRate: [1/217, 1/204, 1/192, 1/179, 1/159, 1/139],         // 通常時の CZ 当選 → 前兆(dest cz)
+      decideGames: 6,                                            // 決定フェーズのゲーム数
+      decideBase: 0,
+      atDirect: [1/952, 1/820, 1/714, 1/625, 1/556, 1/476],     // 通常時の AT 直撃 → 前兆(dest at)
+      czRate: [1/357, 1/312, 1/278, 1/244, 1/217, 1/192],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
-      uwanoseTable: [[0, 98], [10, 1.5], [20, 0.5]],       // [G, 重み]
+      uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
       uwanoseTableKiwami: [[0, 98], [10, 2]],
       atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.032, 0.034, 0.036, 0.038, 0.04],
-      kiwamiOnReversal: 0.20,
-      kiwamiOnContinue: [0.13, 0.133, 0.136, 0.138, 0.139, 0.14], // 継続のたびの極への昇格
-      decideBaseKiwami: 21,                                      // 極の決定フェーズの初期 G 数
-      freezeOnAt: 1 / 50,
-      cont: [0.46, 0.461, 0.462, 0.463, 0.464, 0.465],                 // 継続チャレンジの継続率
-      contKiwami: [0.85, 0.85, 0.85, 0.85, 0.85, 0.85],
+      kiwamiOnReversal: 0.08,
+      kiwamiOnContinue: [0.03, 0.04, 0.042, 0.044, 0.046, 0.048], // 継続のたびの極への昇格
+      decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）
+      decideSmallKiwami: [[3, 35], [4, 25], [5, 17], [6, 12], [7, 7], [8, 4]], // 極は +3〜8G
+      decideBaseKiwami: 30,                                      // 極の決定フェーズの初期 G 数
+      freezeOnAt: 0.02,
+      cont: [0.66, 0.635, 0.615, 0.6, 0.58, 0.56],                 // 継続チャレンジの継続率
+      contKiwami: [0.1, 0.31, 0.42, 0.52, 0.61, 0.7],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],        // 継続チャレンジ失敗時の再チャレンジ（1回だけ）
       sevenOverflowGames: 8,                                     // ボーナスタイム: 7 個を超えた 7 は 1 個につき +10G
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,   // 決定フェーズの延長（1回だけ・+5G）
@@ -64,20 +66,22 @@
       fakeZencho: 1 / 300,                                        // 外れ前兆（ガセ）
       czGames: 6, czWin: 0.05, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 3,                                            // 決定フェーズのゲーム数
-      decideBase: 2,
-      atDirect: [1/80, 1/77.5, 1/75, 1/73, 1/70.5, 1/66.7],
+      decideBase: 0,
+      atDirect: [1/102, 1/98, 1/93, 1/88, 1/83, 1/77],
       czRate: [1/147, 1/139, 1/132, 1/125, 1/119, 1/114],
       ceiling: 500,
-      uwanoseTable: [[0, 98], [10, 2]],       // [G, 重み]
+      uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
       uwanoseTableKiwami: [[0, 99], [10, 1]],
       atUwanose: { cherry: [0.05, 10], watermelon: [0.10, 10], chance: [0.3, 15] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045],
-      kiwamiOnReversal: 0.20,
-      kiwamiOnContinue: [0.16, 0.163, 0.166, 0.169, 0.172, 0.175],
-      decideBaseKiwami: 10,
-      freezeOnAt: 1 / 50,
-      cont: [0.24, 0.241, 0.242, 0.243, 0.244, 0.245],
-      contKiwami: [0.78, 0.781, 0.782, 0.783, 0.784, 0.785],
+      kiwamiOnReversal: 0.08,
+      kiwamiOnContinue: [0.055, 0.058, 0.061, 0.064, 0.067, 0.07],
+      decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）
+      decideSmallKiwami: [[3, 35], [4, 25], [5, 17], [6, 12], [7, 7], [8, 4]], // 極は +3〜8G
+      decideBaseKiwami: 15,
+      freezeOnAt: 0.045,
+      cont: [0.37, 0.365, 0.36, 0.355, 0.35, 0.345],
+      contKiwami: [0.05, 0.15, 0.25, 0.35, 0.44, 0.52],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],
       sevenOverflowGames: 4,
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,

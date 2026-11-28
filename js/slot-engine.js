@@ -134,7 +134,7 @@
   function startDecide(model, st) {
     st.mode = 'decide';
     // 極（上位 AT）は decideBaseKiwami から（ない機種は従来どおり 2 倍）
-    var base = st.kiwami ? (model.decideBaseKiwami || model.decideBase * 2) : model.decideBase;
+    var base = st.kiwami ? (typeof model.decideBaseKiwami === 'number' ? model.decideBaseKiwami : model.decideBase * 2) : model.decideBase;
     st.decide = { left: model.decideGames, total: base };
   }
 
@@ -360,6 +360,10 @@
       }
     } else if (mode === 'decide') {
       st.decide.left -= 1;
+      // 毎ゲームかならず小さく上乗せ（decideSmall: 下位 +1〜5G・極 +3〜8G）。event は small: true
+      var sm = drawUwanose(st.kiwami ? model.decideSmallKiwami : model.decideSmall, rng);
+      if (sm) { st.decide.total += sm; events.push({ type: 'uwanose', games: sm, phase: 'decide', small: true }); }
+      // 大きい上乗せ（+10G〜）は別の抽選（まれ）。熱さはこちらで決まる
       var g = drawUwanose(st.kiwami ? model.uwanoseTableKiwami : model.uwanoseTable, rng);
       if (g) { st.decide.total += g; events.push({ type: 'uwanose', games: g, phase: 'decide' }); }
       decideG = g;

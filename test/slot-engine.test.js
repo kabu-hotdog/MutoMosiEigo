@@ -67,8 +67,10 @@ test('天井で前兆なしに AT 開始', () => {
 test('決定フェーズ10G → AT本編（G数 = 合計）', () => {
   const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 1, total: 55 }, atSets: 1 });
   const r = E.spin(A, 1, st, hi, 'miss');
-  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, 55);
-  assert.ok(r.events.some(e => e.type === 'decide_end' && e.games === 55));
+  const add = r.events.filter(e => e.type === 'uwanose').reduce((a, e) => a + e.games, 0);  // 毎ゲームの小さい上乗せ
+  assert.ok(add >= 1);
+  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, 55 + add);
+  assert.ok(r.events.some(e => e.type === 'decide_end' && e.games === 55 + add));
 });
 
 test('AT 中の押し順ベルはナビが出る', () => {
@@ -316,7 +318,7 @@ test('熱さ(decide): 虹は上乗せありのときだけ・上乗せ +10 以�
   for (let i = 0; i < 40000; i++) {
     const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1, kiwami: i % 2 === 0 });
     const r = E.spin(A, 6, st, Math.random);
-    const u = r.events.find(e => e.type === 'uwanose');
+    const u = r.events.find(e => e.type === 'uwanose' && !e.small);   // 熱さは大きい上乗せで決まる
     const g = u ? u.games : 0;
     assert.ok(Number.isInteger(r.cue.heat) && r.cue.heat >= 0 && r.cue.heat <= 5);
     if (!g) { assert.notEqual(r.cue.heat, 5); zero.push(r.cue.heat); }
@@ -589,8 +591,10 @@ test('決定フェーズ延長: 最後のゲームで延長が当たると +5G�
   assert.ok(!r.events.some(e => e.type === 'decide_end'));
   let st = r.state;
   for (let i = 0; i < 4; i++) { st = E.spin(A, 1, st, hi, 'miss').state; assert.equal(st.mode, 'decide'); }
+  const before = st.decide.total;
   r = E.spin(A, 1, st, hi, 'extend');   // 2回目の延長はない
-  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, 20);
+  const add = r.events.filter(e => e.type === 'uwanose').reduce((a, e) => a + e.games, 0);
+  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, before + add);
   assert.ok(!r.events.some(e => e.type === 'decide_extend'));
 });
 
@@ -839,8 +843,8 @@ test('ボーナスタイム: 逆転継続（最後のゲームで7個）はボ�
   assert.ok(!r.events.some(e => e.type === 'seven_bonus'));
 });
 
-test('ボーナスタイム: まれ（下位 AT のチャレンジで A 約1/10・B 約1/18）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
-  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.06, 0.15, 35, 60], [B, 0.03, 0.09, 17, 32]]) {
+test('ボーナスタイム: まれ（下位 AT のチャレンジで A 約1/7・B 約1/12）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
+  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.10, 0.19, 35, 60], [B, 0.05, 0.12, 17, 32]]) {
     let ch = 0, bonus = 0, sumG = 0, big = 0;
     for (let i = 0; i < 40000; i++) {
       let st = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state;
@@ -941,4 +945,37 @@ test('リプレイ: 期待値は従来（3枚払い出し）と同じ（通常�
   }
   // リプレイ 1 回 = 3 枚の価値: bet の合計は「3×ゲーム数 − 3×（無料の回転を使ったリプレイの回数）」
   assert.equal(inn, 3 * n - 3 * (rp - (st.replay ? 1 : 0)));
+});
+
+// ---- 決定フェーズ: 毎ゲームかならず小さく上乗せ ----
+test('決定フェーズ: 毎ゲームかならず +1〜5G（極は +3〜8G）。大きい上乗せは別の抽選（small の event と通常の event）', () => {
+  for (const M of [A, B]) {
+    for (const kiwami of [false, true]) {
+      const cnt = {}; let bigN = 0; const N = 20000;
+      for (let i = 0; i < N; i++) {
+        const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 3, total: 20 }, atSets: 1, kiwami });
+        const r = E.spin(M, 1, st, Math.random, 'miss');
+        const sm = r.events.filter(e => e.type === 'uwanose' && e.small);
+        const bg = r.events.filter(e => e.type === 'uwanose' && !e.small);
+        assert.equal(sm.length, 1);
+        const g = sm[0].games;
+        assert.ok(kiwami ? g >= 3 && g <= 8 : g >= 1 && g <= 5, M.id + ' ' + kiwami + ' ' + g);
+        assert.equal(sm[0].phase, 'decide');
+        cnt[g] = (cnt[g] || 0) + 1;
+        if (bg.length) { bigN++; assert.ok(bg[0].games >= 10); }
+        assert.equal(r.state.decide.total, 20 + g + (bg.length ? bg[0].games : 0));
+      }
+      const lo = kiwami ? 3 : 1, hi2 = kiwami ? 8 : 5;
+      assert.ok(cnt[lo] > cnt[hi2], '小さい方が多い');
+      assert.ok(bigN / N < 0.05, '大きい上乗せはまれ ' + bigN / N);
+    }
+  }
+});
+
+test('決定フェーズ: 熱さは大きい上乗せで決まる（小さい上乗せだけのゲームに虹なし）', () => {
+  for (let i = 0; i < 5000; i++) {
+    const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 3, total: 20 }, atSets: 1 });
+    const r = E.spin(A, 1, st, Math.random, 'miss', Math.random);
+    if (!r.events.some(e => e.type === 'uwanose' && !e.small)) assert.notEqual(r.cue.heat, 5);
+  }
 });
