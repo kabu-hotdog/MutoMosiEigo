@@ -40,7 +40,7 @@ npm run sim      # スロットの機械割シミュレーション
 - [points-system.md](.claude/skills/points-system.md) — ポイント付与・テストページ作成ルール・KaTeX
 - [battle-system.md](.claude/skills/battle-system.md) — バトルイベントDB・ステータスフロー・API
 - [race-system.md](.claude/skills/race-system.md) — レースイベント・勉強時間記録・season_points
-- [slot-system.md](.claude/skills/slot-system.md) — スロット（メダル通貨・AT型・台ごとの設定・npm test / npm run sim）
+- [slot-system.md](.claude/skills/slot-system.md) — スロット v2（メダル通貨・前兆/CZ/AT/継続チャレンジ・押し順ベル spin/stop・5ライン・極/示唆・npm test / npm run sim）
 - [index-html-structure.md](.claude/skills/index-html-structure.md) — 英語模試データ層・採点ロジック
 - [test-creation-workflow.md](.claude/skills/test-creation-workflow.md) — **テスト新規作成はdata.jsonのみ**（HTMLは作らない）・quiz-engine.js共通レンダラー
 
