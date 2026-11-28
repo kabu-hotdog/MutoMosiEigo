@@ -105,7 +105,9 @@
           return { payout: r.payout, correct: r.correct, order: want, medals: medals, events: r.events, state: Engine.publicState(r.state), stats: st };
         });
       },
-      rescue: function () { medals = 30; save(); return Promise.resolve({ medals: medals }); }
+      rescue: function () { medals = 30; save(); return Promise.resolve({ medals: medals }); },
+      // デモ専用: メダル補充（+1000）
+      refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); }
     };
   }
   var backend = DEMO ? demoBackend() : serverBackend();
@@ -611,6 +613,11 @@
   }
   try { setSpeed(Number(localStorage.getItem('slot_speed')) || 1); } catch (e) { setSpeed(1); }
   $('#speed').addEventListener('change', function () { setSpeed(Number(this.value)); this.blur(); });
+  // デモ専用のメダル補充。表示を確実にそろえるため、補充したら読み込み直す
+  if (DEMO) {
+    $('#demo-refill').hidden = false;
+    $('#demo-refill').addEventListener('click', function () { backend.refill().then(function () { location.reload(); }); });
+  }
   // 音: 🔇/🔊 と音量（SlotAudio が端末に記憶する。初期はミュート）
   function renderSnd() {
     $('#snd-toggle').textContent = Audio.isMuted() ? '🔇' : '🔊';
