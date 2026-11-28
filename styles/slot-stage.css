@@ -150,6 +150,8 @@
 .hpr.low .hpbar i{background:linear-gradient(#ff8,#e80);animation:blink2 calc(400ms / var(--slot-speed,1)) steps(2) infinite}
 .hpbar b{position:relative;display:block;text-align:center;font-size:.62rem;line-height:10px;color:#fff;text-shadow:0 1px 1px #000}
 .hpr.hit{animation:shake3 calc(110ms / var(--slot-speed,1)) 4}
+.stg-lcd.hitjolt{animation:hitjolt calc(160ms / var(--slot-speed,1))}
+@keyframes hitjolt{30%{transform:translate(3px,-2px)}60%{transform:translate(-3px,1px)}}
 .dmg{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-weight:900;font-size:1.3rem;color:#fff;text-shadow:0 0 6px #f00,0 2px 2px #000;white-space:nowrap;animation:dmgup calc(900ms / var(--slot-speed,1)) ease-out forwards}
 .dmg.crit{font-size:1.9rem;color:#ffd34d;text-shadow:0 0 10px #f80,0 2px 2px #000}
 .dmg.miss{color:#9ef;text-shadow:0 0 6px #08f,0 2px 2px #000}

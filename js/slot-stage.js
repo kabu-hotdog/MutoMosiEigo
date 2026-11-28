@@ -60,7 +60,7 @@
   // ── ハンドラ ─────────────────────────────────────────
   var H = {};
   // 自分で音を鳴らすステップ（step.sound を共通処理で鳴らさない）
-  var OWN_SOUND = { rareSign: 1, stepup: 1, navi: 1, push: 1, czPush: 1 };
+  var OWN_SOUND = { rareSign: 1, stepup: 1, navi: 1, push: 1, czPush: 1, hp: 1 };
 
   // テロップ: 液晶の下を流れる文字
   H.telop = function (s, x) {
@@ -242,31 +242,56 @@
   // 1 回の攻防（停止ごと・止まらない）。who = 攻撃した側、hits = ダメージ（連続攻撃は 1 発ずつ数字を出して HP を減らす）
   var HP_TEXT = { me: { hit: '攻撃！', combo: '連続攻撃！！', crit: '会心の一撃！！', guard: '攻撃…ガードされた' },
                   enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！' } };
-  // from から hits を 1 発ずつ減らしながらバーと数字を出す
+  // from から hits を 1 発ずつ減らしながらバーと数字を出す。1 発ごとに 数字・バーの段・揺れ・打撃音（間は 約300ms、会心は少し長く光る）
+  var HIT_GAP = 300;
   async function hpHits(x, w, s, mine) {
     var row = w.querySelector(mine ? '.foe' : '.me'), cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax };
     var hits = s.hits || [];
     for (var i = 0; i < hits.length; i++) {
+      var crit = s.kind === 'crit' || (hits.length > 1 && i === hits.length - 1);
       if (mine) cur.enemy -= hits[i]; else cur.me -= hits[i];
       setBars(w, cur);
-      dmgPop(x, row, '-' + hits[i], s.kind === 'crit' || hits.length > 1 && i === hits.length - 1 ? 'crit' : '');
-      if (!mine) shake(false);
-      if (i < hits.length - 1) await x.sleep(170);
+      dmgPop(x, row, (hits.length > 1 ? (i + 1) + 'HIT ' : '') + '-' + hits[i], crit ? 'crit' : '');
+      snd('battle_hit', { pitch: i, volume: crit ? 1 : 0.75 });
+      if (crit) { var f = x.mk(L.lcd, 'flash c' + (mine ? 4 : 3)); gone(f, 450); }
+      if (mine) restart(L.lcd, 'hitjolt', 160); else shake(false);
+      if (i < hits.length - 1) await x.sleep(crit ? HIT_GAP + 120 : HIT_GAP);
     }
     setBars(w, s.to);
   }
-  H.hp = async function (s, x) {
+
+  // 攻防は順番待ち（新しい攻防が来ても前の攻防を打ち切らずに続ける）。待ちが 約3秒 を超えたら早送り。
+  // 停止は待たせない（ハンドラはすぐ返る）。全停止後は slot.js が hpDone で見せ終わるのを待つ。レバー（reset）で捨てる
+  var hpQ = { chain: Promise.resolve(), backlog: 0, gen: 0 };
+  function hpCost(s) { var n = (s.hits || []).length; return 220 + Math.max(0, n - 1) * HIT_GAP + (s.kind === 'crit' ? 120 : 0) + 450; }
+  function QCtx(gen, fast) { this.els = []; this.gen = gen; this.fast = fast; }
+  QCtx.prototype.mk = function (parent, cls, html) { var d = mk(parent, cls, html); this.els.push(d); return d; };
+  QCtx.prototype.sleep = function (ms) { var self = this; return sleep(ms * self.fast).then(function () { if (hpQ.gen !== self.gen) throw CANCEL; }); };
+  async function hpRun(s, x) {
     var mine = s.who === 'me', c = s.color | 0, w = hpBars(s.from, s.enemy);
     var txt = (HP_TEXT[mine ? 'me' : 'enemy'] || {})[s.kind] || '';
     if ((s.hits || []).length > 1) txt = (mine ? '連続攻撃 ' : '敵の連続攻撃 ') + s.hits.length + 'HIT！';
-    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, txt), 1000);
+    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, txt), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
     if (mine && (s.kind === 'crit' || s.kind === 'combo')) { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
     await x.sleep(220);
-    if (s.kind === 'dodge') { setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); }
-    else if (!(s.hits || []).length) { setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); }
+    if (s.kind === 'dodge') { setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
+    else if (!(s.hits || []).length) { setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
     else await hpHits(x, w, s, mine);
     await x.sleep(450);
+  }
+  H.hp = function (s) {
+    var gen = hpQ.gen, cost = hpCost(s);
+    hpQ.backlog += cost;
+    hpQ.chain = hpQ.chain.then(function () {
+      if (gen !== hpQ.gen) return;
+      var x = new QCtx(gen, hpQ.backlog > 3000 ? 0.35 : 1);   // 待ちが長すぎるときは早送り
+      return hpRun(s, x).catch(function (e) { if (e !== CANCEL) console.error('[stage] hp', e); });
+    }).then(function () { if (gen === hpQ.gen) hpQ.backlog -= cost; });
+    return Promise.resolve();
   };
+  // 攻防の順番待ちが終わるまで待つ（最大 ms）
+  function hpDone(ms) { return Promise.race([hpQ.chain, new Promise(function (r) { setTimeout(r, (ms || 4000) / spd()); })]); }
+  function hpReset() { hpQ.gen++; hpQ.backlog = 0; hpQ.chain = Promise.resolve(); }
 
   H.battle = async function (s, x) {
     var c = s.color | 0, d;
@@ -398,6 +423,7 @@
   // 1 ゲーム分の残りもの（色・消灯・セリフ・ランプ）を片付ける
   function reset() {
     cancelBg();
+    hpReset();
     hooks.reset.forEach(function (fn) { try { fn(); } catch (e) { /* 片付けで止めない */ } });
     init();
     Array.prototype.slice.call(document.querySelectorAll('.stg .keep')).forEach(function (n) { n.remove(); });
@@ -442,7 +468,7 @@
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {
-    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register, on: on,
+    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register, on: on, hpDone: hpDone,
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,
