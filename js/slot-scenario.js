@@ -34,7 +34,7 @@
   var RARE = ['cherry', 'watermelon', 'chance'];
   var COLOR_NAMES = ['white', 'blue', 'green', 'red', 'gold', 'rainbow'];
   // 確定系（win のときだけ）
-  var CONFIRM = ['rainbow', 'blackout', 'freeze', 'kyuin', 'revive', 'reversal777'];
+  var CONFIRM = ['rainbow', 'blackout', 'freeze', 'kyuin', 'revive', 'reversal777', 'retry', 'reachMe', 'premium'];
   // ステップの種類（slot-stage.js はこれを全部描けること）
   var TYPES = [
     // 予告・発展
@@ -48,7 +48,11 @@
     // 継続チャレンジの 7 の演出
     'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain',
     // ステージの切り替え
-    'stageChange'
+    'stageChange',
+    // 引き戻しゾーン・再チャレンジ・決定フェーズ延長
+    'hikiBand', 'retry', 'extend',
+    // 第3弾: ボタン色変化・図柄変化・リーチ目・乱入・プレミア
+    'btnTint', 'symGold', 'reachMe', 'intrude', 'premium'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -56,6 +60,7 @@
     normal:    [0.26, 0.3, 0.6, 1, 1, 1],
     zencho:    [0.57, 0.75, 0.9, 1, 1, 1],
     cz:        [0.55, 0.75, 0.92, 1, 1, 1],
+    hikimodoshi: [0.5, 0.75, 0.92, 1, 1, 1],    // 引き戻しゾーン（抽選ゾーンなので予告あり）
     at:        [0.6, 0.8, 1, 1, 1, 1]           // AT 本編・継続チャレンジ: 上乗せ・昇格のあるゲームだけ（atTeaser）
   };
   var TELOP = ['？', '？？', 'チャンス！', '大チャンス！！', '激アツ！！', '激アツ！！'];  // 5 は告知前は行き先を書かない（telopText）
@@ -79,8 +84,9 @@
   // このゲームで告知すべき当選があるか
   function winOf(cue, events) {
     cue = cue || {}; events = events || [];
-    if (['at', 'cz', 'cz_win', 'continue'].indexOf(cue.reveal) >= 0) return true;
-    return !!(findEv(events, 'at_start') || findEv(events, 'continue') || findEv(events, 'cz_start'));
+    if (['at', 'cz', 'cz_win', 'continue', 'hiki_win', 'retry'].indexOf(cue.reveal) >= 0) return true;
+    return !!(findEv(events, 'at_start') || findEv(events, 'continue') || findEv(events, 'cz_start') ||
+              findEv(events, 'hiki_win') || findEv(events, 'challenge_retry'));
   }
 
   // spin の応答（res）と回す前の public state（before）から ctx を作る
@@ -91,7 +97,7 @@
       mode: before.mode || 'normal', stage: before.stage || 'day',
       heat: cue.heat, enemy: cue.enemy, bg: cue.bg, push: cue.push,
       koyaku: res.koyaku, cue: cue, events: res.events || [], navi: res.navi || null,
-      kiwami: !!before.kiwami, challenge: before.challenge || null, cz: before.cz || null
+      kiwami: !!before.kiwami, challenge: before.challenge || null, cz: before.cz || null, hiki: before.hiki || null
     };
   }
 
@@ -106,6 +112,8 @@
   function Out() {
     this.lever = []; this.stop1 = []; this.stop2 = []; this.stop3 = []; this.after = []; this.next = [];
     this.announce = null; this.theme = null;
+    this.reach = false;   // リーチ目（確定目）の停止形にする（画面が Reels.reachStops で選ぶ）
+    this.premium = false; // プレミア演出あり
     this.timing = null;   // 告知のタイミングの抽選結果（stop3 / nextLever / battle）。announce は実際に告知を見せる所
   }
   function add(out, timing, step) { out[timing].push(step); return step; }
@@ -325,6 +333,7 @@
     var cue = ctx.cue, atStart = findEv(ev, 'at_start');
     if (cue.reveal === 'continue' || findEv(ev, 'continue')) return '継続！';
     if (cue.reveal === 'cz' || findEv(ev, 'cz_start')) return 'CZ突入！';
+    if (cue.reveal === 'hiki_win' || findEv(ev, 'hiki_win')) return '引き戻し！';
     var t = (atStart && atStart.kiwami ? '極 ' : '') + 'AT確定！！';
     if (cue.reveal === 'cz_win') return 'CZ成功！ ' + t;
     if (atStart && atStart.ceiling) return '天井到達！ ' + t;
@@ -347,7 +356,7 @@
     var text = announceText(ctx, ev);
     var atStart = findEv(ev, 'at_start');
     var timing;
-    if (mode === 'cz' || mode === 'challenge') timing = 'stop3';                   // PUSH の後にその場で告知
+    if (mode === 'cz' || mode === 'challenge' || mode === 'hikimodoshi') timing = 'stop3';   // PUSH の後にその場で告知
     else timing = pickW([['stop3', 35], ['nextLever', 50], ['battle', cue.battle ? 15 : 0]], rng);   // 次ゲームのレバーオン寄り
     out.announce = timing;
     out.timing = timing;
@@ -358,7 +367,7 @@
     }
     var hasPush = out.after.some(function (x) { return x.type === 'push' || x.type === 'czPush'; });
     // CZ・継続チャレンジは PUSH を押してから告知する（キュインで先に教えない）
-    var style = timing === 'stop3' && (mode === 'cz' || mode === 'challenge')
+    var style = timing === 'stop3' && (mode === 'cz' || mode === 'challenge' || mode === 'hikimodoshi')
       ? pickW([['blackout', 30], ['plain', 70]], rng)
       : pickW([['kyuin', 40], ['blackout', 30], ['plain', hasPush ? 30 : 10]], rng);
     // 復活: 継続チャレンジでは使わない（7 が 7 個そろえば継続は見えている）
@@ -473,11 +482,18 @@
         var where = late ? 'after' : 'stop3';
         if (late && u === 0) add(out, 'after', { type: 'telop', color: c, text: '後乗せ！？', sound: 'telop' });
         add(out, where, { type: 'uwanose', amount: g, size: look.size, color: look.color, shake: look.shake, kiwami: !!ctx.kiwami,
-                          late: late, phase: 'decide', sound: g >= 50 ? 'uwanose_big' : 'uwanose_small', announce: true });
+                          late: late, phase: 'decide', sound: g >= 50 ? 'uwanose_big' : 'uwanose_small', announce: true,
+                          drum: true, climb: drumClimb(g, rng) });
         add(out, 'after', { type: 'counter', target: 'decide', add: g });
       }
+      intrude(out, ctx, rng);
     } else {
       add(out, 'stop3', { type: 'orb', phase: 'break', empty: true, color: c, text: '…', sound: null });
+    }
+    // 延長（決定フェーズの最後・1回だけ）: 「延長！ +5G」
+    var ext = findEv(ctx.events, 'decide_extend');
+    if (ext || ctx.cue.reveal === 'extend') {
+      add(out, 'after', { type: 'extend', games: ext ? ext.games | 0 : 5, text: '延長！', sound: 'uwanose_big', announce: true });
     }
     var end = findEv(ctx.events, 'decide_end');
     if (end) add(out, 'after', { type: 'decideTotal', total: end.games | 0, sound: 'fanfare', kiwami: !!ctx.kiwami });
@@ -495,6 +511,7 @@
     }
     add(out, 'after', { type: 'counter', target: 'at', add: ups.reduce(function (a, e) { return a + (e.games | 0); }, 0) - 1 });
     kiwamiSteps(out, ctx.events, 'chance');
+    intrude(out, ctx, rng);
     if (findEv(ctx.events, 'challenge_start')) {
       var bg = Math.max(1, Math.min(5, ctx.bg | 0 || 1));
       add(out, 'after', { type: 'challengeStart', bg: bg, text: ['', '普通', 'チャンス', 'チャンス！！', '激アツ', '継続確定'][bg], sound: 'telop' });
@@ -563,6 +580,14 @@
     }
     if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, color: sevenColor, sound: 'seven_get' });
     if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
+    if (cue.reveal === 'retry' || findEv(ctx.events, 'challenge_retry')) {
+      // 再チャレンジ: 「あと N 個…」で一度終わったように見せて「もう一回！」（復活風）→ メーターを 0 に戻して新しい継続チャレンジ
+      out.announce = 'stop3';
+      add(out, 'after', { type: 'retry', remain: Math.max(0, 7 - gotAfter), text: 'もう一回！', sound: 'kyuin', announce: true });
+      var rbg = Math.max(1, Math.min(5, ctx.bg | 0 || 1));
+      add(out, 'after', { type: 'challengeStart', bg: rbg, text: ['', '普通', 'チャンス', 'チャンス！！', '激アツ', '継続確定'][rbg], sound: 'telop' });
+      return;
+    }
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
       kiwamiSteps(out, ctx.events, 'reversal');
@@ -573,6 +598,68 @@
     }
   }
 
+  // 引き戻しゾーン（継続チャレンジ失敗の後・抽選ゾーン）: 帯と残りG・熱さの予告・最後のゲーム（と成功のゲーム）は決着の PUSH。
+  // 成功 →「引き戻し！」の虹 → 決定フェーズへ。失敗（最後のゲーム）→「引き戻しならず……」→ AT 終了画面（slot.js が at_end で出す）
+  function sceneHiki(out, ctx, ev, rng) {
+    var cue = ctx.cue, H = ctx.heat;
+    out.theme = 'hiki';
+    var left = ctx.hiki && typeof ctx.hiki.left === 'number' ? Math.max(0, ctx.hiki.left - 1) : null;
+    add(out, 'lever', { type: 'hikiBand', left: left, last: left === 0, color: 0 });
+    chain(out, H, { rate: RATE.hikimodoshi, win: ctx.win, t5: ctx.t5, cutins: true, stage: 'night' }, rng);
+    if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
+    if (ctx.win) announceWin(out, ctx, ev, rng);
+    else if (cue.reveal === 'hiki_lose') add(out, 'after', { type: 'fail', kind: 'hiki', text: '引き戻しならず……', sound: 'at_end' });
+  }
+
+  // ドラム式上乗せ: 数字がスロットのドラムのように回って止まる。ときどき小さい数で一度止まってから上がる（本当の G 数まで）
+  var DRUM_STEPS = [10, 20, 30, 50, 100, 200, 300];
+  function drumClimb(g, rng) {
+    var below = DRUM_STEPS.filter(function (v) { return v < g; });
+    if (!below.length || rng() >= 0.35) return [];
+    var a = one(below, rng), out = [a];
+    var mid = below.filter(function (v) { return v > a; });
+    if (mid.length && rng() < 0.3) out.push(one(mid, rng));
+    return out;
+  }
+
+  // 乱入: 大きい上乗せ（+50G 以上）・極への昇格で、速報・ランキングの誰かが「おめでとう」と割り込む（決定フェーズ・AT 本編だけ・60%）
+  var INTRUDE_TEXT = ['おめでとう！！', 'すごい！！', 'うらやましい…！', 'ナイス上乗せ！', 'やるじゃん！'];
+  function intrude(out, ctx, rng) {
+    var big = allEv(ctx.events, 'uwanose').some(function (e) { return (e.games | 0) >= 50; });
+    var kw = !!findEv(ctx.events, 'kiwami_up');
+    if (!big && !kw) return;
+    if (rng() >= 0.6) return;
+    add(out, 'after', { type: 'intrude', text: kw ? '極おめでとう！！' : one(INTRUDE_TEXT, rng), sound: 'cutin' });
+  }
+
+  // 第3弾の追加演出（色の上限・確定の規則は同じ。AT のふつうのゲームと継続チャレンジには出さない）
+  function extras(out, c, rng) {
+    var lottery = ['normal', 'cz', 'hikimodoshi'].indexOf(c.mode) >= 0;
+    var H = c.heat;
+    // ボタン色変化（レバーで点く）: 赤以上の 30%、緑はほかの演出があるときだけ 8%。虹はこのゲームの当選だけ（それ以外は金まで）
+    if (lottery && (H >= 3 ? rng() < 0.3 : H === 2 && hasAny(out) && rng() < 0.08)) {
+      add(out, 'lever', { type: 'btnTint', color: c.win ? H : Math.min(H, 4) });
+    }
+    // 図柄変化（停止後）: 赤以上の 25%。見えているベル・7 が一瞬 金（赤なら赤金）に光る。見た目だけ
+    if (lottery && H >= 3 && rng() < 0.25) {
+      add(out, one(['stop1', 'stop2', 'stop3'], rng), { type: 'symGold', color: Math.min(H, 4) });
+    }
+    // リーチ目（確定目）: このゲームの当選を（後で）告知するときの約10%。停止形は画面が Reels.reachStops で選ぶ（できなければ出さない）
+    if (c.win && lottery && (out.announce === 'stop3' || out.announce === 'nextLever') && rng() < 0.1) {
+      out.reach = true;
+      add(out, 'stop3', { type: 'reachMe', sound: null, announce: true });
+    }
+    // プレミア（AT 当選の約1/50。ctx.premium = true で強制）: 告知の虹の直後に、短い祝福（止める）
+    if (findEv(c.events, 'at_start') && (c.premium || rng() < 0.02)) {
+      var where = out.next.some(isRainbow) ? 'next' : 'after';
+      var list = out[where], k = -1;
+      for (var i = 0; i < list.length; i++) if (isRainbow(list[i])) k = i;
+      list.splice(k + 1, 0, { type: 'premium', text: 'PREMIUM', sound: 'premium', announce: true });
+      out.premium = true;
+    }
+  }
+  function isRainbow(s) { return s.type === 'rainbow'; }
+
   // ── 入口 ──────────────────────────────────────────────
   function build(ctx, rng) {
     rng = rng || Math.random;
@@ -580,7 +667,7 @@
     var cue = ctx.cue || {};
     var events = Array.isArray(ctx.events) ? ctx.events : [];
     var c = {
-      mode: ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'].indexOf(ctx.mode) >= 0 ? ctx.mode : 'normal',
+      mode: ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge', 'hikimodoshi'].indexOf(ctx.mode) >= 0 ? ctx.mode : 'normal',
       stage: ctx.stage || cue.stage || 'day',
       heat: clampHeat(ctx.heat != null ? ctx.heat : cue.heat),
       enemy: Math.max(1, Math.min(3, (ctx.enemy != null ? ctx.enemy : cue.enemy) | 0 || 1)),
@@ -589,7 +676,7 @@
       koyaku: ctx.koyaku || 'miss', cue: cue, events: events,
       navi: Array.isArray(ctx.navi) ? ctx.navi : null, kiwami: !!ctx.kiwami,
       win: typeof ctx.win === 'boolean' ? ctx.win : winOf(cue, events),
-      challenge: ctx.challenge || null, cz: ctx.cz || null
+      challenge: ctx.challenge || null, cz: ctx.cz || null, hiki: ctx.hiki || null, premium: ctx.premium === true
     };
     if (c.mode === 'zencho') { c.mode = 'normal'; c.stage = 'zencho'; }
     // 虹（5）の予告の文字。このゲームで告知する当選だけ行き先を書く（告知前に行き先を漏らさない）
@@ -601,6 +688,7 @@
     else if (c.mode === 'decide') sceneDecide(out, c, events, rng);
     else if (c.mode === 'at') sceneAt(out, c, events, rng);
     else if (c.mode === 'challenge') sceneChallenge(out, c, events, rng);
+    else if (c.mode === 'hikimodoshi') sceneHiki(out, c, events, rng);
     else sceneNormal(out, c, events, rng);
     if (c.kiwami && out.theme !== 'kiwami') out.theme = 'kiwami';
 
@@ -611,6 +699,7 @@
       out.stop1.unshift({ type: 'rareSign', koyaku: c.koyaku, sound: 'reel_stop_special', lamp: c.koyaku === 'chance' ? 'blink' : 'glow' });
     }
     if (findEv(events, 'ending')) out.after.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
+    extras(out, c, rng);
     setBlock(out);
     return out;
   }
@@ -618,6 +707,7 @@
   function t5Text(cue, events) {
     if (cue.reveal === 'continue' || findEv(events, 'continue')) return '継続確定！！';
     if (cue.reveal === 'cz' || findEv(events, 'cz_start')) return 'CZ確定！！';
+    if (cue.reveal === 'hiki_win' || findEv(events, 'hiki_win')) return '引き戻し確定！！';
     return 'AT確定！！';
   }
 
