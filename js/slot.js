@@ -264,7 +264,13 @@
   // ── 台画面: 操作 ───────────────────────────────────────
   function auto() { return $('#auto').checked; }
   function setAuto(on) { $('#auto').checked = on; }
-  function forceValue() { return $('#admin-force').hidden ? '' : $('#force').value; }
+  // 強制は 1 回だけ（選んだまま毎ゲーム効くと、チャンス目の上乗せで AT が終わらなくなる）
+  function forceValue() {
+    if ($('#admin-force').hidden) return '';
+    var v = $('#force').value;
+    $('#force').value = '';
+    return v;
+  }
   $('#lever').addEventListener('click', pullLever);
   stopBtns.forEach(function (b, i) { b.addEventListener('click', function () { stopReel(i); }); });
   $('#auto').addEventListener('change', function () {
