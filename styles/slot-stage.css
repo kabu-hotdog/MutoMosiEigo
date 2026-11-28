@@ -60,10 +60,11 @@
 
 /* ステップアップ */
 .stepup{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.65)}
-.stepup i{width:34px;height:34px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);color:transparent;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;transition:all calc(150ms / var(--slot-speed,1))}
+.stepup i{width:34px;height:34px;border-radius:6px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.25);color:transparent;font-style:normal;font-weight:900;display:flex;align-items:center;justify-content:center;transition:all calc(90ms / var(--slot-speed,1))}
 .stepup i.on{background:var(--hc);color:#111;border-color:#fff;box-shadow:0 0 14px var(--hg);transform:scale(1.15)}
 .stepup i.c4.on{background:linear-gradient(#fff2a8,#d9a400)}
-.stepup.out{animation:fadeout calc(250ms / var(--slot-speed,1)) forwards}
+.stepup{transition:opacity calc(250ms / var(--slot-speed,1))}
+.stepup.hide{opacity:0}
 
 /* フラッシュ・色変化・前兆のざわつき */
 .flash{position:absolute;inset:0;background:var(--hc);mix-blend-mode:screen;animation:flashk calc(450ms / var(--slot-speed,1)) forwards}

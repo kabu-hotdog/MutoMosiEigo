@@ -86,18 +86,26 @@
     return x.sleep(850 + n * 120);
   };
   // ステップアップ: 5 段のパネルを 1 段ずつ点ける（段の色: 1〜2 青、3 緑、4 赤、5 金）
+  // ステップアップ: 5 段のパネル（段の色: 1〜2 青、3 緑、4 赤、5 金）。パネルは 1 ゲームのあいだ残し（次のレバーで消える）、
+  // 後のタイミングのステップアップは前の段の続きから点ける（例: レバー 3 段 → 第2停止 5 段なら 4・5 段だけ）。1 段 約115ms
   H.stepup = async function (s, x) {
     var lv = Math.max(1, Math.min(5, s.level | 0)), CL = [0, 1, 1, 2, 3, 4];
-    var d = x.mk(L.lcd, 'stepup', [1, 2, 3, 4, 5].map(function (k) { return '<i class="c' + CL[k] + '">' + k + '</i>'; }).join(''));
-    var cells = d.querySelectorAll('i');
-    for (var k = 0; k < lv; k++) {
-      cells[k].classList.add('on');
-      snd('stepup', { step: k + 1, pitch: k * 2 });
-      await x.sleep(230);
+    var d = L.lcd.querySelector('.stepup');
+    if (!d) d = mk(L.lcd, 'stepup keep', [1, 2, 3, 4, 5].map(function (k) { return '<i class="c' + CL[k] + '">' + k + '</i>'; }).join(''));
+    var cells = d.querySelectorAll('i'), from = d.querySelectorAll('i.on').length;
+    d.classList.remove('hide');
+    try {
+      for (var k = from; k < lv; k++) {
+        cells[k].classList.add('on');
+        snd('stepup', { step: k + 1, pitch: k * 2 });
+        await x.sleep(115);
+      }
+      if (lv >= 4 && lv > from) { burst(L.lcd, CL[lv]); shake(lv >= 5); }
+      await x.sleep(300);
+    } finally {
+      for (var j = 0; j < lv; j++) cells[j].classList.add('on');   // 打ち切られても段は残す（次は続きから）
+      d.classList.add('hide');
     }
-    if (lv >= 4) { burst(L.lcd, CL[lv]); shake(lv >= 5); }
-    await x.sleep(380);
-    d.classList.add('out'); gone(d, 300);
   };
   H.flash = function (s, x) { var d = x.mk(L.lcd, 'flash c' + (s.color | 0)); gone(d, 500); return x.sleep(320); };
   H.tint = function (s, x) {
