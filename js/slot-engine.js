@@ -459,6 +459,15 @@
       }
     }
 
+    // 通常時・前兆中のサプライズナビ: 押し順ベルで、本物の前兆（行き先 AT/CZ）やこのゲームの当選ほど出やすい。
+    // 払い出しが変わる（ナビどおりなら 8 枚）ので結果の乱数（rng）で引く。AT ではないので差枚（pending.at）には数えない
+    if ((mode === 'normal' || mode === 'zencho') && koyaku === 'bell' && st.pending && !st.pending.navi && model.surpriseNavi &&
+        rng() < model.surpriseNavi[truth ? 'hit' : 'miss']) {
+      st.pending.navi = true;
+      navi = st.pending.order.slice();
+      cue.surpriseNavi = true;
+    }
+
     // 4. エンディング
     if (inAT(st.mode) && st.atGain >= model.endingGain) {
       events.push({ type: 'ending' });

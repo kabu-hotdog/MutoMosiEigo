@@ -29,21 +29,22 @@
       czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 6,                                            // 決定フェーズのゲーム数
       decideBase: 0,
-      atDirect: [1/952, 1/820, 1/714, 1/625, 1/556, 1/476],     // 通常時の AT 直撃 → 前兆(dest at)
-      czRate: [1/357, 1/312, 1/278, 1/244, 1/217, 1/192],         // 通常時の CZ 当選 → 前兆(dest cz)
+      atDirect: [1/1050, 1/820, 1/714, 1/625, 1/556, 1/476],     // 通常時の AT 直撃 → 前兆(dest at)
+      czRate: [1/385, 1/312, 1/278, 1/244, 1/217, 1/192],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
       uwanoseTableKiwami: [[0, 98], [10, 2]],
       atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.032, 0.034, 0.036, 0.038, 0.04],
       kiwamiOnReversal: 0.08,
-      kiwamiOnContinue: [0.03, 0.04, 0.042, 0.044, 0.046, 0.048], // 継続のたびの極への昇格
+      kiwamiOnContinue: [0.03, 0.05, 0.053, 0.056, 0.059, 0.062], // 継続のたびの極への昇格
+      surpriseNavi: { hit: 0.15, miss: 0.02 },                    // 通常時・前兆中の押し順ベルで突然ナビ（本物の前兆 / それ以外）
       decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）
       decideSmallKiwami: [[3, 35], [4, 25], [5, 17], [6, 12], [7, 7], [8, 4]], // 極は +3〜8G
       decideBaseKiwami: 30,                                      // 極の決定フェーズの初期 G 数
       freezeOnAt: 0.02,
-      cont: [0.66, 0.635, 0.615, 0.6, 0.58, 0.56],                 // 継続チャレンジの継続率
-      contKiwami: [0.1, 0.31, 0.42, 0.52, 0.61, 0.7],
+      cont: [0.65, 0.615, 0.595, 0.575, 0.555, 0.53],                 // 継続チャレンジの継続率
+      contKiwami: [0.05, 0.28, 0.4, 0.51, 0.6, 0.69],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],        // 継続チャレンジ失敗時の再チャレンジ（1回だけ）
       sevenOverflowGames: 8,                                     // ボーナスタイム: 7 個を超えた 7 は 1 個につき +10G
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,   // 決定フェーズの延長（1回だけ・+5G）
@@ -67,7 +68,7 @@
       czGames: 6, czWin: 0.05, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 3,                                            // 決定フェーズのゲーム数
       decideBase: 0,
-      atDirect: [1/102, 1/98, 1/93, 1/88, 1/83, 1/77],
+      atDirect: [1/106, 1/98, 1/93, 1/88, 1/83, 1/77],
       czRate: [1/147, 1/139, 1/132, 1/125, 1/119, 1/114],
       ceiling: 500,
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
@@ -75,13 +76,14 @@
       atUwanose: { cherry: [0.05, 10], watermelon: [0.10, 10], chance: [0.3, 15] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045],
       kiwamiOnReversal: 0.08,
-      kiwamiOnContinue: [0.055, 0.058, 0.061, 0.064, 0.067, 0.07],
+      kiwamiOnContinue: [0.075, 0.078, 0.081, 0.084, 0.087, 0.09],
+      surpriseNavi: { hit: 0.15, miss: 0.02 },                    // 通常時・前兆中の押し順ベルで突然ナビ（本物の前兆 / それ以外）
       decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）
       decideSmallKiwami: [[3, 35], [4, 25], [5, 17], [6, 12], [7, 7], [8, 4]], // 極は +3〜8G
       decideBaseKiwami: 15,
       freezeOnAt: 0.045,
-      cont: [0.37, 0.365, 0.36, 0.355, 0.35, 0.345],
-      contKiwami: [0.05, 0.15, 0.25, 0.35, 0.44, 0.52],
+      cont: [0.285, 0.28, 0.28, 0.275, 0.27, 0.265],
+      contKiwami: [0.0, 0.12, 0.23, 0.34, 0.44, 0.52],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],
       sevenOverflowGames: 4,
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,

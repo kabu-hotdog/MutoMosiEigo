@@ -979,3 +979,36 @@ test('決定フェーズ: 熱さは大きい上乗せで決まる（小さい上
     if (!r.events.some(e => e.type === 'uwanose' && !e.small)) assert.notEqual(r.cue.heat, 5);
   }
 });
+
+// ---- 通常時のサプライズナビ ----
+test('サプライズナビ: 通常時・前兆中の押し順ベルで、本物の前兆ほど出やすい（約15% / 約2%）', () => {
+  for (const M of [A, B]) {
+    assert.ok(M.surpriseNavi && M.surpriseNavi.hit > M.surpriseNavi.miss);
+    const rate = dest => { let n = 0; const N = 20000;
+      for (let i = 0; i < N; i++) {
+        const st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+          zencho: { left: 15, total: 20, dest, stageAt: 3, battle: false, freeze: false } });
+        const r = E.spin(M, 1, st, Math.random, 'bell');
+        if (r.cue.surpriseNavi) {
+          n++;
+          assert.deepEqual(r.navi, r.state.pending.order); assert.equal(r.state.pending.navi, true);
+          assert.equal(r.state.pending.at, false, 'AT ではないので差枚には数えない');
+          assert.deepEqual(E.publicState(r.state).pending.order, r.navi);
+        } else assert.equal(r.navi, null);
+      } return n / N; };
+    const hit = rate('at'), miss = rate('fake');
+    assert.ok(Math.abs(hit - M.surpriseNavi.hit) < 0.02, M.id + ' hit ' + hit);
+    assert.ok(Math.abs(miss - M.surpriseNavi.miss) < 0.01, M.id + ' miss ' + miss);
+  }
+});
+
+test('サプライズナビ: 押し順ベル以外・CZ 中には出ない', () => {
+  for (let i = 0; i < 3000; i++) {
+    const st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+      zencho: { left: 15, total: 20, dest: 'at', stageAt: 3, battle: false, freeze: false } });
+    for (const k of ['miss', 'replay', 'cherry']) assert.ok(!E.spin(A, 1, st, Math.random, k).cue.surpriseNavi);
+    const cz = Object.assign(E.initialState(), { mode: 'cz', cz: { left: 5, win: true, winLeft: 0 } });
+    const r = E.spin(A, 1, cz, Math.random, 'bell');
+    assert.ok(!r.cue.surpriseNavi); assert.equal(r.navi, null);
+  }
+});
