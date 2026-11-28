@@ -36,23 +36,48 @@
   /* 台 */
   .mhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
   .mhead a{color:var(--teal)}
-  .cab{background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
-  .cab.mode-at{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
-  .lcd{position:relative;height:150px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b1055,#7597de);display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:12px;color:#fff}
-  .cab.mode-at .lcd{background:linear-gradient(135deg,#7a2a00,#f6b352)}
-  .lcd-ava{font-size:52px;line-height:1;animation:walk 1.6s ease-in-out infinite alternate}
+  .cab{position:relative;background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
+  .cab.at-on{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
+  .cab.kiwami{border-color:#e8c25a;box-shadow:0 0 0 3px #7a5a00,0 0 30px rgba(255,210,80,.6)}
+  .lcd{position:relative;height:170px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b1055,#7597de);display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:8px;color:#fff;transition:background .3s}
+  .lcd.st-evening{background:linear-gradient(135deg,#5a1a3a,#f08a4b)}
+  .lcd.st-night{background:linear-gradient(135deg,#05051a,#232a5c)}
+  .lcd.st-zencho{background:linear-gradient(135deg,#3a0000,#a01818);animation:pulse 1.4s ease-in-out infinite alternate}
+  @keyframes pulse{from{filter:none}to{filter:brightness(1.25)}}
+  .lcd.m-cz{background:linear-gradient(135deg,#00384a,#18b7c9)}
+  .lcd.m-decide{background:linear-gradient(135deg,#4a2a00,#e0a020)}
+  .lcd.m-at{background:linear-gradient(135deg,#7a2a00,#f6b352)}
+  .lcd.m-challenge{background:linear-gradient(135deg,#200040,#c03080)}
+  .cab.kiwami .lcd{box-shadow:inset 0 0 0 3px #ffd34d}
+  .lcd-top{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;font-size:.75rem;font-weight:700;text-shadow:0 1px 2px #000}
+  .lcd-kiwami{background:linear-gradient(180deg,#fff2a8,#d9a400);color:#4a2a00;border-radius:6px;padding:0 7px;font-size:1rem;text-shadow:none;box-shadow:0 0 8px #ffd34d}
+  .lcd-kiwami[hidden]{display:none}
+  .lcd-ava{font-size:44px;line-height:1;animation:walk 1.6s ease-in-out infinite alternate}
+  .lcd-ava.vs{animation:none;display:flex;gap:10px;align-items:center;font-size:36px}
+  .lcd-ava.vs .v{font-size:.9rem;font-weight:800;color:#ffd34d}
   @keyframes walk{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
-  .lcd-msg{font-weight:700;margin-top:6px;min-height:1.3em;text-align:center;text-shadow:0 1px 3px #000}
-  .lcd-fx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:800;text-align:center;font-size:1.3rem;color:#fff}
+  .lcd-msg{font-weight:700;margin-top:4px;min-height:1.3em;text-align:center;text-shadow:0 1px 3px #000}
+  .lcd-msg .big{font-size:1.5rem}
+  .lcd-sub{font-size:.78rem;min-height:1.1em;text-align:center;text-shadow:0 1px 2px #000;margin-top:2px}
+  .lcd-sub .hint{background:rgba(0,0,0,.5);border-radius:6px;padding:1px 8px}
+  .lcd-sub .navi{font-size:1rem;font-weight:800;color:#ffef7a}
+  .meter{display:flex;gap:4px;margin-top:4px}
+  .meter[hidden]{display:none}
+  .meter i{width:20px;height:24px;border-radius:4px;background:rgba(255,255,255,.18);font-style:normal;font-family:Georgia,serif;font-weight:900;color:transparent;display:flex;align-items:center;justify-content:center}
+  .meter i.on{background:#fff;color:#d00;box-shadow:0 0 6px #fff}
+  .lcd-fx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:800;text-align:center;font-size:1.3rem;color:#fff;z-index:2}
   .lcd-fx.on{display:flex}
   .lcd.fx-flash{animation:flash .6s}
-  .lcd{transition:background .3s}
-  .lcd.fx-tint,.cab.mode-at .lcd.fx-tint{background:linear-gradient(135deg,#0a6,#7f7)}
+  .lcd.fx-tint{background:linear-gradient(135deg,#0a6,#7f7)!important}
   @keyframes flash{0%,100%{filter:none}30%{filter:brightness(2.4)}}
   .fx-cutin{background:rgba(0,0,0,.35)}
   .fx-cutin .big{font-size:64px;animation:cutin .5s ease-out}
   @keyframes cutin{from{transform:translateX(160%)}to{transform:none}}
   .fx-black{background:#000}
+  .fx-kiwami{background:radial-gradient(circle,#3a2a00,#000);color:#ffd34d;font-size:4rem;text-shadow:0 0 18px #ffd34d;font-family:serif}
+  .fx-gold{background:linear-gradient(135deg,#6a4a00,#ffd34d,#6a4a00);color:#fff;font-size:2rem;text-shadow:0 2px 6px #000}
+  .fx-cz{background:linear-gradient(135deg,#004a5a,#3fe0f0);font-size:1.8rem;text-shadow:0 2px 6px #000}
+  .fx-seven{background:rgba(20,0,0,.8);color:#fff;font-size:2rem;font-family:Georgia,serif;text-shadow:0 0 10px #f33}
   .fx-rainbow{background:linear-gradient(90deg,#f33,#f93,#ff3,#3f6,#39f,#93f,#f33);background-size:400% 100%;animation:rainbow 1.2s linear infinite;text-shadow:0 2px 6px #000;font-size:1.8rem}
   @keyframes rainbow{to{background-position:400% 0}}
   .fx-battle{background:rgba(60,0,0,.55)}
@@ -61,6 +86,11 @@
   @keyframes shake{0%,100%{transform:none}50%{transform:translateX(6px) rotate(6deg)}}
   .fx-lose{background:rgba(0,0,0,.75)}
   .fx-uwanose{background:rgba(0,0,0,.45);font-size:2.4rem;color:var(--amber)}
+  .navi-marks{display:flex;gap:8px;width:max-content;margin:0 auto 4px;min-height:22px}
+  .navi-marks span{width:84px;text-align:center;font-weight:900;font-size:1.1rem;color:#ffef7a;text-shadow:0 0 6px #f90}
+  .navi-marks span.next{animation:blink .5s ease-in-out infinite alternate}
+  .navi-marks span.done{opacity:.25}
+  @keyframes blink{to{opacity:.35}}
   .reels{position:relative;display:flex;gap:8px;width:max-content;margin:0 auto 12px;--h:52px}
   .reel{width:84px;height:calc(var(--h) * 3);overflow:hidden;background:#fff;border-radius:8px}
   .strip{will-change:transform}
@@ -69,7 +99,25 @@
   .sym{height:var(--h);display:flex;align-items:center;justify-content:center;font-size:30px;color:#111;font-weight:900}
   .sym.s7{color:#d00;font-size:36px;font-family:Georgia,serif}
   .sym.sbar span{font-size:15px;background:#111;color:#fff;padding:4px 8px;border-radius:4px;letter-spacing:.05em}
-  .payline{position:absolute;left:0;right:0;top:calc(var(--h) * 1.5);border-top:2px solid rgba(240,113,110,.85);pointer-events:none}
+  .paylines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .paylines line{stroke:rgba(240,113,110,.35);stroke-width:1.5}
+  .paylines line.win{stroke:#ff3b30;stroke-width:4;filter:drop-shadow(0 0 4px #ff3b30)}
+  .end-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
+  .end-ov[hidden]{display:none}
+  .end-card{background:#14121c;color:#fff;border-radius:16px;padding:18px 22px;min-width:240px;max-width:340px;text-align:center;border:4px solid #888;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  .end-card .ttl{font-weight:800;font-size:1.1rem;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .end-card .tag{font-size:.72rem;border-radius:6px;padding:1px 6px;background:#ffd34d;color:#3a2400}
+  .end-card .chara{font-size:64px;line-height:1.2;margin-top:8px}
+  .end-card .line{font-weight:700;margin-bottom:8px}
+  .end-card .nums b{font-size:1.6rem}
+  .end-card .trophy{margin-top:10px;font-weight:800;border-radius:8px;padding:4px 10px;display:inline-block}
+  .end-card .close{margin-top:12px;font-size:.72rem;color:#aaa}
+  .end-default{border-color:#888}.end-odd{border-color:#3a8ee6}.end-even{border-color:#3fbf6a}.end-ge2{border-color:#c77b30}
+  .end-gold{border-color:#ffd34d;box-shadow:0 0 30px rgba(255,211,77,.6)}
+  .end-rainbow{border-color:#f3f;box-shadow:0 0 0 4px #3cf,0 0 0 8px #ff3,0 0 30px #f3f}
+  .t-bronze{background:#8a5a2b}.t-silver{background:#9aa3ad;color:#111}.t-gold{background:#e8b923;color:#3a2400}
+  .t-kirin{background:repeating-linear-gradient(45deg,#f2c14e 0 8px,#7a4a1a 8px 12px);color:#fff;text-shadow:0 1px 2px #000}
+  .t-rainbow{background:linear-gradient(90deg,#f33,#f93,#ff3,#3f6,#39f,#93f);text-shadow:0 1px 2px #000}
   .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
   .lever{width:56px;height:56px;border-radius:50%;background:#c00;border:3px solid #eee;color:#fff;font-weight:700;font-size:.72rem;cursor:pointer}
   .stop{padding:10px 14px;border-radius:8px;background:#e33;color:#fff;border:none;font-weight:700;cursor:pointer}
@@ -107,15 +155,22 @@
     <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b></div>
     <div class="cab" id="cab">
       <div class="lcd" id="lcd">
+        <div class="lcd-top"><span id="lcd-label"></span><span id="lcd-kiwami" class="lcd-kiwami" hidden>極</span></div>
         <div class="lcd-ava" id="lcd-ava">🐸</div>
         <div class="lcd-msg" id="lcd-msg"></div>
+        <div class="meter" id="lcd-meter" hidden></div>
+        <div class="lcd-sub" id="lcd-sub"></div>
         <div class="lcd-fx" id="lcd-fx"></div>
       </div>
+      <div class="navi-marks" id="navi-marks"><span></span><span></span><span></span></div>
       <div class="reels" id="reels">
         <div class="reel"><div class="strip"></div></div>
         <div class="reel"><div class="strip"></div></div>
         <div class="reel"><div class="strip"></div></div>
-        <div class="payline"></div>
+        <svg class="paylines" id="paylines" viewBox="0 0 268 156" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="78" x2="268" y2="78"/><line x1="0" y1="26" x2="268" y2="26"/><line x1="0" y1="130" x2="268" y2="130"/>
+          <line x1="0" y1="26" x2="268" y2="130"/><line x1="0" y1="130" x2="268" y2="26"/>
+        </svg>
       </div>
       <div class="ctrl">
         <button class="lever" id="lever">LEVER</button>
@@ -124,16 +179,24 @@
         <button class="stop" data-i="2" disabled>停止</button>
         <label><input type="checkbox" id="auto"> オート</label>
       </div>
-      <p class="keys">Space = レバー ／ J・K・L = 停止</p>
+      <p class="keys">Space = レバー ／ J・K・L = 停止（左・中・右）</p>
     </div>
     <div class="admin-force" id="admin-force" hidden>
       演出確認（管理者）:
       <select id="force">
         <option value="">強制なし</option>
-        <option value="at">AT当選</option>
+        <option value="at">AT当選（前兆→AT）</option>
+        <option value="zencho_at">前兆（行き先AT）</option>
+        <option value="zencho_fake">前兆（ガセ）</option>
+        <option value="cz">CZ当選（前兆→CZ）</option>
+        <option value="kiwami">極（フリーズでAT）</option>
+        <option value="reversal">逆転継続（AT中に選ぶ）</option>
+        <option value="bell">押し順ベル</option>
+        <option value="replay">リプレイ</option>
         <option value="cherry">チェリー</option>
         <option value="watermelon">スイカ</option>
         <option value="chance">チャンス目</option>
+        <option value="miss">ハズレ</option>
       </select>
     </div>
     <div class="slot-bar" id="slot-bar"><div class="wrap">
@@ -142,15 +205,19 @@
       <span id="bar-stats" class="muted"></span>
     </div></div>
   </section>
+  <div class="end-ov" id="end-ov" hidden></div>
 </main>
 <script src="/js/api.js"></script>
 <script src="/js/nav.js"></script>
 <script src="/js/app-shell.js"></script>
 <script src="/js/util.js"></script>
 <script src="/js/slot-spec.js"></script>
+<script src="/js/slot-script.js"></script>
+<script src="/js/slot-suggest.js"></script>
 <script src="/js/slot-engine.js"></script>
 <script src="/js/slot-reels.js"></script>
 <script src="/js/slot-fx.js"></script>
+<script src="/js/slot-view.js"></script>
 <script src="/js/slot.js"></script>
 </body>
 </html>
