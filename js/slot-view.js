@@ -1,8 +1,7 @@
-// スロット台画面の表示（液晶・ナビ・7メーター・ライン・演出の部品・AT 終了画面）。DOM を書くだけで、通信や順番は js/slot.js。
+// スロット台画面の表示（液晶・ナビ・7メーター・ライン・AT 終了画面）。DOM を書くだけで、通信や順番は js/slot.js。
 // 前兆はサーバーが mode を 'normal' に見せるので、state.stage === 'zencho' と cue.battle で表現する。
 (function () {
   var $ = function (s) { return document.querySelector(s); };
-  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms / (window.slotSpeed || 1)); }); }; // 速さ（n 倍速）は slot.js が決める
   var REEL_NAMES = ['左', '中', '右'];
   var CIRCLED = ['①', '②', '③'];
   var STAGE_NAMES = { day: '昼ステージ', evening: '夕方ステージ', night: '夜ステージ', zencho: '⚡ 前兆ステージ' };
@@ -39,6 +38,7 @@
     lcd.className = 'lcd ' + (mode === 'normal' ? 'st-' + stage : 'm-' + mode);
     cab.classList.toggle('at-on', at);
     cab.classList.toggle('kiwami', at && !!st.kiwami);
+    cab.classList.toggle('th-kiwami', at && !!st.kiwami); // 極のテーマ（styles/slot-stage.css）
     $('#lcd-kiwami').hidden = !(at && st.kiwami);
     var ava = $('#lcd-ava'), label = '', msg = '', sub = '', meter = null;
     ava.className = 'lcd-ava'; ava.textContent = opts.avatar || '🐸';
@@ -105,18 +105,6 @@
     for (var i = 0; i < lines.length; i++) lines[i].classList.toggle('win', i === idx);
   }
 
-  // ── 演出の部品 ──
-  async function showFx(cls, html, ms) {
-    var el = $('#lcd-fx'); el.className = 'lcd-fx on ' + cls; el.innerHTML = html;
-    await sleep(ms);
-  }
-  function clearFx() { var el = $('#lcd-fx'); el.className = 'lcd-fx'; el.innerHTML = ''; }
-  async function flash() {
-    var l = $('#lcd'); l.classList.remove('fx-flash'); void l.offsetWidth; l.classList.add('fx-flash');
-    await sleep(300);
-  }
-  async function tint(ms) { var t = $('#lcd'); t.classList.add('fx-tint'); await sleep(ms); t.classList.remove('fx-tint'); }
-
   // ── AT 終了画面（クリックかキーで閉じる）──
   var closeEnd = null, openedAt = 0;
   function endOverlay(ev, avatar) {
@@ -143,7 +131,6 @@
   window.SlotView = {
     REEL_NAMES: REEL_NAMES, circled: circled, orderText: orderText, inAT: inAT,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
-    showFx: showFx, clearFx: clearFx, flash: flash, tint: tint,
     endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };
 })();

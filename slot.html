@@ -6,6 +6,7 @@
 <title>スロット ・ 武藤模試</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="/styles/theme.css">
+<link rel="stylesheet" href="/styles/slot-stage.css">
 <style>
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fraunces',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
   #app-shell-bar{position:fixed;top:0;left:0;right:0;z-index:100}
@@ -34,7 +35,8 @@
   .hall-side h2{font-size:.95rem;margin:0 0 6px}
   .hall-side ol{margin:0;padding-left:1.4em;font-size:.82rem;line-height:1.7}
   /* 台 */
-  .mhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .mhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}
+  .mhead a{white-space:nowrap}
   .mhead a{color:var(--teal)}
   .cab{position:relative;background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
   .cab.at-on{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
@@ -65,27 +67,6 @@
   .meter[hidden]{display:none}
   .meter i{width:20px;height:24px;border-radius:4px;background:rgba(255,255,255,.18);font-style:normal;font-family:Georgia,serif;font-weight:900;color:transparent;display:flex;align-items:center;justify-content:center}
   .meter i.on{background:#fff;color:#d00;box-shadow:0 0 6px #fff}
-  .lcd-fx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:800;text-align:center;font-size:1.3rem;color:#fff;z-index:2}
-  .lcd-fx.on{display:flex}
-  .lcd.fx-flash{animation:flash .6s}
-  .lcd.fx-tint{background:linear-gradient(135deg,#0a6,#7f7)!important}
-  @keyframes flash{0%,100%{filter:none}30%{filter:brightness(2.4)}}
-  .fx-cutin{background:rgba(0,0,0,.35)}
-  .fx-cutin .big{font-size:64px;animation:cutin .5s ease-out}
-  @keyframes cutin{from{transform:translateX(160%)}to{transform:none}}
-  .fx-black{background:#000}
-  .fx-kiwami{background:radial-gradient(circle,#3a2a00,#000);color:#ffd34d;font-size:4rem;text-shadow:0 0 18px #ffd34d;font-family:serif}
-  .fx-gold{background:linear-gradient(135deg,#6a4a00,#ffd34d,#6a4a00);color:#fff;font-size:2rem;text-shadow:0 2px 6px #000}
-  .fx-cz{background:linear-gradient(135deg,#004a5a,#3fe0f0);font-size:1.8rem;text-shadow:0 2px 6px #000}
-  .fx-seven{background:rgba(20,0,0,.8);color:#fff;font-size:2rem;font-family:Georgia,serif;text-shadow:0 0 10px #f33}
-  .fx-rainbow{background:linear-gradient(90deg,#f33,#f93,#ff3,#3f6,#39f,#93f,#f33);background-size:400% 100%;animation:rainbow 1.2s linear infinite;text-shadow:0 2px 6px #000;font-size:1.8rem}
-  @keyframes rainbow{to{background-position:400% 0}}
-  .fx-battle{background:rgba(60,0,0,.55)}
-  .fx-battle .vs{font-size:46px;display:flex;gap:18px;align-items:center}
-  .fx-battle .vs .hit{animation:shake .3s 3}
-  @keyframes shake{0%,100%{transform:none}50%{transform:translateX(6px) rotate(6deg)}}
-  .fx-lose{background:rgba(0,0,0,.75)}
-  .fx-uwanose{background:rgba(0,0,0,.45);font-size:2.4rem;color:var(--amber)}
   .navi-marks{display:flex;gap:8px;width:max-content;margin:0 auto 4px;min-height:22px}
   .navi-marks span{width:84px;text-align:center;font-weight:900;font-size:1.1rem;color:#ffef7a;text-shadow:0 0 6px #f90}
   .navi-marks span.next{animation:blink .5s ease-in-out infinite alternate}
@@ -154,7 +135,8 @@
   </section>
 
   <section id="machine" hidden>
-    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b></div>
+    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b>
+      <span class="snd"><button type="button" id="snd-toggle" title="音のオン・オフ">🔇</button><input type="range" id="snd-vol" min="0" max="1" step="0.05" aria-label="音量"></span></div>
     <div class="cab" id="cab">
       <div class="lcd" id="lcd">
         <div class="lcd-top"><span id="lcd-label"></span><span id="lcd-kiwami" class="lcd-kiwami" hidden>極</span></div>
@@ -162,7 +144,6 @@
         <div class="lcd-msg" id="lcd-msg"></div>
         <div class="meter" id="lcd-meter" hidden></div>
         <div class="lcd-sub" id="lcd-sub"></div>
-        <div class="lcd-fx" id="lcd-fx"></div>
       </div>
       <div class="navi-marks" id="navi-marks"><span></span><span></span><span></span></div>
       <div class="reels" id="reels">
@@ -225,8 +206,11 @@
 <script src="/js/slot-suggest.js"></script>
 <script src="/js/slot-engine.js"></script>
 <script src="/js/slot-reels.js"></script>
-<script src="/js/slot-fx.js"></script>
+<script src="/js/slot-scenario.js"></script>
+<script src="/js/slot-audio.js"></script>
 <script src="/js/slot-view.js"></script>
+<script src="/js/slot-stage.js"></script>
+<script src="/js/slot-stage-at.js"></script>
 <script src="/js/slot.js"></script>
 </body>
 </html>

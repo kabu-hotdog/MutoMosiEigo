@@ -35,9 +35,11 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天
 - js/slot-suggest.js … 終了画面とトロフィーの抽選。
 - js/slot-reels.js … 5ラインの停止形。`judge(stops)`、`stopsFor(koyaku, rng, {sevens, sevenLine})`、`bellStops`、
   `bellNext(fixed, reel, rng, {sevens})`（押し順ベルを好きな順で止めるため、1本止めるたびに位置を決める。最後の1本は `{hit, miss}`。全 sevens・全押し順で解があることをテスト済み）。
-- js/slot-fx.js … 弱い予告の抽選（小役だけで決める。flash/tint/cutin/freeze/rival）。通常時・前兆のゲームだけ。
+- js/slot-scenario.js … 演出シナリオ（純粋）。cue.heat などからタイミングごとの演出ステップを組み立てる。
+- js/slot-stage.js ＋ js/slot-stage-at.js … 演出の部品（DOM・CSS は styles/slot-stage.css）。`SlotStage.play(step)`。
+- js/slot-audio.js … 音（sounds/manifest.json ＋合成音・初期ミュート・BGM）。
 - js/slot-view.js … 液晶（mode ごと）・ナビ ①②③・7メーター・揃ったラインの光・演出の部品・AT 終了画面（window.SlotView）。
-- js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-engine, slot-reels, slot-fx, slot-view, slot。
+- js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-engine, slot-reels, slot-scenario, slot-audio, slot-view, slot-stage, slot-stage-at, slot。
 - server/slot-routes.js … テーブル定義 initSlotDB（server.js の initDB から呼ぶ）と API。
 
 ## DB
