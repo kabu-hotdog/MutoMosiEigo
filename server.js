@@ -1869,7 +1869,8 @@ app.get('/api/_diag/dbping', async (req, res) => {
   const ms = [];
   for (let i = 0; i < 4; i++) { const t = Date.now(); await pool.query('SELECT 1'); ms.push(Date.now() - t); }
   const t = Date.now(); try { await supabaseAdmin.auth.getUser('x'); } catch (e) {} const authMs = Date.now() - t;
-  res.json({ region: process.env.VERCEL_REGION || null, selectOneMs: ms, supabaseAuthGetUserMs: authMs });
+  let dbHost = null; try { dbHost = new URL(process.env.DATABASE_URL).hostname; } catch (e) {} // ホスト名だけ（地域名が入る。パスワード等は返さない）
+  res.json({ region: process.env.VERCEL_REGION || null, dbHost, selectOneMs: ms, supabaseAuthGetUserMs: authMs });
 });
 
 // スロット（server/slot-routes.js）
