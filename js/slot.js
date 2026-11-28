@@ -566,7 +566,7 @@
   }
   // n 倍速（デモ・管理者の確認用）。演出の待ち時間とオートの間隔が縮む。端末に記憶する
   function setSpeed(n) {
-    window.slotSpeed = [1, 2, 4, 8].indexOf(n) >= 0 ? n : 1;
+    window.slotSpeed = [0.5, 1, 2, 4, 8].indexOf(n) >= 0 ? n : 1;
     $('#speed').value = String(window.slotSpeed);
     document.documentElement.style.setProperty('--slot-speed', window.slotSpeed);
     try { localStorage.setItem('slot_speed', String(window.slotSpeed)); } catch (e) { /* 記憶できなくても動く */ }
