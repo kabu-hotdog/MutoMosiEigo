@@ -311,7 +311,7 @@ for (const scene of ['normal', 'zencho', 'cz', 'at', 'challenge']) {
   });
 }
 
-test('熱さ(decide): 虹は上乗せありのときだけ・+50 以上の方が +0 より平均が高い', () => {
+test('熱さ(decide): 虹は上乗せありのときだけ・上乗せ +10 以上の方が +0 より平均が高い', () => {
   const big = [], zero = [];
   for (let i = 0; i < 40000; i++) {
     const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1, kiwami: i % 2 === 0 });
@@ -320,10 +320,11 @@ test('熱さ(decide): 虹は上乗せありのときだけ・+50 以上の方が
     const g = u ? u.games : 0;
     assert.ok(Number.isInteger(r.cue.heat) && r.cue.heat >= 0 && r.cue.heat <= 5);
     if (!g) { assert.notEqual(r.cue.heat, 5); zero.push(r.cue.heat); }
-    if (g >= 50) big.push(r.cue.heat);
+    if (g >= 10) big.push(r.cue.heat);
   }
-  assert.ok(big.length > 100, 'big ' + big.length);
-  assert.ok(mean(big) > mean(zero) + 1.5, `+50以上 ${mean(big)} +0 ${mean(zero)}`);
+  // 上乗せ表は小さい（下位 AT は控えめ）ので +10 以上で比べる
+  assert.ok(big.length > 300, 'big ' + big.length);
+  assert.ok(mean(big) > mean(zero) + 0.5, `+10以上 ${mean(big)} +0 ${mean(zero)}`);
 });
 
 test('前兆バトルの enemy: 1ゲーム目に決めて毎バトル同じ・勝ちは弱い敵が多い', () => {
@@ -838,8 +839,8 @@ test('ボーナスタイム: 逆転継続（最後のゲームで7個）はボ�
   assert.ok(!r.events.some(e => e.type === 'seven_bonus'));
 });
 
-test('ボーナスタイム: まれ（A 約1/7・B 約1/10 のチャレンジ）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
-  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.09, 0.18, 35, 60], [B, 0.06, 0.13, 17, 32]]) {
+test('ボーナスタイム: まれ（下位 AT のチャレンジで A 約1/10・B 約1/18）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
+  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.06, 0.15, 35, 60], [B, 0.03, 0.09, 17, 32]]) {
     let ch = 0, bonus = 0, sumG = 0, big = 0;
     for (let i = 0; i < 40000; i++) {
       let st = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state;
@@ -853,4 +854,45 @@ test('ボーナスタイム: まれ（A 約1/7・B 約1/10 のチャレンジ）
     assert.ok(sumG / bonus > gLo && sumG / bonus < gHi, M.id + ' mean ' + sumG / bonus);
     if (M === A) assert.ok(big > 0, 'A でたまに 120G 以上');
   }
+});
+
+// ---- 極（上位 AT）の配分 ----
+test('極の決定フェーズは decideBaseKiwami から始まる（A 約20G・B 約10G。下位 AT の数倍）', () => {
+  for (const M of [A, B]) {
+    assert.ok(M.decideBaseKiwami >= 2 * M.decideBase, M.id);
+    const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1, kiwami: true,
+      challenge: { left: 1, total: 10, script: [1, 0, 1, 0, 1, 0, 1, 0, 0, 3], got: 4, win: true, reversal: false } });
+    const r = E.spin(M, 1, st, hi, 'miss');
+    assert.equal(r.state.mode, 'decide'); assert.equal(r.state.decide.total, M.decideBaseKiwami);
+  }
+  assert.ok(A.decideBaseKiwami >= 18 && A.decideBaseKiwami <= 35);
+  assert.ok(B.decideBaseKiwami >= 8 && B.decideBaseKiwami <= 18);
+});
+
+test('継続のたびに kiwamiOnContinue で極に昇格することがある（event kiwami_up reason continue）', () => {
+  for (const M of [A, B]) {
+    assert.ok(M.kiwamiOnContinue.every(p => p > 0 && p < 0.5), M.id);
+    let up = 0; const N = 20000;
+    for (let i = 0; i < N; i++) {
+      // 終盤の継続（逆転ではない）: 最後のゲームで 7 個
+      const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+        challenge: { left: 1, total: 10, script: [1, 1, 1, 1, 1, 0, 0, 0, 0, 1], got: 6, win: true, reversal: false } });
+      const r = E.spin(M, 1, st, Math.random, 'miss');
+      if (r.events.some(e => e.type === 'kiwami_up' && e.reason === 'continue')) { up++; assert.equal(r.state.kiwami, true); }
+    }
+    const p = M.kiwamiOnContinue[0];
+    assert.ok(Math.abs(up / N - p) < 0.02, M.id + ' ' + up / N + ' vs ' + p);
+  }
+});
+
+test('at_end の everKiwami: 一連の AT で一度でも極になったら true（引き戻しで極が解除されても）', () => {
+  let st = Object.assign(E.initialState(), { mode: 'hikimodoshi', atSets: 3, atGain: 500, kiwami: true, everKiwami: true,
+    hiki: { left: 3, total: 10, win: true, winLeft: 2 } });
+  st = E.spin(A, 1, st, hi).state;                       // 引き戻し成功 → 極は解除
+  assert.equal(st.kiwami, false); assert.equal(st.everKiwami, true);
+  const end = E.spin(A, 1, Object.assign(st, { mode: 'hikimodoshi', decide: null, hiki: { left: 1, total: 10, win: false, winLeft: -1 } }), hi, 'miss')
+    .events.find(e => e.type === 'at_end');
+  assert.equal(end.kiwami, false); assert.equal(end.everKiwami, true);
+  const st2 = Object.assign(E.initialState(), { sinceHit: A.ceiling - 1 });
+  assert.equal(E.spin(A, 1, st2, hi).state.everKiwami, false);
 });

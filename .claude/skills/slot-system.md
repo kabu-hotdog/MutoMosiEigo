@@ -14,11 +14,12 @@
 ```
 normal ─(AT/CZ当選・ガセ)→ zencho(前兆 8〜32G・最後の4Gはバトルのことも) ─決着→ cz(A 10G / B 6G) or decide or normal(ガセ)
 cz ─成功→ decide ／ 失敗→ normal
-decide(決定フェーズ10G・AT のG数を積む・最後に延長 15%/極28% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個。7個で継続確定→残りはボーナスタイム: 超えた7×A8G/B4G を次の decide に上乗せ) ─10G後→ decide(atSets+1)
+decide(決定フェーズ A 5G / B 3G・初期 A 3G / B 2G、極は decideBaseKiwami A 21G / B 10G・AT のG数を積む・最後に延長 15%/極28% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個。7個で継続確定→残りはボーナスタイム: 超えた7×A8G/B4G を次の decide に上乗せ) ─10G後→ decide(atSets+1)
                                                        失敗 ─再チャレンジ(約15%・1回だけ・開始時に決定)→ challenge(メーター0・10G)
                                                        └失敗→ hikimodoshi
 hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約15%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
                                                                            └失敗(最後のゲーム)→ normal（at_end）
+下位 AT は控えめ（継続 A 46% / B 24%・平均 A 約115 / B 約57枚）、極でドカン（継続 A 85% / B 78%・平均 A 約1300 / B 約600枚）。極への昇格: 継続ごと kiwamiOnContinue（A 13〜14% / B 16〜17.5%）・逆転 20%・チャンス目・フリーズ。at_end.everKiwami = 一連で一度でも極。
 AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
 ```
 - kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。
@@ -26,7 +27,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 
 ## 小役・押し順ベル・5ライン
 - 5ライン（中・上・下・斜め↘・斜め↗）。チェリーは左リール3段のどこか。
-- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.6・B 1/1.78、極なら `atBellKiwami` = A 1/1.3・B 1/1.42 でその分ハズレが減る。AT 純増 A 約2.5・B 約2.2枚/G、極 A 約3.7・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
+- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.6・B 1/1.76、極なら `atBellKiwami` = A 1/1.31・B 1/1.43 でその分ハズレが減る。AT 純増 A 約2.5・B 約2.3枚/G、極 A 約3.6・B 約3.3枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
   ナビは decide/at/challenge だけ。通常時・前兆・CZ は自力（1/6）。
 - 2段階 API: spin で抽選（払い出し保留・`pendingStop: true`）→ 3本止めた後に stop で精算。
   stop を呼ばずに次の spin が来たら（ページを閉じた等）、Engine.lever が「外れ（1枚）」で精算してから回す（`settledPayout` / `settledEvents`）。

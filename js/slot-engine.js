@@ -20,7 +20,7 @@
   function initialState() {
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
-             hiki: null, forceHiki: false, forceRetry: false, forceExtend: false };
+             hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -130,7 +130,9 @@
 
   function startDecide(model, st) {
     st.mode = 'decide';
-    st.decide = { left: model.decideGames, total: model.decideBase * (st.kiwami ? 2 : 1) };
+    // 極（上位 AT）は decideBaseKiwami から（ない機種は従来どおり 2 倍）
+    var base = st.kiwami ? (model.decideBaseKiwami || model.decideBase * 2) : model.decideBase;
+    st.decide = { left: model.decideGames, total: base };
   }
 
   // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
@@ -146,7 +148,8 @@
 
   // AT 終了。state を normal に戻す（pending はそのゲームのベル精算のため残す）
   function endAT(setting, st, events, rng, ending) {
-    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, ending: !!ending,
+    // kiwami = 終わったときに極か、everKiwami = この一連の AT で一度でも極になったか（引き戻しで解除されても true）
+    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!ending,
                   endScreen: Suggest.endScreen(setting, rng), trophy: Suggest.trophy(setting, rng) });
     var pending = st.pending;
     var fresh = initialState();
@@ -400,6 +403,11 @@
               events.push({ type: 'kiwami_up', reason: 'reversal' });
             }
           }
+          // 継続のたびに極への昇格抽選（下位 AT の希望）
+          if (!st.kiwami && model.kiwamiOnContinue && rng() < model.kiwamiOnContinue[s]) {
+            st.kiwami = true;
+            events.push({ type: 'kiwami_up', reason: 'continue' });
+          }
           events.push({ type: 'continue', reversal: !!c.reversal, kiwami: st.kiwami });
           cue.reveal = 'continue';
           // 7 個目のゲームで超えた分もボーナス
@@ -478,6 +486,7 @@
       }
     }
 
+    if (st.kiwami) st.everKiwami = true;
     cue.stage = st.stage;
     return { koyaku: koyaku, payout: payout, pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };
   }
@@ -568,6 +577,7 @@
     st.forceHiki = data.forceHiki === true;
     st.forceRetry = data.forceRetry === true;
     st.forceExtend = data.forceExtend === true;
+    st.everKiwami = data.everKiwami === true || st.kiwami;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
     // mode に必要な中身がなければ normal に戻す

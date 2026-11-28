@@ -18,7 +18,7 @@
       replay: 1 / 7.3,
       bell: 1 / 2.2,                                              // 押し順ベル（通常時は 1/6 で 8 枚、外すと 1 枚）
       atBell: 1 / 1.6,                                            // AT 中（decide/at/challenge）の押し順ベル（ナビで 8 枚）
-      atBellKiwami: 1 / 1.3,                                    // 極の AT 中の押し順ベル
+      atBellKiwami: 1 / 1.31,                                    // 極の AT 中の押し順ベル
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
       watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
       chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
@@ -26,19 +26,21 @@
       czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
       fakeZencho: 1 / 150,                                        // 外れ前兆（ガセ）
       czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
-      decideGames: 10,                                            // 決定フェーズのゲーム数
+      decideGames: 5,                                            // 決定フェーズのゲーム数
       decideBase: 3,
-      atDirect: [1/1600, 1/1390, 1/1200, 1/1030, 1/850, 1/645],     // 通常時の AT 直撃 → 前兆(dest at)
-      czRate: [1/520, 1/470, 1/420, 1/376, 1/333, 1/294],         // 通常時の CZ 当選 → 前兆(dest cz)
+      atDirect: [1/556, 1/541, 1/513, 1/455, 1/385, 1/303],     // 通常時の AT 直撃 → 前兆(dest at)
+      czRate: [1/217, 1/204, 1/192, 1/179, 1/159, 1/139],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
-      uwanoseTable: [[0, 95], [10, 3], [20, 1], [30, 0.5], [50, 0.3], [100, 0.15], [300, 0.05]],       // [G, 重み]
-      uwanoseTableKiwami: [[0, 80], [10, 12], [20, 4], [30, 2.2], [50, 1.2], [100, 0.5], [300, 0.1]],
+      uwanoseTable: [[0, 98], [10, 1.5], [20, 0.5]],       // [G, 重み]
+      uwanoseTableKiwami: [[0, 98], [10, 2]],
       atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.032, 0.034, 0.036, 0.038, 0.04],
-      kiwamiOnReversal: 0.15,
+      kiwamiOnReversal: 0.20,
+      kiwamiOnContinue: [0.13, 0.133, 0.136, 0.138, 0.139, 0.14], // 継続のたびの極への昇格
+      decideBaseKiwami: 21,                                      // 極の決定フェーズの初期 G 数
       freezeOnAt: 1 / 50,
-      cont: [0.60, 0.601, 0.602, 0.604, 0.606, 0.608],                 // 継続チャレンジの継続率
-      contKiwami: [0.80, 0.802, 0.804, 0.806, 0.808, 0.81],
+      cont: [0.46, 0.461, 0.462, 0.463, 0.464, 0.465],                 // 継続チャレンジの継続率
+      contKiwami: [0.85, 0.85, 0.85, 0.85, 0.85, 0.85],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],        // 継続チャレンジ失敗時の再チャレンジ（1回だけ）
       sevenOverflowGames: 8,                                     // ボーナスタイム: 7 個を超えた 7 は 1 個につき +10G
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,   // 決定フェーズの延長（1回だけ・+5G）
@@ -51,8 +53,8 @@
       id: 'B', name: '甘い',
       replay: 1 / 4.8,
       bell: 1 / 2,
-      atBell: 1 / 1.78,
-      atBellKiwami: 1 / 1.42,
+      atBell: 1 / 1.76,
+      atBellKiwami: 1 / 1.43,
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
       watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
       chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
@@ -60,19 +62,21 @@
       czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
       fakeZencho: 1 / 300,                                        // 外れ前兆（ガセ）
       czGames: 6, czWin: 0.05, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
-      decideGames: 4,                                            // 決定フェーズのゲーム数
+      decideGames: 3,                                            // 決定フェーズのゲーム数
       decideBase: 2,
-      atDirect: [1/116, 1/112, 1/108, 1/102, 1/96, 1/86],
+      atDirect: [1/80, 1/77.5, 1/75, 1/73, 1/70.5, 1/66.7],
       czRate: [1/147, 1/139, 1/132, 1/125, 1/119, 1/114],
       ceiling: 500,
       uwanoseTable: [[0, 98], [10, 2]],       // [G, 重み]
-      uwanoseTableKiwami: [[0, 80], [10, 15], [20, 4], [30, 1]],
+      uwanoseTableKiwami: [[0, 99], [10, 1]],
       atUwanose: { cherry: [0.05, 10], watermelon: [0.10, 10], chance: [0.3, 15] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045],
-      kiwamiOnReversal: 0.15,
+      kiwamiOnReversal: 0.20,
+      kiwamiOnContinue: [0.16, 0.163, 0.166, 0.169, 0.172, 0.175],
+      decideBaseKiwami: 10,
       freezeOnAt: 1 / 50,
-      cont: [0.45, 0.4504, 0.4508, 0.4512, 0.4516, 0.452],
-      contKiwami: [0.75, 0.752, 0.754, 0.756, 0.758, 0.76],
+      cont: [0.24, 0.241, 0.242, 0.243, 0.244, 0.245],
+      contKiwami: [0.78, 0.781, 0.782, 0.783, 0.784, 0.785],
       retryRate: [0.14, 0.145, 0.15, 0.155, 0.16, 0.165],
       sevenOverflowGames: 4,
       extendRate: 0.15, extendRateKiwami: 0.28, extendGames: 5,

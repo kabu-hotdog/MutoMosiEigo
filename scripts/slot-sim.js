@@ -16,8 +16,12 @@ function mulberry32(a) {
 
 // 目標
 const TARGET = {
-  A: { rate: [[95, 99], [109, 114]], gain: [330, 520], kiwami: [0.05, 0.25], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
-  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20], atNet: [2.2, 2.8], kiwamiNet: [3.1, 3.9] },
+  // gainLow = 極にならなかった一連の AT の平均獲得、gainKw = 極になった AT の平均獲得、kiwami = 極になった AT の割合、
+  // endingKw = 極になった AT のうちエンディングまで行った割合（null はチェックしない）
+  A: { rate: [[95, 99], [109, 114]], gainLow: [100, 150], gainKw: [1000, 1500], kiwami: [0.12, 0.20], endingKw: [0.15, 0.25],
+       atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
+  B: { rate: [[95, 99], [105, 110]], gainLow: [40, 60], gainKw: [300, 650], kiwami: [0.08, 0.15], endingKw: null,
+       atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];
 
@@ -26,6 +30,7 @@ function simulate(model, setting, games, seed) {
   const rng = mulberry32(seed);
   let st = E.initialState();
   let inn = 0, out = 0, baseG = 0, atStarts = 0, czStarts = 0, czWins = 0;
+  let gainLow = 0, gainKw = 0, endKw = 0;
   let ends = 0, gainSum = 0, setSum = 0, kiwamiEnds = 0, endings = 0, atG = 0, atNet = 0, kwG = 0, kwNet = 0;
   let hikiStarts = 0, hikiWins = 0, decideEnds = 0, extends_ = 0, retries = 0, challenges = 0, bonusN = 0, bonusG = 0;
   const count = evs => {
@@ -39,7 +44,10 @@ function simulate(model, setting, games, seed) {
       else if (e.type === 'challenge_retry') { retries++; challenges++; }
       else if (e.type === 'challenge_start') challenges++;
       else if (e.type === 'challenge_bonus_end') { bonusN++; bonusG += e.games; }
-      else if (e.type === 'at_end') { ends++; gainSum += e.gain; setSum += e.sets; if (e.kiwami) kiwamiEnds++; if (e.ending) endings++; }
+      else if (e.type === 'at_end') {
+        ends++; gainSum += e.gain; setSum += e.sets; if (e.ending) endings++;
+        if (e.everKiwami) { kiwamiEnds++; gainKw += e.gain; if (e.ending) endKw++; } else gainLow += e.gain;
+      }
     }
   };
   for (let g = 0; g < games; g++) {
@@ -70,7 +78,10 @@ function simulate(model, setting, games, seed) {
     czSuccess: czWins / czStarts,
     gain: gainSum / ends,
     sets: setSum / ends,
-    kiwami: kiwamiEnds / ends,
+    kiwami: kiwamiEnds / ends,             // 極になった一連の AT の割合（途中で昇格・引き戻しで解除も含む）
+    gainLow: gainLow / (ends - kiwamiEnds),
+    gainKw: kiwamiEnds ? gainKw / kiwamiEnds : 0,
+    endingKw: kiwamiEnds ? endKw / kiwamiEnds : 0,
     ending: endings / ends,
     atNet: atNet / atG,                    // AT 純増（極でない decide/at/challenge 中の 1G あたりの差枚。ナビどおり）
     kiwamiNet: kwNet / kwG,                // 極の AT 純増
@@ -89,7 +100,9 @@ function check(key, setting, r, prevRate) {
   const t = setting === 1 ? 0 : setting === 6 ? 1 : -1;
   if (t >= 0 && (r.rate < T.rate[t][0] || r.rate > T.rate[t][1])) msgs.push(`機械割 ${T.rate[t][0]}〜${T.rate[t][1]}% の外`);
   if (prevRate != null && r.rate < prevRate - 0.5) msgs.push('機械割が下の設定より低い');
-  if (r.gain < T.gain[0] || r.gain > T.gain[1]) msgs.push(`平均獲得 ${T.gain[0]}〜${T.gain[1]} の外`);
+  if (r.gainLow < T.gainLow[0] || r.gainLow > T.gainLow[1]) msgs.push(`下位AT獲得 ${T.gainLow[0]}〜${T.gainLow[1]} の外`);
+  if (r.gainKw < T.gainKw[0] || r.gainKw > T.gainKw[1]) msgs.push(`極AT獲得 ${T.gainKw[0]}〜${T.gainKw[1]} の外`);
+  if (T.endingKw && (r.endingKw < T.endingKw[0] || r.endingKw > T.endingKw[1])) msgs.push(`極のED ${T.endingKw[0]}〜${T.endingKw[1]} の外`);
   if (r.czSuccess < CZ_SUCCESS[0] || r.czSuccess > CZ_SUCCESS[1]) msgs.push(`CZ成功率 ${CZ_SUCCESS[0]}〜${CZ_SUCCESS[1]} の外`);
   if (r.kiwami < T.kiwami[0] || r.kiwami > T.kiwami[1]) msgs.push(`極 ${T.kiwami[0]}〜${T.kiwami[1]} の外`);
   if (r.atNet < T.atNet[0] || r.atNet > T.atNet[1]) msgs.push(`AT純増 ${T.atNet[0]}〜${T.atNet[1]} の外`);
@@ -99,10 +112,10 @@ function check(key, setting, r, prevRate) {
 
 function format(key, name, setting, r, msgs) {
   return `${key}(${name}) 設定${setting}  機械割 ${r.rate.toFixed(1)}%  初当たり 1/${r.hit.toFixed(0)}  ` +
-    `CZ 1/${r.czRate.toFixed(0)} 成功${(r.czSuccess * 100).toFixed(0)}%  平均獲得 ${r.gain.toFixed(0)}枚  ` +
+    `CZ 1/${r.czRate.toFixed(0)} 成功${(r.czSuccess * 100).toFixed(0)}%  平均獲得 ${r.gain.toFixed(0)}枚（下位${r.gainLow.toFixed(0)}・極${r.gainKw.toFixed(0)}）  ` +
     `平均 ${r.sets.toFixed(2)}ループ  純増${r.atNet.toFixed(2)}/G（極${r.kiwamiNet.toFixed(2)}）  ` +
     `引戻${(r.hiki * 100).toFixed(1)}%（ゾーン${r.hikiZone.toFixed(2)}回/AT）  延長${(r.extend * 100).toFixed(1)}%  再挑戦${(r.retry * 100).toFixed(1)}%  ` +
-    `ボーナス1/${(1 / r.bonus).toFixed(1)}（平均+${r.bonusG.toFixed(0)}G）  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
+    `ボーナス1/${(1 / r.bonus).toFixed(1)}（平均+${r.bonusG.toFixed(0)}G）  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%（極の${(r.endingKw * 100).toFixed(0)}%）` +
     (msgs.length ? '  ✗ ' + msgs.join(' / ') : '');
 }
 
