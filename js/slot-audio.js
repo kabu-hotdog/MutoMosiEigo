@@ -183,6 +183,8 @@
       var sp = 60 / p.bpm / 2, kiwami = name === 'bgm_kiwami';
       var tick = function () {
         try {
+          // タブが裏にいた間などで遅れたら、溜まった音を一気に鳴らさず今から刻み直す
+          if (bgmNext < ctx.currentTime) bgmNext = ctx.currentTime + 0.05;
           while (bgmNext < ctx.currentTime + 0.25) {
             var i = bgmStep % 8, t = bgmNext;
             tone(master, t, p.bass[i], sp * 0.9, 'triangle', 0.22);
@@ -234,5 +236,15 @@
     getVolume: function () { return volume; }
   };
   window.SlotAudio = SlotAudio;
+  // タブが見えない間は止める（戻ったら再開）
+  try {
+    document.addEventListener('visibilitychange', function () {
+      try {
+        if (!ctx) return;
+        if (document.hidden) { if (ctx.state === 'running') ctx.suspend(); }
+        else if (ctx.state === 'suspended') ctx.resume();
+      } catch (e) { /* 無視 */ }
+    });
+  } catch (e) { /* 無視 */ }
   try { SlotAudio.init(); } catch (e) { /* 無視 */ }
 })();

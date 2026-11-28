@@ -62,85 +62,85 @@
   var OWN_SOUND = { rareSign: 1, stepup: 1, navi: 1, push: 1, czPush: 1 };
 
   // テロップ: 液晶の下を流れる文字
-  H.telop = function (s) {
-    var d = mk(L.lcd, 'telop c' + (s.color | 0), '<span>' + esc(s.text) + '</span>');
+  H.telop = function (s, x) {
+    var d = x.mk(L.lcd, 'telop c' + (s.color | 0), '<span>' + esc(s.text) + '</span>');
     if ((s.color | 0) >= 4) shake(false);
     gone(d, 1800);
-    return sleep((s.color | 0) >= 4 ? 1100 : 800);
+    return x.sleep((s.color | 0) >= 4 ? 1100 : 800);
   };
   // セリフ: アバターの吹き出し（ゲームの終わりまで残す）
-  H.serif = function (s) {
+  H.serif = function (s, x) {
     var old = L.lcd.querySelector('.serif'); if (old) old.remove();
-    mk(L.lcd, 'serif keep c' + (s.color | 0), '<span class="who">' + esc(cfg.avatar()) + '</span><span class="bub">' + esc(s.text) + '</span>');
-    return sleep(750);
+    x.mk(L.lcd, 'serif keep c' + (s.color | 0), '<span class="who">' + esc(cfg.avatar()) + '</span><span class="bub">' + esc(s.text) + '</span>');
+    return x.sleep(750);
   };
   // カットイン: n 回目（1〜3）。3 回目は金。ライバル（他人のアバター）は激アツ
-  H.cutin = function (s) {
+  H.cutin = function (s, x) {
     var n = Math.max(1, Math.min(3, s.n | 0)), c = s.color | 0;
     var who = s.rival ? cfg.rival() : cfg.avatar();
     var lbl = s.rival ? 'ライバル参戦！？' : ['', 'CUT IN', 'CUT IN ×2', 'CUT IN ×3!!'][n];
-    var d = mk(L.lcd, 'cutin c' + c + ' n' + n + (s.rival ? ' rival' : ''),
+    var d = x.mk(L.lcd, 'cutin c' + c + ' n' + n + (s.rival ? ' rival' : ''),
       '<div class="band"></div><div class="ch">' + esc(who) + '</div><div class="lbl">' + lbl + '</div>');
     if (n === 3 || c >= 4) { shake(c >= 4); burst(L.lcd, c); }
     gone(d, 1100);
-    return sleep(850 + n * 120);
+    return x.sleep(850 + n * 120);
   };
   // ステップアップ: 5 段のパネルを 1 段ずつ点ける（段の色: 1〜2 青、3 緑、4 赤、5 金）
-  H.stepup = async function (s) {
+  H.stepup = async function (s, x) {
     var lv = Math.max(1, Math.min(5, s.level | 0)), CL = [0, 1, 1, 2, 3, 4];
-    var d = mk(L.lcd, 'stepup', [1, 2, 3, 4, 5].map(function (k) { return '<i class="c' + CL[k] + '">' + k + '</i>'; }).join(''));
+    var d = x.mk(L.lcd, 'stepup', [1, 2, 3, 4, 5].map(function (k) { return '<i class="c' + CL[k] + '">' + k + '</i>'; }).join(''));
     var cells = d.querySelectorAll('i');
     for (var k = 0; k < lv; k++) {
       cells[k].classList.add('on');
       snd('stepup', { step: k + 1, pitch: k * 2 });
-      await sleep(230);
+      await x.sleep(230);
     }
     if (lv >= 4) { burst(L.lcd, CL[lv]); shake(lv >= 5); }
-    await sleep(380);
+    await x.sleep(380);
     d.classList.add('out'); gone(d, 300);
   };
-  H.flash = function (s) { var d = mk(L.lcd, 'flash c' + (s.color | 0)); gone(d, 500); return sleep(320); };
-  H.tint = function (s) {
+  H.flash = function (s, x) { var d = x.mk(L.lcd, 'flash c' + (s.color | 0)); gone(d, 500); return x.sleep(320); };
+  H.tint = function (s, x) {
     var old = L.lcd.querySelector('.tintl'); if (old) old.remove();
-    mk(L.lcd, 'tintl keep c' + (s.color | 0));
-    return sleep(300);
+    x.mk(L.lcd, 'tintl keep c' + (s.color | 0));
+    return x.sleep(300);
   };
   // レバー音の変化（音は step.sound）。レバーを光らせる
-  H.leverSound = function (s) {
+  H.leverSound = function (s, x) {
     var lv = $('#lever');
     if (lv) restart(lv, s.tone === 'silent' ? 'lv-silent' : 'lv-high', 1200);
-    if (s.tone === 'silent') { var d = mk(L.lcd, 'silent-mark', '……'); gone(d, 900); return sleep(700); }
-    return sleep(200);
+    if (s.tone === 'silent') { var d = x.mk(L.lcd, 'silent-mark', '……'); gone(d, 900); return x.sleep(700); }
+    return x.sleep(200);
   };
   // リール演出: 遅れスタート・消灯・止まらない
-  H.reelDelay = async function (s) {
+  H.reelDelay = async function (s, x) {
     var r = $('#reels'); r.classList.add('paused');
-    await sleep(s.ms || 400);
+    await x.sleep(s.ms || 400);
     r.classList.remove('paused');
   };
-  H.reelDark = function () { $('#reels').classList.add('dark'); return sleep(350); };
-  H.reelHold = async function (s) {
+  H.reelDark = function (s, x) { $('#reels').classList.add('dark'); return x.sleep(350); };
+  H.reelHold = async function (s, x) {
     var r = $('#reels'); r.classList.add('hold');
-    var d = mk(L.cab, 'hold-mark', '止まらない…！？');
-    await sleep(s.ms || 1200);
+    var d = x.mk(L.cab, 'hold-mark', '止まらない…！？');
+    await x.sleep(s.ms || 1200);
     r.classList.remove('hold'); d.remove();
   };
   // レア小役の違和感: 枠の光・ランプ（停止音は slot.js が変える）
-  H.rareSign = function (s) {
+  H.rareSign = function (s, x) {
     $('#reels').classList.add('rare');
     var old = L.cab.querySelector('.lamp'); if (old) old.remove();
-    mk(L.cab, 'lamp keep ' + (s.lamp === 'blink' ? 'blink' : 'glow') + ' k-' + esc(s.koyaku));
-    return sleep(0);
+    x.mk(L.cab, 'lamp keep ' + (s.lamp === 'blink' ? 'blink' : 'glow') + ' k-' + esc(s.koyaku));
+    return x.sleep(0);
   };
-  H.zenchoAura = function () { var d = mk(L.lcd, 'aura'); gone(d, 1100); return sleep(600); };
+  H.zenchoAura = function (s, x) { var d = x.mk(L.lcd, 'aura'); gone(d, 1100); return x.sleep(600); };
 
   // ── PUSH ボタン（単押し・長押し・連打）。オート中・倍速中は自動で押す。放置しても 15 秒で自動 ──
   var push = null; // 表示中の PUSH { kind, hold, start, mash, done }
-  function pushUI(s) {
+  function pushUI(s, x) {
     return new Promise(function (resolve) {
       var c = s.color | 0, kind = ['press', 'long', 'mash'].indexOf(s.kind) >= 0 ? s.kind : 'press';
       var label = { press: 'PUSH!', long: '長押し！', mash: '連打！！' }[kind];
-      var d = mk(L.cab, 'pushw c' + c + ' k-' + kind,
+      var d = x.mk(L.cab, 'pushw c' + c + ' k-' + kind,
         '<button type="button" class="pushb"><span>' + label + '</span></button>' +
         (kind === 'press' ? '' : '<div class="gauge"><i></i></div>') +
         '<div class="ptxt">' + (kind === 'long' ? '1.5秒 押しつづけて！' : kind === 'mash' ? 'ボタンを連打！' : 'ボタンを押して！') + '</div>');
@@ -174,6 +174,7 @@
       btn.addEventListener('pointerdown', function (e) { e.preventDefault(); p.down(); });
       btn.addEventListener('pointerup', function () { p.up(); });
       btn.addEventListener('pointerleave', function () { p.up(); });
+      btn.addEventListener('pointercancel', function () { p.up(); });
       // オート・倍速は自動で押す（長押しはゲージを満たす・連打は何回か押す）
       if (cfg.isAuto() || spd() > 1) {
         timers.push(setTimeout(function () {
@@ -204,86 +205,122 @@
       '<span class="foe e' + e + ' ' + (foe || '') + '">' + esc(cfg.enemy(e)) + '</span></div>' +
       '<div class="ename e' + e + '">' + ['', '弱敵', '中ボス', '強敵！！'][e] + '</div>';
   }
-  H.battle = async function (s) {
+  H.battle = async function (s, x) {
     var c = s.color | 0, d;
     if (s.phase === 'start') {
-      d = mk(L.lcd, 'battle start', '<div class="bt">BATTLE START!!</div>' + vsHtml(s));
-      shake(false); await sleep(1300);
+      d = x.mk(L.lcd, 'battle start', '<div class="bt">BATTLE START!!</div>' + vsHtml(s));
+      shake(false); await x.sleep(1300);
     } else if (s.phase === 'round') {
-      d = mk(L.lcd, 'battle round', '<div class="bt">ROUND ' + (s.round | 0) + '</div>' + vsHtml(s));
-      await sleep(800);
+      d = x.mk(L.lcd, 'battle round', '<div class="bt">ROUND ' + (s.round | 0) + '</div>' + vsHtml(s));
+      await x.sleep(800);
     } else if (s.phase === 'final') {
-      d = mk(L.lcd, 'battle final', '<div class="bt">決着！！</div>' + vsHtml(s, '', 'glare'));
-      shake(true); await sleep(1100);
+      d = x.mk(L.lcd, 'battle final', '<div class="bt">決着！！</div>' + vsHtml(s, '', 'glare'));
+      shake(true); await x.sleep(1100);
     } else if (s.phase === 'chance') {
       var mv = { attack: '攻撃！', dodge: '回避！', counter: '反撃！！', special: '必殺技！！！' }[s.move] || 'チャンス！';
-      d = mk(L.lcd, 'battle chance c' + c + ' mv-' + esc(s.move || 'attack'), vsHtml(s, 'act', s.move === 'dodge' ? '' : 'hit') + '<div class="mv c' + c + '">' + mv + '</div>');
+      d = x.mk(L.lcd, 'battle chance c' + c + ' mv-' + esc(s.move || 'attack'), vsHtml(s, 'act', s.move === 'dodge' ? '' : 'hit') + '<div class="mv c' + c + '">' + mv + '</div>');
       if (c >= 3) shake(c >= 4);
-      await sleep(850);
+      await x.sleep(850);
     } else {
       var win = s.result === 'win';
-      d = mk(L.lcd, 'battle finish ' + (win ? 'win' : 'lose') + (s.special ? ' special' : ''),
+      d = x.mk(L.lcd, 'battle finish ' + (win ? 'win' : 'lose') + (s.special ? ' special' : ''),
         vsHtml(s, win ? 'act' : 'down', win ? 'boom' : 'act') + '<div class="bt">' + (win ? (s.special ? '必殺！！撃破！！' : '撃破！！') : '敗北……') + '</div>');
       if (win) { shake(true); burst(L.lcd, s.special ? 4 : 3); }
-      await sleep(win ? 1400 : 1300);
+      await x.sleep(win ? 1400 : 1300);
     }
     d.classList.add('out'); gone(d, 250);
   };
 
   // ── 告知（確定系） ──
-  H.revive = async function () {
-    var d = mk(L.cab, 'revive', '<div class="crack">……</div>');
-    await sleep(700);
+  H.revive = async function (s, x) {
+    var d = x.mk(L.cab, 'revive', '<div class="crack">……</div>');
+    await x.sleep(700);
     d.innerHTML = '<div class="rv">復活！！</div>';
     d.classList.add('go'); shake(true); confetti(L.cab, 30, true);
-    await sleep(1100); d.remove();
+    await x.sleep(1100); d.remove();
   };
-  H.blackout = async function (s) {
-    var d = mk(L.cab, 'blackout');
-    await sleep(s.ms || 900);
+  H.blackout = async function (s, x) {
+    var d = x.mk(L.cab, 'blackout');
+    await x.sleep(s.ms || 900);
     d.classList.add('out'); gone(d, 300);
   };
-  H.kyuin = async function (s) {
-    var cab = $('#cab'), gako = s.variant === 'gako';
-    restart(cab, gako ? 'gako' : 'kyuin', 1400);
-    var d = mk(L.cab, 'kyuin-t' + (gako ? ' g' : ''), gako ? 'ガコッ！' : 'キュイン！！');
-    await sleep(1000); d.remove();
+  H.kyuin = async function (s, x) {
+    var gako = s.variant === 'gako';
+    // 枠の光は別の要素（#cab の animation は揺れに使うので取り合わない）
+    var f = x.mk(L.cab, 'kyuin-frame ' + (gako ? 'gako' : 'kyuin'));
+    var d = x.mk(L.cab, 'kyuin-t' + (gako ? ' g' : ''), gako ? 'ガコッ！' : 'キュイン！！');
+    await x.sleep(1000); d.remove();
+    gone(f, 400);
   };
-  H.freeze = async function (s) {
-    var r = $('#reels'), d = mk(L.cab, 'freeze-ov', '<div>……</div>');
+  H.freeze = async function (s, x) {
+    var r = $('#reels'), d = x.mk(L.cab, 'freeze-ov', '<div>……</div>');
     if (s.reverse) r.classList.add('reverse');
     $('#lcd').classList.add('frozen');
-    await sleep((s.ms || 3000) * 0.75);
+    await x.sleep((s.ms || 3000) * 0.75);
     d.innerHTML = '<div class="kw">極</div>'; shake(true);
-    await sleep((s.ms || 3000) * 0.25 + 500);
+    await x.sleep((s.ms || 3000) * 0.25 + 500);
     r.classList.remove('reverse'); $('#lcd').classList.remove('frozen');
     d.classList.add('out'); gone(d, 300);
   };
-  H.rainbow = async function (s) {
-    var d = mk(L.cab, 'rainbow-ov', '<div class="rt">' + esc(s.text || '確定！！') + '</div>');
+  H.rainbow = async function (s, x) {
+    var d = x.mk(L.cab, 'rainbow-ov', '<div class="rt">' + esc(s.text || '確定！！') + '</div>');
     shake(true); confetti(L.cab, 40, true);
-    await sleep(1800);
+    await x.sleep(1800);
     d.classList.add('out'); gone(d, 300);
   };
   // ナビ: ①②③ を光らせる（音は押す順に音程を上げる）
-  H.navi = async function (s) {
+  H.navi = async function (s, x) {
     var marks = $('#navi-marks');
     if (marks) restart(marks, 'pulse', 700);
-    for (var k = 0; k < 3; k++) { snd('navi', { pitch: k }); await sleep(110); }
+    for (var k = 0; k < 3; k++) { snd('navi', { pitch: k }); await x.sleep(110); }
+  };
+
+  // ── 再生の文脈 ──
+  // ハンドラは x.mk / x.sleep を使う。止まらない演出（background）は次のタイミングが来たら kill され、
+  // その時点で x.sleep が CANCEL を投げて続きを打ち切り、作った要素（.keep 以外）を消す（演出が積み重ならない）
+  var CANCEL = { cancelled: true };
+  function Ctx() { this.els = []; this.dead = false; }
+  Ctx.prototype.mk = function (parent, cls, html) { var d = mk(parent, cls, html); this.els.push(d); return d; };
+  Ctx.prototype.sleep = function (ms) { var self = this; return sleep(ms).then(function () { if (self.dead) throw CANCEL; }); };
+  Ctx.prototype.kill = function () {
+    this.dead = true;
+    this.els.forEach(function (d) { if (d.parentNode && !d.classList.contains('keep')) d.parentNode.removeChild(d); });
   };
 
   // ── 公開 ──
-  function play(step) {
+  function play(step, x) {
     if (!step || !H[step.type]) return Promise.resolve();
     init();
+    x = x || new Ctx();
     if (step.sound && !OWN_SOUND[step.type]) snd(step.sound);
-    try {
-      return Promise.resolve(H[step.type](step)).catch(function (e) { console.error('[stage]', step.type, e); });
-    } catch (e) { console.error('[stage]', step.type, e); return Promise.resolve(); }
+    var fail = function (e) { if (e !== CANCEL) console.error('[stage]', step.type, e); };
+    try { return Promise.resolve(H[step.type](step, x)).catch(fail); }
+    catch (e) { fail(e); return Promise.resolve(); }
   }
+  // 順番に再生して待つ（after / next・リールを待たせる演出）
   async function playAll(steps) { for (var i = 0; i < (steps || []).length; i++) await play(steps[i]); }
+  // 止まらない演出: 待たずに裏で順番に再生する。前の background は打ち切る
+  var bg = null;
+  var bgRun = null;
+  function background(steps) {
+    if (!steps || !steps.length) return Promise.resolve();   // 新しい演出がなければ、前の演出はそのまま
+    cancelBg();
+    var x = bg = new Ctx();
+    bgRun = (async function () {
+      for (var i = 0; i < steps.length && !x.dead; i++) await play(steps[i], x);
+      if (bg === x) bg = null;
+    })();
+    return bgRun;
+  }
+  function cancelBg() { if (bg) { bg.kill(); bg = null; } }
+  // 裏の演出が終わるのを待つ（最大 ms）
+  function bgDone(ms) {
+    if (!bg || !bgRun) return Promise.resolve();
+    return Promise.race([bgRun, new Promise(function (r) { setTimeout(r, (ms || 2500) / spd()); })]);
+  }
   // 1 ゲーム分の残りもの（色・消灯・セリフ・ランプ）を片付ける
   function reset() {
+    cancelBg();
     init();
     Array.prototype.slice.call(document.querySelectorAll('.stg .keep')).forEach(function (n) { n.remove(); });
     var r = $('#reels'); if (r) r.classList.remove('dark', 'rare', 'hold', 'paused', 'reverse');
@@ -291,7 +328,7 @@
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {
-    play: play, playAll: playAll, reset: reset, configure: configure, onKey: onKey, register: register,
+    play: play, playAll: playAll, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register,
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,

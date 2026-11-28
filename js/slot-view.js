@@ -19,12 +19,34 @@
   var hint = '';       // 液晶の下段に一時的に出す文（ナビ・正解の押し順）。空なら mode ごとの既定の文
   var lastSub = '';
 
-  // 押し順 [i,j,k]（i が最初に止めるリール）→ リールの並び（左・中・右）で何番目に押すか。例: [1,0,2] → '②①③'
-  function circled(order) {
-    var out = ['', '', ''];
-    order.forEach(function (reel, n) { out[reel] = CIRCLED[n]; });
-    return out.join('');
+  // ── 数字のカウント（2 以上変わる数字は 1 ずつ動かす） ──
+  // el の表示を to まで 1 ずつ動かす。1 コマ 約50ms（n 倍速で縮む）。合計が 約1.5秒 を超えるときは間隔を詰め、
+  // 差が 150 を超えるときだけ 1 コマで複数ずつ進める。動いている途中に新しい値が来たら、今の表示から向きを変えて続ける。
+  // opts: { fmt(v) → 文字列, tick(dir) 1 コマごと（音など） }
+  function countTo(el, to, opts) {
+    if (!el) return;
+    opts = opts || {};
+    to = Math.round(Number(to) || 0);
+    var fmt = opts.fmt || function (v) { return String(v); };
+    var c = el._count || (el._count = { cur: null, timer: null });
+    if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+    var from = c.cur;
+    if (from == null || !isFinite(from) || Math.abs(to - from) < 2) { c.cur = to; el.textContent = fmt(to); return; }
+    var diff = Math.abs(to - from), dir = to > from ? 1 : -1;
+    var step = diff > 150 ? Math.ceil(diff / 150) : 1;
+    var interval = Math.min(50, 1500 / Math.ceil(diff / step));
+    (function tick() {
+      var next = c.cur + dir * step;
+      c.cur = dir > 0 ? Math.min(to, next) : Math.max(to, next);
+      el.textContent = fmt(c.cur);
+      if (opts.tick) opts.tick(dir);
+      if (c.cur !== to) c.timer = setTimeout(tick, interval / (window.slotSpeed || 1));
+      else c.timer = null;
+    })();
   }
+  // 今表示している値（カウント中なら途中の値）
+  function shownValue(el) { return el && el._count && el._count.cur != null ? el._count.cur : null; }
+
   // 押し順 → 「中→左→右」
   function orderText(order) { return order.map(function (r) { return REEL_NAMES[r]; }).join('→'); }
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -41,7 +63,14 @@
     cab.classList.toggle('th-kiwami', at && !!st.kiwami); // 極のテーマ（styles/slot-stage.css）
     $('#lcd-kiwami').hidden = !(at && st.kiwami);
     var ava = $('#lcd-ava'), label = '', msg = '', sub = '', meter = null;
+    // 同じ場面のまま数字が変わったら、前の値から 1 ずつ動かす
+    var key = mode + '|' + stage + '|' + (battle ? 1 : 0);
+    var oldBig = lastKey === key ? numOf($('#lcd-msg .big')) : null;
+    var oldGain = lastKey === key ? numOf($('#lcd-sub .gain')) : null;
+    lastKey = key;
     ava.className = 'lcd-ava'; ava.textContent = opts.avatar || '🐸';
+    // 情報は 1 か所にだけ出す（ラベル = 場面の名前と SET、中央 = その場面の一番大事な数、下段 = 2 番目の数）。
+    // ナビの順番はリールの上の ①②③ だけ、AT の獲得枚数は液晶の下段だけ（バーには出さない）
     if (mode === 'normal') {
       label = STAGE_NAMES[stage] || STAGE_NAMES.day;
       msg = '<span class="big">' + (st.sinceHit | 0) + '</span>G';
@@ -49,30 +78,30 @@
         label = battle < 4 ? 'BATTLE ' + battle + '/4' : 'BATTLE 決着';
         ava.className = 'lcd-ava vs';
         ava.innerHTML = '<span>' + esc(opts.avatar || '🐸') + '</span><span class="v">VS</span><span>' + esc(opts.enemy || '👹') + '</span>';
-        msg = 'バトル中！';
-      } else if (stage === 'zencho') sub = 'なにかが起こりそう…';
+        msg = '';
+      }
     } else if (mode === 'cz') {
-      label = 'CHANCE ZONE';
+      label = '';                                    // 「CHANCE ZONE」は帯（czBand）が出す
       msg = '残り <span class="big">' + (st.cz ? st.cz.left : 0) + '</span>G';
-      sub = 'レア小役で AT のチャンス！';
     } else if (mode === 'decide') {
       label = '決定フェーズ ／ SET ' + st.atSets;
       msg = 'AT <span class="big">' + (st.decide ? st.decide.total : 0) + '</span>G';
-      sub = '残り ' + (st.decide ? st.decide.left : 0) + 'G 上乗せのチャンス';
+      sub = '<span class="left">あと ' + (st.decide ? st.decide.left : 0) + 'G</span>';
     } else if (mode === 'at') {
       label = 'AT ／ SET ' + st.atSets;
       msg = '残り <span class="big">' + (st.atLeft | 0) + '</span>G';
-      sub = '獲得 ' + sg(st.atGain) + '枚';
+      sub = '獲得 <span class="gain">' + sg(st.atGain) + '</span>枚';
     } else if (mode === 'challenge') {
       var c = st.challenge || { left: 0, got: 0 };
       label = '継続チャレンジ ／ SET ' + st.atSets;
-      meter = Math.min(7, c.got | 0);
-      msg = '7 を 7 個そろえろ！ <b>' + (c.got | 0) + '/7</b>';
-      sub = '残り ' + c.left + 'G';
+      meter = Math.min(7, c.got | 0);                // 7 の数はメーターだけ
+      sub = '<span class="left">残り ' + c.left + 'G</span>';
     }
-    if (at && opts.endingGain && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
+    if (at && mode !== 'challenge' && opts.endingGain && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
     $('#lcd-label').textContent = label;
     $('#lcd-msg').innerHTML = msg;
+    var big = $('#lcd-msg .big');
+    if (big) { big._count = null; if (oldBig != null) { big._count = { cur: oldBig, timer: null }; big.textContent = String(oldBig); countTo(big, numOf({ textContent: bigTarget(msg) })); } else countTo(big, numOf(big)); }
     var m = $('#lcd-meter');
     m.hidden = meter == null;
     if (meter != null) {
@@ -82,9 +111,19 @@
     }
     lastSub = sub;
     paintSub();
+    var gain = $('#lcd-sub .gain');
+    if (gain) {
+      var gTo = numOf(gain);
+      gain._count = null;
+      if (oldGain != null) { gain._count = { cur: oldGain, timer: null }; gain.textContent = sg(oldGain); }
+      countTo(gain, gTo, { fmt: sg });
+    }
   }
   function sg(g) { return (g >= 0 ? '+' : '') + g; }
-  function paintSub() { $('#lcd-sub').innerHTML = hint || esc(lastSub); }
+  var lastKey = null;
+  function numOf(el) { if (!el) return null; var n = parseInt(String(el.textContent).replace(/[^0-9-]/g, ''), 10); return isNaN(n) ? null : n; }
+  function bigTarget(html) { var m = /<span class="big">(-?\d+)<\/span>/.exec(html); return m ? m[1] : ''; }
+  function paintSub() { $('#lcd-sub').innerHTML = hint || lastSub; } // lastSub は数字と固定の文だけ
   // html は呼び出し側で組み立てた安全な文字列（数字・固定の文）だけ
   function setHint(html) { hint = html || ''; paintSub(); }
 
@@ -129,7 +168,7 @@
   function dismissEnd() { if (closeEnd) closeEnd(); }
 
   window.SlotView = {
-    REEL_NAMES: REEL_NAMES, circled: circled, orderText: orderText, inAT: inAT,
+    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
     endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };
