@@ -2,51 +2,70 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const R = require('../js/slot-reels');
 
-test('各リールは20コマで、全絵柄を含む', () => {
-  for (const strip of R.STRIPS) {
-    assert.equal(strip.length, 20);
-    for (const s of R.SYMBOLS) assert.ok(strip.includes(s), `${s} がない`);
+const sevensIn = stops => R.visibleLines(stops).slice(0, 3).flat().filter(s => s === '7').length;
+// visibleLines の 0..2 は 中・上・下 の行 = 9マス
+
+test('各リール20コマ・全絵柄', () => {
+  for (const strip of R.STRIPS) { assert.equal(strip.length, 20); for (const s of R.SYMBOLS) assert.ok(strip.includes(s)); }
+});
+
+for (const k of ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss']) {
+  test(`stopsFor(${k}) は5ラインで ${k} だけが成立`, () => {
+    const lines = new Set();
+    for (let i = 0; i < 600; i++) {
+      const s = R.stopsFor(k, Math.random);
+      const j = R.judge(s);
+      assert.equal(j.koyaku, k);
+      if (k !== 'cherry' && k !== 'miss') lines.add(j.line);
+      if (k !== 'cherry') assert.ok(R.visibleLines(s).every(l => l[0] !== '🍒'), 'チェリー以外は左にチェリーなし');
+    }
+    if (k !== 'cherry' && k !== 'miss') assert.ok(lines.size >= 3, `${k} が色々なラインに揃う (${[...lines]})`);
+  });
+}
+
+test('チェリーは左リールの上中下どこにでも止まる', () => {
+  const rows = new Set();
+  for (let i = 0; i < 600; i++) {
+    const s = R.stopsFor('cherry', Math.random);
+    const v = R.visibleLines(s);
+    [0, 1, 2].forEach(r => { if (v[r][0] === '🍒') rows.add(r); });
+  }
+  assert.equal(rows.size, 3);
+});
+
+for (const n of [0, 1, 2, 3]) {
+  test(`sevens=${n}: 9マスの7がちょうど${n}個（miss/replay/bell）`, () => {
+    for (const k of ['miss', 'replay', 'bell']) for (let i = 0; i < 300; i++) {
+      const s = R.stopsFor(k, Math.random, { sevens: n });
+      assert.equal(sevensIn(s), n);
+      assert.equal(R.judge(s).koyaku, k);
+    }
+  });
+}
+
+test('sevenLine: 7-7-7 がラインに揃う', () => {
+  for (let i = 0; i < 300; i++) {
+    const s = R.stopsFor('miss', Math.random, { sevens: 3, sevenLine: true });
+    assert.equal(R.judge(s).koyaku, 'seven');
   }
 });
 
-for (const k of ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss']) {
-  test(`stopsFor(${k}) の出目は classify で ${k} に戻る`, () => {
-    for (let i = 0; i < 500; i++) {
-      const stops = R.stopsFor(k, Math.random);
-      assert.equal(stops.length, 3);
-      stops.forEach((p, j) => assert.ok(p >= 0 && p < R.STRIPS[j].length));
-      assert.equal(R.classify(R.lineOf(stops)), k);
-    }
-  });
-}
-
-test('classify: 7・7・7 や BAR 揃いはどの小役でもない（ハズレ形にも使わない）', () => {
-  assert.equal(R.classify(['7', '7', '7']), 'none');
-  assert.equal(R.classify(['BAR', 'BAR', 'BAR']), 'none');
+test('bellStops: hit はベル、miss はハズレ、左中は共通', () => {
+  for (let i = 0; i < 400; i++) {
+    const b = R.bellStops(Math.random, { sevens: i % 3 });
+    assert.equal(R.judge(b.hit).koyaku, 'bell');
+    assert.equal(R.judge(b.miss).koyaku, 'miss');
+    assert.deepEqual(b.hit.slice(0, 2), b.miss.slice(0, 2));
+    assert.equal(sevensIn(b.hit), i % 3); assert.equal(sevensIn(b.miss), i % 3);
+  }
 });
 
-for (const k of ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss']) {
-  test(`stopsFor(${k}) は上下段・斜めに揃って見える形を出さない`, () => {
-    for (let i = 0; i < 500; i++) {
-      const stops = R.stopsFor(k, Math.random);
-      const lines = R.visibleLines(stops);
-      assert.equal(lines.length, 5);
-      assert.deepEqual(lines[0], R.lineOf(stops));
-      assert.equal(R.classify(lines[0]), k);
-      lines.slice(1).forEach((l) => {
-        assert.ok(!(l[0] === l[1] && l[1] === l[2]), `揃って見える ${l}`);
-        assert.ok(!(l[0] === '7' && l[1] === '7' && l[2] === 'BAR'), `チャンス目に見える ${l}`);
-      });
-      if (k !== 'cherry') {
-        const left = [-1, 0, 1].map((d) => R.STRIPS[0][(stops[0] + d + 20) % 20]);
-        assert.ok(!left.includes('🍒'), `左リールに🍒 ${left}`);
-      }
-      const m = lines[0];
-      if (!['replay', 'bell', 'watermelon'].includes(k)) assert.ok(!(m[0] === m[1] && m[1] === m[2]));
-    }
-  });
-}
+test('不明な小役は即例外', () => { assert.throws(() => R.stopsFor('none', Math.random)); });
 
-test('stopsFor: 未知の小役は即座に例外', () => {
-  assert.throws(() => R.stopsFor('none', Math.random));
+test('chance は 7-7-BAR なので 7 は最低2個（sevens<2 は 2 に丸める・3 はそのまま）', () => {
+  for (const n of [0, 1, 2, 3]) for (let i = 0; i < 100; i++) {
+    const s = R.stopsFor('chance', Math.random, { sevens: n });
+    assert.equal(R.judge(s).koyaku, 'chance');
+    assert.equal(sevensIn(s), Math.max(2, n));
+  }
 });
