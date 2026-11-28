@@ -2,7 +2,7 @@
 // 前兆はサーバーが mode を 'normal' に見せるので、state.stage === 'zencho' と cue.battle で表現する。
 (function () {
   var $ = function (s) { return document.querySelector(s); };
-  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms / (window.slotSpeed || 1)); }); }; // 速さ（n 倍速）は slot.js が決める
   var REEL_NAMES = ['左', '中', '右'];
   var CIRCLED = ['①', '②', '③'];
   var STAGE_NAMES = { day: '昼ステージ', evening: '夕方ステージ', night: '夜ステージ', zencho: '⚡ 前兆ステージ' };

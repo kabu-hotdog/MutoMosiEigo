@@ -10,7 +10,8 @@
   var MACHINE = SPEC.MACHINES.find(function (m) { return m.id === MID; }) || null;
   var ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   var $ = function (s) { return document.querySelector(s); };
-  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  // 演出の待ち時間は速さ（デモ・管理者の確認用 n 倍速。window.slotSpeed）で割る
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms / (window.slotSpeed || 1)); }); };
   var rng = Math.random;
   var link = function (extra) { return '/slot.html' + (extra || DEMO ? '?' + [extra, DEMO ? 'demo=1' : ''].filter(Boolean).join('&') : ''); };
   function bad(code, error, status) { var e = new Error(error); e.status = status || 400; e.body = { code: code, error: error }; return e; }
@@ -330,7 +331,7 @@
     }
     if (stale()) return;
     if (medals < SPEC.BET) noMedals();
-    if (auto()) setTimeout(pullLever, 250);
+    if (auto()) setTimeout(pullLever, 250 / (window.slotSpeed || 1));
   }
   // オート: ナビがあればその順、なければランダムな順。途中でオンにしたら、まだ止めていないリールをその順で
   async function autoStop(g) {
@@ -436,6 +437,15 @@
     $('#force').value = '';
     return v;
   }
+  // n 倍速（デモ・管理者の確認用）。演出の待ち時間とオートの間隔が縮む。端末に記憶する
+  function setSpeed(n) {
+    window.slotSpeed = [1, 2, 4, 8].indexOf(n) >= 0 ? n : 1;
+    $('#speed').value = String(window.slotSpeed);
+    document.documentElement.style.setProperty('--slot-speed', window.slotSpeed);
+    try { localStorage.setItem('slot_speed', String(window.slotSpeed)); } catch (e) { /* 記憶できなくても動く */ }
+  }
+  try { setSpeed(Number(localStorage.getItem('slot_speed')) || 1); } catch (e) { setSpeed(1); }
+  $('#speed').addEventListener('change', function () { setSpeed(Number(this.value)); this.blur(); });
   $('#lever').addEventListener('click', pullLever);
   stopBtns.forEach(function (b, i) { b.addEventListener('click', function () { stopReel(i); }); });
   $('#auto').addEventListener('change', function () {
@@ -464,6 +474,7 @@
     $('#back').href = link();
     $('#m-title').textContent = '台' + MACHINE.id + '（' + modelName(MACHINE.model) + '）' + (DEMO ? ' 設定' + backend.settings[MACHINE.id - 1] : '');
     $('#admin-force').hidden = !(DEMO || (appShell.user && appShell.user.isAdmin));
+    if ($('#admin-force').hidden) window.slotSpeed = 1; // 倍速はデモと管理者だけ
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
     medals = hall.medals;
