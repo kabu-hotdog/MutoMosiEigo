@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>スロット ・ 武藤模試</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/styles/theme.css">
+<style>
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fraunces',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  #app-shell-bar{position:fixed;top:0;left:0;right:0;z-index:100}
+  main{max-width:900px;margin:0 auto;padding:72px 16px 96px}
+  h1{font-size:1.15rem;margin:8px 0 12px}
+  .muted{color:var(--muted);font-size:.8rem}
+  .slot-msg{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+  .slot-msg.bad{border-color:var(--bad-line);color:var(--bad-ink)}
+  .slot-msg a{color:var(--teal)}
+  .btn{padding:6px 12px;border-radius:8px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--ink);cursor:pointer}
+  /* ホール */
+  .hall-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+  .hall-top .medals{font-size:1.2rem;font-weight:700}
+  .hall-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (max-width:560px){.hall-grid{grid-template-columns:repeat(2,1fr)}}
+  .mcard{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:10px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--rose);color:var(--ink);text-decoration:none}
+  .mcard.model-B{border-top-color:#3a8ee6}
+  .mcard:hover{border-color:var(--line-strong)}
+  .mcard b{font-size:1.3rem}
+  .mcard .kind{font-size:.75rem;color:var(--muted)}
+  .mcard .data{font-size:.78rem}
+  .mcard .at-badge{margin-top:4px;font-size:.72rem;font-weight:700;color:#2a1600;background:var(--amber);border-radius:6px;padding:1px 6px;align-self:flex-start}
+  .hall-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media (max-width:640px){.hall-side{grid-template-columns:1fr}}
+  .hall-side .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .hall-side h2{font-size:.95rem;margin:0 0 6px}
+  .hall-side ol{margin:0;padding-left:1.4em;font-size:.82rem;line-height:1.7}
+  /* 台 */
+  .mhead{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .mhead a{color:var(--teal)}
+  .cab{background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
+  .cab.mode-at{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
+  .lcd{position:relative;height:150px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b1055,#7597de);display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:12px;color:#fff}
+  .cab.mode-at .lcd{background:linear-gradient(135deg,#7a2a00,#f6b352)}
+  .lcd-ava{font-size:52px;line-height:1;animation:walk 1.6s ease-in-out infinite alternate}
+  @keyframes walk{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+  .lcd-msg{font-weight:700;margin-top:6px;min-height:1.3em;text-align:center;text-shadow:0 1px 3px #000}
+  .lcd-fx{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:800;text-align:center;font-size:1.3rem;color:#fff}
+  .lcd-fx.on{display:flex}
+  .lcd.fx-flash{animation:flash .6s}
+  @keyframes flash{0%,100%{filter:none}30%{filter:brightness(2.4)}}
+  .fx-cutin{background:rgba(0,0,0,.35)}
+  .fx-cutin .big{font-size:64px;animation:cutin .5s ease-out}
+  @keyframes cutin{from{transform:translateX(160%)}to{transform:none}}
+  .fx-black{background:#000}
+  .fx-rainbow{background:linear-gradient(90deg,#f33,#f93,#ff3,#3f6,#39f,#93f,#f33);background-size:400% 100%;animation:rainbow 1.2s linear infinite;text-shadow:0 2px 6px #000;font-size:1.8rem}
+  @keyframes rainbow{to{background-position:400% 0}}
+  .fx-battle{background:rgba(60,0,0,.55)}
+  .fx-battle .vs{font-size:46px;display:flex;gap:18px;align-items:center}
+  .fx-battle .vs .hit{animation:shake .3s 3}
+  @keyframes shake{0%,100%{transform:none}50%{transform:translateX(6px) rotate(6deg)}}
+  .fx-lose{background:rgba(0,0,0,.75)}
+  .fx-uwanose{background:rgba(0,0,0,.45);font-size:2.4rem;color:var(--amber)}
+  .reels{position:relative;display:flex;gap:8px;justify-content:center;margin-bottom:12px;--h:52px}
+  .reel{width:84px;height:calc(var(--h) * 3);overflow:hidden;background:#fff;border-radius:8px}
+  .strip{will-change:transform}
+  .strip.spinning{animation:reelspin .35s linear infinite}
+  @keyframes reelspin{from{transform:translateY(calc(var(--h) * -40))}to{transform:translateY(calc(var(--h) * -20))}}
+  .sym{height:var(--h);display:flex;align-items:center;justify-content:center;font-size:30px;color:#111;font-weight:900}
+  .sym.s7{color:#d00;font-size:36px;font-family:Georgia,serif}
+  .sym.sbar span{font-size:15px;background:#111;color:#fff;padding:4px 8px;border-radius:4px;letter-spacing:.05em}
+  .payline{position:absolute;left:0;right:0;top:calc(var(--h) * 1.5);border-top:2px solid rgba(240,113,110,.85);pointer-events:none}
+  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .lever{width:56px;height:56px;border-radius:50%;background:#c00;border:3px solid #eee;color:#fff;font-weight:700;font-size:.72rem;cursor:pointer}
+  .stop{padding:10px 14px;border-radius:8px;background:#e33;color:#fff;border:none;font-weight:700;cursor:pointer}
+  .lever:disabled,.stop:disabled{opacity:.4;cursor:default}
+  .ctrl label{color:#ddd;font-size:.85rem}
+  .keys{text-align:center;color:#888;font-size:.72rem;margin:8px 0 0}
+  .admin-force{margin-top:10px;text-align:center;font-size:.8rem;color:var(--muted)}
+  .slot-bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar-bg);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:90}
+  .slot-bar .wrap{max-width:900px;margin:0 auto;padding:8px 16px;display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;justify-content:center}
+  .slot-bar.in-head{position:static;background:none;backdrop-filter:none;border:none}
+  .slot-bar.in-head .wrap{max-width:none;margin:0;padding:0;flex-wrap:nowrap;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}}
+</style>
+</head>
+<body>
+<div id="app-shell-bar"></div>
+<main>
+  <h1>🎰 スロット</h1>
+  <div id="slot-msg" class="slot-msg" hidden></div>
+
+  <section id="hall" hidden>
+    <div class="hall-top">
+      <span class="medals">🪙 <span id="hall-medals">0</span>枚</span>
+      <span class="muted">設定は毎朝5:00に変わります・メダルは勉強（獲得ptの1/10）と毎日のボーナスで増えます</span>
+      <button id="rescue" class="btn" hidden>救済を受け取る（30枚）</button>
+    </div>
+    <div class="hall-grid" id="hall-grid"></div>
+    <div class="hall-side">
+      <div class="box"><h2>📣 速報</h2><ol id="feed"></ol></div>
+      <div class="box"><h2>🏆 メダルランキング</h2><ol id="rank"></ol></div>
+    </div>
+  </section>
+
+  <section id="machine" hidden>
+    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b></div>
+    <div class="cab" id="cab">
+      <div class="lcd" id="lcd">
+        <div class="lcd-ava" id="lcd-ava">🐸</div>
+        <div class="lcd-msg" id="lcd-msg"></div>
+        <div class="lcd-fx" id="lcd-fx"></div>
+      </div>
+      <div class="reels" id="reels">
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="reel"><div class="strip"></div></div>
+        <div class="payline"></div>
+      </div>
+      <div class="ctrl">
+        <button class="lever" id="lever">LEVER</button>
+        <button class="stop" data-i="0" disabled>停止</button>
+        <button class="stop" data-i="1" disabled>停止</button>
+        <button class="stop" data-i="2" disabled>停止</button>
+        <label><input type="checkbox" id="auto"> オート</label>
+      </div>
+      <p class="keys">Space = レバー ／ J・K・L = 停止</p>
+    </div>
+    <div class="admin-force" id="admin-force" hidden>
+      演出確認（管理者）:
+      <select id="force">
+        <option value="">強制なし</option>
+        <option value="at">AT当選</option>
+        <option value="cherry">チェリー</option>
+        <option value="watermelon">スイカ</option>
+        <option value="chance">チャンス目</option>
+      </select>
+    </div>
+    <div class="slot-bar" id="slot-bar"><div class="wrap">
+      <span>🪙 <b id="bar-medals">0</b>枚</span>
+      <span id="bar-at"></span>
+      <span id="bar-stats" class="muted"></span>
+    </div></div>
+  </section>
+</main>
+<script src="/js/api.js"></script>
+<script src="/js/nav.js"></script>
+<script src="/js/app-shell.js"></script>
+<script src="/js/util.js"></script>
+<script src="/js/slot-spec.js"></script>
+<script src="/js/slot-engine.js"></script>
+<script src="/js/slot-reels.js"></script>
+<script src="/js/slot-fx.js"></script>
+<script src="/js/slot.js"></script>
+</body>
+</html>
