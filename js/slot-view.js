@@ -38,6 +38,9 @@
     var step = diff > 150 ? Math.ceil(diff / 150) : 1;
     var interval = Math.min(50, 1500 / Math.ceil(diff / step));
     (function tick() {
+      // 行き先は c.to（途中で shift されたらそれに合わせる）
+      var to = c.to, dir = to > c.cur ? 1 : -1;
+      if (c.cur === to) { c.timer = null; return; }
       var next = c.cur + dir * step;
       c.cur = dir > 0 ? Math.min(to, next) : Math.max(to, next);
       el.textContent = fmt(c.cur);
@@ -45,6 +48,14 @@
       if (c.cur !== to) c.timer = setTimeout(tick, interval / (window.slotSpeed || 1));
       else c.timer = null;
     })();
+  }
+  // 表示と行き先を delta だけその場でずらす（数えている途中でも止めずに、ずらした所から続ける）。レバーの −3 用
+  function shift(el, delta, fmt) {
+    if (!el || !el._count || el._count.cur == null) return;
+    var c = el._count;
+    c.cur += delta;
+    c.to = (c.to != null ? c.to : c.cur - delta) + delta;
+    el.textContent = (fmt || String)(c.cur);
   }
   // 今表示している値（カウント中なら途中の値）
   function shownValue(el) { return el && el._count && el._count.cur != null ? el._count.cur : null; }
@@ -204,7 +215,7 @@
   function dismissEnd() { if (closeEnd) closeEnd(); }
 
   window.SlotView = {
-    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue, setMeterColor: setMeterColor, resetMeter: resetMeter,
+    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shift: shift, shownValue: shownValue, setMeterColor: setMeterColor, resetMeter: resetMeter,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
     endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };

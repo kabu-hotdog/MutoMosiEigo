@@ -164,6 +164,12 @@
     bgm_at: { bpm: 132, bass: [110, 110, 165, 110, 131, 131, 196, 131], lead: [440, 0, 523, 659, 0, 523, 587, 0] },
     bgm_kiwami: { bpm: 168, bass: [123, 123, 185, 123, 147, 147, 220, 147], lead: [659, 784, 988, 784, 880, 988, 1175, 988] }
   };
+  // BGM の音量（引き戻しゾーンは小さめ）。BGM は全部この bus を通す
+  var bgmBus = null, bgmLevel = 1;
+  function bus() {
+    if (!bgmBus && ctx) { bgmBus = ctx.createGain(); bgmBus.gain.value = bgmLevel; bgmBus.connect(master); }
+    return bgmBus || master;
+  }
   function stopBgm() {
     if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
     try { if (bgmSrc) { bgmSrc.stop(); bgmSrc.disconnect(); } } catch (e) { /* 無視 */ }
@@ -180,7 +186,7 @@
         if (buffers[name]) {
           bgmSrc = ctx.createBufferSource(); bgmGain = ctx.createGain();
           bgmSrc.buffer = buffers[name]; bgmSrc.loop = true; bgmGain.gain.value = 0.6;
-          bgmSrc.connect(bgmGain); bgmGain.connect(master); bgmSrc.start();
+          bgmSrc.connect(bgmGain); bgmGain.connect(bus()); bgmSrc.start();
           return;
         }
         // 読み込み中は合成ループで繋ぐ（読み込み完了で差し替え）
@@ -195,10 +201,11 @@
           if (bgmNext < ctx.currentTime) bgmNext = ctx.currentTime + 0.05;
           while (bgmNext < ctx.currentTime + 0.25) {
             var i = bgmStep % 8, t = bgmNext;
-            tone(master, t, p.bass[i], sp * 0.9, 'triangle', 0.22);
-            if (p.lead[i]) tone(master, t, p.lead[i], sp * 0.7, kiwami ? 'sawtooth' : 'square', kiwami ? 0.07 : 0.06);
-            if (i % 2 === 0) noise(master, t, 0.04, 0.12, { f: 6000, ftype: 'highpass' });
-            if (kiwami) noise(master, t + sp / 2, 0.03, 0.08, { f: 8000, ftype: 'highpass' });
+            var B = bus();
+            tone(B, t, p.bass[i], sp * 0.9, 'triangle', 0.22);
+            if (p.lead[i]) tone(B, t, p.lead[i], sp * 0.7, kiwami ? 'sawtooth' : 'square', kiwami ? 0.07 : 0.06);
+            if (i % 2 === 0) noise(B, t, 0.04, 0.12, { f: 6000, ftype: 'highpass' });
+            if (kiwami) noise(B, t + sp / 2, 0.03, 0.08, { f: 8000, ftype: 'highpass' });
             bgmNext += sp; bgmStep++;
           }
         } catch (e) { /* 無視 */ }
@@ -235,6 +242,14 @@
       } catch (e) { /* 無視 */ }
     },
     bgm: function (name) { bgmName = name || null; startBgm(bgmName); },
+    // BGM の音量（0〜1・既定 1）。曲は止めずに音量だけ変える
+    bgmVolume: function (v) {
+      v = Math.max(0, Math.min(1, +v || 0));
+      if (v === bgmLevel) return;
+      bgmLevel = v;
+      try { if (bgmBus) bgmBus.gain.setTargetAtTime(v, ctx.currentTime, 0.15); } catch (e) { /* 無視 */ }
+    },
+    getBgmVolume: function () { return bgmLevel; },
     setMuted: function (b) {
       muted = !!b; persist(); applyGain();
       if (muted) stopBgm(); else if (bgmName) startBgm(bgmName);

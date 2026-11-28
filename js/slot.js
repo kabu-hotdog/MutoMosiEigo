@@ -186,28 +186,39 @@
   // メダルの表示: レバーで 3 枚を先に減らし、払い出しは小役がそろったときに足す（addPayout）。
   // serverMedals = サーバーの最新の値。ゲームの終わりと次のレバーで表示をこれに合わせる（reconcile。ずれは「今回」にも反映）
   // 払い出しは「+N」をラインに出してメダルの表示まで飛ばし、着いたら足す（Stage.payoutPop）。
-  // 次のレバーで飛んでいる途中のものは すぐ着いたことにする（flushPops）。ゲームの終わりの合わせ込みは全部着いてから
-  var serverMedals = 0, pops = [], reconcileWhenLanded = false;
+  // 飛んでいる途中の「+N」は次のレバーでも打ち切らない（着いたら足す。レバーの −3 はその上に重ねる）。
+  // 合わせ込み（reconcile）は飛んでいる分（p.n）を見込んで、全部着いたときにサーバーの値になるようにする（表示が跳ねない）
+  var serverMedals = 0, pops = [];
   function addPayout(n, where) {
-    if (!(n > 0)) return;
-    var p = { landed: false };
+    if (!(n > 0)) return null;
+    var p = { landed: false, n: n };
     p.land = function () {
       if (p.landed) return;
       p.landed = true;
       var k = pops.indexOf(p); if (k >= 0) pops.splice(k, 1);
-      medals += n; sessionGain += n;
+      medals += p.n; sessionGain += p.n;
       renderBar();
-      if (!pops.length && reconcileWhenLanded) { reconcileWhenLanded = false; reconcile(serverMedals); }
     };
     pops.push(p);
     var h = Stage.payoutPop(n, where, p.land);
     p.flush = function () { h.flush(); p.land(); };
+    return p;
   }
-  function flushPops() { reconcileWhenLanded = false; pops.slice().forEach(function (p) { p.flush(); }); }
+  function flushPops() { pops.slice().forEach(function (p) { p.flush(); }); }
+  function inFlight() { return pops.reduce(function (a, p) { return a + p.n; }, 0); }
+  function medalsAll() { return medals + inFlight(); }   // 飛んでいる分も含めた枚数
   function reconcile(server) {
     if (server == null) return;
-    flushPops();
-    sessionGain += server - medals; medals = server;
+    var d = server - medalsAll();
+    if (!d) return;
+    medals += d; sessionGain += d;
+    renderBar();
+  }
+  // レバーの −3: 数えている途中でも、表示と行き先をその場で 3 減らす（View.shift）
+  function betNow() {
+    medals -= SPEC.BET; sessionGain -= SPEC.BET;
+    View.shift($('#bar-medals'), -SPEC.BET, fmtMedals);
+    View.shift($('#bar-at'), -SPEC.BET, fmtGain);
     renderBar();
   }
   var busy = false, game = null, premiumNext = false;
@@ -235,11 +246,13 @@
   function setStopsEnabled() { stopBtns.forEach(function (b, i) { b.disabled = !game || game.pressed[i] || game.holding; }); }
   function sameOrder(a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
 
+  function fmtMedals(v) { return v.toLocaleString(); }
+  function fmtGain(v) { return '今回 ' + sg(v) + '枚'; }
   function renderBar() {
     // メダルと「今回」は 1 ずつ動かす。メダルが増えるときは 1 枚ごとに払い出しの音
-    View.countTo($('#bar-medals'), medals, { fmt: function (v) { return v.toLocaleString(); },
+    View.countTo($('#bar-medals'), medals, { fmt: fmtMedals,
       tick: function (dir) { if (dir > 0) Audio.play('payout_tick'); } });
-    View.countTo($('#bar-at'), sessionGain, { fmt: function (v) { return '今回 ' + sg(v) + '枚'; } }); // mode の情報（AT の獲得など）は液晶だけに出す
+    View.countTo($('#bar-at'), sessionGain, { fmt: fmtGain }); // mode の情報（AT の獲得など）は液晶だけに出す
     if (mstats) { var t = '台' + MACHINE.id + ' ' + statsText(mstats); $('#bar-stats').textContent = t; $('#bar-stats').title = t; }
   }
   var enemy = ENEMIES[2];
@@ -310,7 +323,7 @@
         // AT 中にナビどおり: 応答を待たずに当たりを表示（ずれていたら settleBell で直す）
         g.optimistic = true;
         g.pos[i] = g.final.hit; setStop(i, g.pos[i]);
-        addPayout(SPEC.PAYOUT.bell, { line: Reels.judge(g.pos).line, koyaku: 'bell' });
+        g.optPop = addPayout(SPEC.PAYOUT.bell, { line: Reels.judge(g.pos).line, koyaku: 'bell' });
         Audio.play('bell');                            // 払い出しの音はメダルの表示に合わせて鳴る（renderBar）
       } // それ以外は最後のリールを回したまま
     }
@@ -327,7 +340,8 @@
     catch (e) {
       // 精算できなかった: ハズレの形で止める（未精算なら次の spin でサーバーが 1 枚で精算する）
       if (g.bell) { g.pos[g.last] = g.final.miss; setStop(g.last, g.pos[g.last]); }
-      reconcile(g.res.medals);                         // 先に足した 8 枚を取り消す（未精算のベルは次の spin で精算される）
+      if (g.optPop && !g.optPop.landed) g.optPop.n = 0;  // 先に足した 8 枚を取り消す（未精算のベルは次の spin で精算される）
+      reconcile(g.res.medals);
       if (e && typeof e === 'object') e.fromStop = true;
       throw e;
     }
@@ -338,14 +352,17 @@
     if (r.correct && !g.optimistic) Audio.play('bell');
     serverMedals = r.medals;
     if (!g.optimistic) addPayout(r.payout, { line: Reels.judge(g.pos).line, koyaku: r.correct ? 'bell' : 'miss' });
-    else if (!r.correct) reconcile(r.medals);           // 先に 8 枚を足したが外れだった（1 枚）
+    else if (!r.correct) {                              // 先に 8 枚を足したが外れだった（1 枚）
+      if (g.optPop && !g.optPop.landed) g.optPop.n = r.payout | 0;
+      reconcile(r.medals);
+    }
     // 外れても正解の押し順は見せない（ユーザーの決定）
     return r;
   }
 
   async function pullLever() {
     if (busy) return;
-    if (medals < SPEC.BET) { setAuto(false); noMedals(); return; }
+    if (medalsAll() < SPEC.BET) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
     var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
@@ -356,7 +373,7 @@
     if (!pendingNext) Audio.play('lever');
     // 3 枚はレバーを押した時点で減らす（応答を待たない。回せなかったら戻す）
     reconcile(serverMedals);
-    medals -= SPEC.BET; sessionGain -= SPEC.BET; renderBar();
+    betNow();
     var started = Date.now(), res;
     try {
       res = await backend.spin(MACHINE.id, forceValue());
@@ -428,6 +445,7 @@
       var isEnding = function (x) { return x.type === 'ending'; };
       if (extra.some(isEnding) && !afterSteps.some(isEnding)) afterSteps.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
       // メダルの表示は演出の後（先に増えると告知のネタバレになる。ナビどおりのベルの +8 だけは止めた時点で出す）
+      await Stage.hpDone(4000);                     // HP バトルの攻防（順番待ち）を見せ終わってから
       if (afterSteps.length) {
         await Stage.bgDone(2500);                    // 第3停止の演出を見せ終わってから（全停止後の演出は順番に）
         Stage.cancelBg();
@@ -444,12 +462,12 @@
       renderLcd(cue.battleFinal || (!cue.battleTurn && cue.battle === 4) || pendingNext ? null : cue);
       renderBar(); updateBgm();
       // 表示をサーバーの値に合わせる（通常はすでに同じ）。「+N」が飛んでいる途中なら、着いてから合わせる
-      if (pops.length) reconcileWhenLanded = true; else reconcile(serverMedals);
+      reconcile(serverMedals);
       // AT 終了画面（液晶を新しい状態にしてから出す。閉じるまで次のゲームへ進まない）
       var ends = (res.settledEvents || []).concat(res.events || [], (stopRes && stopRes.events) || [])
         .filter(function (x) { return x.type === 'at_end'; });
       for (var k = 0; k < ends.length; k++) { setAuto(false); Audio.play('at_end'); await View.endOverlay(ends[k], myAvatar()); }
-      if (medals < SPEC.BET) setAuto(false);
+      if (medalsAll() < SPEC.BET) setAuto(false);
     } catch (e) {
       if (stale()) return;
       console.error('[slot]', e);
@@ -462,7 +480,7 @@
       busy = false; $('#lever').disabled = false;
     }
     if (stale()) return;
-    if (medals < SPEC.BET) noMedals();
+    if (medalsAll() < SPEC.BET) noMedals();
     if (auto()) setTimeout(pullLever, 250 / (window.slotSpeed || 1));
   }
   // 隠していた当たりを告知して、液晶・台データ・BGM を本当の state に戻す
@@ -479,9 +497,11 @@
   function winSound(res) {
     if (res.koyaku === 'replay') Audio.play('replay');
   }
-  // BGM: AT 系の mode は AT の曲（極は別の曲）、それ以外は無音
+  // BGM: AT 系の mode は AT の曲（極は別の曲）、引き戻しゾーンも AT の続きなので同じ曲を 60% の音量で。それ以外（AT 終了後）は無音
   function updateBgm() {
-    var name = View.inAT(shown.mode) ? (shown.kiwami ? 'bgm_kiwami' : 'bgm_at') : null;
+    var zone = shown.mode === 'hikimodoshi';
+    var name = View.inAT(shown.mode) || zone ? (shown.kiwami ? 'bgm_kiwami' : 'bgm_at') : null;
+    if (Audio.bgmVolume) Audio.bgmVolume(zone ? 0.6 : 1);
     if (name !== curBgm) { curBgm = name; Audio.bgm(name); }
   }
   // オート: ナビがあればその順、なければランダムな順。途中でオンにしたら、まだ止めていないリールをその順で
