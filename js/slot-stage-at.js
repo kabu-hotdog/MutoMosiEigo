@@ -134,11 +134,10 @@
     }
     for (var k = 0; k < count; k++) {
       var r = srcs[Math.min(k, srcs.length - 1)], cell = cells[first + k];
-      // 見えない 7: 最後の 1 個はリールに見えないので、液晶の上から降ってくる（「7どこ？」）
+      // 見えない 7: 最後の 1 個はリールに見えないので、液晶の上から降ってくる（文字は出さない）
       if (s.hidden && k === count - 1) {
         var lr = $('#lcd').getBoundingClientRect();
         r = { left: lr.left + lr.width / 2 - 20, top: lr.top - 30, width: 40, height: 40 };
-        gone(x.mk(lcd(), 'where7', '7どこ？'), 1400);
       }
       var t = cell ? cell.getBoundingClientRect() : $('#lcd').getBoundingClientRect();
       var f = x.mk(fly, 'fly7', '7');

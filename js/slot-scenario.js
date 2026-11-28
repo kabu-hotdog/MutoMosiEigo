@@ -434,7 +434,7 @@
     var zencho = ctx.stage === 'zencho' || cue.stage === 'zencho' || !!cue.battle ||
                  ['at', 'cz', 'fake'].indexOf(cue.reveal) >= 0;
     if (zencho) out.theme = 'zencho';
-    // サプライズナビ（通常時・前兆の押し順ベルで、エンジンが cue.surpriseNavi とナビを返したとき）: 「ナビ発生!?」とナビを光らせる
+    // サプライズナビ（通常時・前兆の押し順ベルで、エンジンが cue.surpriseNavi とナビを返したとき）: ナビを光らせて音（文字なし）
     if (cue.surpriseNavi && ctx.navi) add(out, 'lever', { type: 'surpriseNavi', order: ctx.navi.slice(), sound: 'push_appear' });
     // ステージの切り替え（レバー・止まらない）: 空の色が流れて 昼 → 夕方 → 夜 → 前兆ステージ（上がる）/ 戻る（下がる）
     if (cue.stageChange === 'up' || cue.stageChange === 'down') {
@@ -779,7 +779,7 @@
     if (c.mode === 'challenge' && c.challenge && !c.challenge.bonus) {
       var pre = c.challenge, fly = out.after.filter(function (st) { return st.type === 'sevenFly'; })[0];
       var sev = findEv(c.events, 'seven');
-      // 9. 見えない 7: リールに見える 7 を 1 個減らし、メーターのマスは光る（「7どこ？」）。7 が 1 個以上のゲームだけ・熱いほど多い
+      // 9. 見えない 7: リールに見える 7 を 1 個減らし、メーターのマスは光る（最後の 1 個は液晶の上から）。7 が 1 個以上のゲームだけ・熱いほど多い
       if (fly && sev && (sev.count | 0) >= 1 && !cue.sevenLine && c.koyaku !== 'chance' && rng() < (H >= 3 ? 0.2 : 0.05)) {
         out.hiddenSeven = true; fly.hidden = 1;
       }

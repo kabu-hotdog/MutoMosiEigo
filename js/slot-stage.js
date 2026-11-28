@@ -131,7 +131,7 @@
   H.leverSound = function (s, x) {
     var lv = $('#lever');
     if (lv) restart(lv, s.tone === 'silent' ? 'lv-silent' : 'lv-high', 1200);
-    if (s.tone === 'silent') { var d = x.mk(L.lcd, 'silent-mark', '……'); gone(d, 900); return x.sleep(700); }
+    if (s.tone === 'silent') return x.sleep(700);   // 無音（文字は出さない）
     return x.sleep(200);
   };
   // リール演出: 遅れスタート・消灯・止まらない
@@ -143,9 +143,8 @@
   H.reelDark = function (s, x) { $('#reels').classList.add('dark'); return x.sleep(350); };
   H.reelHold = async function (s, x) {
     var r = $('#reels'); r.classList.add('hold');
-    var d = x.mk(L.cab, 'hold-mark', '止まらない…！？');
     await x.sleep(s.ms || 1200);
-    r.classList.remove('hold'); d.remove();
+    r.classList.remove('hold');
   };
   // レア小役の違和感: 枠の光・ランプ（停止音は slot.js が変える）
   H.rareSign = function (s, x) {
@@ -254,7 +253,7 @@
   function dmgPop(x, row, text, cls) { var d = x.mk(row, 'dmg ' + (cls || ''), text); gone(d, 1000); restart(row, 'hit', 450); }
   // 1 回の攻防（停止ごと・止まらない）。who = 攻撃した側、hits = ダメージ（連続攻撃は 1 発ずつ数字を出して HP を減らす）
   var HP_TEXT = { me: { hit: '攻撃！', combo: '連続攻撃！！', crit: '会心の一撃！！', guard: '攻撃…ガードされた' },
-                  enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！', phantom: '敵の攻撃…！？' } };
+                  enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！', phantom: '敵の攻撃！' } };
   // from から hits を 1 発ずつ減らしながらバーと数字を出す。1 発ごとに 数字・バーの段・揺れ・打撃音（間は 約300ms、会心は少し長く光る）
   var HIT_GAP = 300;
   // 液晶の VS（#lcd-ava.vs の左 = 自分・右 = 敵）。なければ HP バーの名前
@@ -323,7 +322,7 @@
       gone(g, 900);
       dash(false, 420, { through: true });
       await x.sleep(380);
-      dmgPop(x, w.querySelector('.me'), 'MISS…!?', 'miss phantom');
+      dmgPop(x, w.querySelector('.me'), 'MISS', 'miss phantom');
       snd('blackout', { volume: 0.35 });
     } else if (s.kind === 'dodge') { dash(false, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
     else if (!(s.hits || []).length) { dash(mine, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
@@ -350,8 +349,6 @@
     if (s.phase === 'finish' && s.to) {
       // 最後の一撃（サーバーの KO。勝ち = 敵 0・負け = こちら 0）。こちらが瀕死なら「逆転」、敵があと少しなら「あと一撃…」
       var w = hpBars(s.from, s.enemy), win0 = s.result === 'win';
-      if (win0 && s.from.me <= s.from.meMax * 0.2) { gone(x.mk(L.lcd, 'hp-act mine c4', '瀕死からの逆転！！'), 1000); await x.sleep(800); }
-      if (!win0 && s.from.enemy <= s.from.enemyMax * 0.15) { gone(x.mk(L.lcd, 'hp-act theirs', 'あと一撃だったのに…！'), 1000); await x.sleep(800); }
       gone(x.mk(L.lcd, 'hp-act ' + (win0 ? 'mine c4' : 'theirs'), win0 ? 'とどめの' + ((s.hits || []).length > 1 ? s.hits.length + '連撃！！' : '一撃！！') : '敵の猛攻！'), 1000);
       if (s.hits && s.hits.length) await hpHits(x, w, { from: s.from, to: s.to, hits: s.hits, kind: 'crit' }, win0);
       else { setBars(w, s.to); dmgPop(x, w.querySelector(win0 ? '.foe' : '.me'), '-' + (s.dmg | 0), 'crit'); }

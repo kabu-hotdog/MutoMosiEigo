@@ -117,7 +117,7 @@
   // ── 決定フェーズ延長: 「延長！ +5G」 ──
   S.register('extend', async function (s, x) {
     var d = x.mk(cab(), 'extend-ov', '<div class="e1">' + esc(s.text || '延長！') + '</div><div class="e2">+' + (s.games | 0) +
-      '<small>G</small></div><div class="e3">決定フェーズ 延長</div>');
+      '<small>G</small></div>');
     shake(false); burst(cab(), 4);
     await x.sleep(1500);
     d.classList.add('out'); gone(d, 300);
@@ -135,7 +135,7 @@
   // ── ボーナスタイム（継続確定後・10G まで。超えた 7 は 1 個 +NG）──
   S.register('bonusStart', async function (s, x) {
     var d = x.mk(cab(), 'bonus-ov', '<div class="b1">' + esc(s.text || '継続確定！') + '</div><div class="b2">BONUS TIME</div>' +
-      '<div class="b3">' + ((s.games | 0) > 0 ? 'いきなり <b>+' + (s.games | 0) + 'G</b>！' : '7 を集めるたび AT に上乗せ！') + '</div>');
+      ((s.games | 0) > 0 ? '<div class="b3"><b>+' + (s.games | 0) + 'G</b></div>' : ''));
     shake(true); burst(cab(), 4); confetti(cab(), 30, false);
     await x.sleep(1800);
     d.classList.add('out'); gone(d, 300);
@@ -171,7 +171,7 @@
   });
   S.register('bonusEnd', async function (s, x) {
     var d = x.mk(cab(), 'bonus-ov end', '<div class="b2">BONUS</div><div class="b4">+' + (s.games | 0) + '<small>G</small></div>' +
-      '<div class="b3">' + ((s.games | 0) > 0 ? '7 × ' + (s.extra | 0) + ' 個ぶん AT に上乗せ！' : 'ボーナスなし…次の決定フェーズへ') + '</div>');
+      '');
     if ((s.games | 0) > 0) { shake(false); confetti(cab(), 24, false); }
     await x.sleep(1700);
     d.classList.add('out'); gone(d, 300);
@@ -198,14 +198,12 @@
     await x.sleep(700);
   });
 
-  // ── サプライズナビ（通常時・前兆）: 「ナビ発生!?」・ナビの ①②③ が光る ──
+  // ── サプライズナビ（通常時・前兆）: ナビの ①②③ が光って音が鳴る（文字は出さない） ──
   S.register('surpriseNavi', async function (s, x) {
-    var d = x.mk(lcd(), 'snavi', '<b>ナビ発生!?</b>');
     var marks = $('#navi-marks');
     if (marks) { marks.classList.add('surprise'); setTimeout(function () { marks.classList.remove('surprise'); }, 1600 / spd()); }
     for (var k = 0; k < 3; k++) { snd('navi', { pitch: k }); await x.sleep(110); }
-    await x.sleep(700);
-    d.classList.add('out'); gone(d, 300);
+    await x.sleep(400);
   });
 
   // ── 違和感・矛盾の演出 ──
@@ -220,11 +218,9 @@
     await x.sleep(700);
     d.remove();
   });
-  // 4. 無音停止: 止めたリールの上に小さく「♪×」
+  // 4. 無音停止: 停止音が鳴らないだけ
   S.register('silentStop', function (s, x) {
-    var reel = document.querySelectorAll('#reels .reel')[s.reel | 0];
-    if (reel) { var m = mk(reel, 'mute-mark', '♪×'); gone(m, 1500); }
-    return x.sleep(0);
+    return x.sleep(0);                           // 音が鳴らないだけ（印は出さない）
   });
   // 6. ランプの裏切り: 熱い演出の途中で筐体ランプが真っ暗になる（少しして戻る）／何も起きていないのにランプだけ金（色はフックが上げる）
   S.register('lampDark', async function (s, x) {
@@ -241,10 +237,9 @@
     await x.sleep(450);
     m.classList.remove('overflow');
   });
-  // 5. ナビ消失: ①②③ の代わりに「？？？」
+  // 5. ナビ消失: ①②③ の代わりに「？？？」（説明の文字は出さない）
   S.register('naviHidden', function (s, x) {
     Array.prototype.forEach.call(document.querySelectorAll('#navi-marks span'), function (sp) { sp.textContent = '？'; sp.className = 'next hid'; });
-    if (window.SlotView) window.SlotView.setHint('<span class="hint">ナビが…消えた！？</span>');
     return x.sleep(200);
   });
   function sleepRaw(ms) { return new Promise(function (r) { setTimeout(r, ms / spd()); }); }
@@ -253,7 +248,7 @@
   S.register('replayPop', function (s, x) {
     var ln = s.line != null && s.line >= 0 ? document.querySelectorAll('#paylines line')[s.line] : null;
     var r = (ln || $('#reels')).getBoundingClientRect();
-    var d = mk(U.layer('fly'), 'replaypop', 'REPLAY<small>次のゲームは無料</small>');
+    var d = mk(U.layer('fly'), 'replaypop', 'REPLAY');
     d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px';
     gone(d, 1100);
     return x.sleep(0);
@@ -289,7 +284,7 @@
     var ava = $('#lcd-ava');
     if (ava) ava.classList.add('gold-ava');
     var d = x.mk(cab(), 'premium-ov', '<div class="pa">' + esc(U.cfg.avatar()) + '</div><div class="pt">' + esc(s.text || 'PREMIUM') +
-      '</div><div class="ps">プレミア演出！！</div>');
+      '</div>');
     shake(true); confetti(cab(), 60, false); confetti(cab(), 40, true);
     await x.sleep(2600);
     d.classList.add('out'); gone(d, 300);
