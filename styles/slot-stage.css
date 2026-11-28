@@ -33,11 +33,11 @@
 
 /* テロップ */
 .telop{position:absolute;left:0;right:0;bottom:6px;height:30px;overflow:hidden;background:linear-gradient(90deg,transparent,rgba(0,0,0,.6) 15%,rgba(0,0,0,.6) 85%,transparent)}
-.telop span{position:absolute;white-space:nowrap;font-weight:900;font-size:1.25rem;line-height:30px;color:var(--hc);text-shadow:0 0 8px var(--hg),0 2px 2px #000;animation:telop calc(1700ms / var(--slot-speed,1)) linear forwards}
+.telop span{position:absolute;left:0;white-space:nowrap;font-weight:900;font-size:1.25rem;line-height:30px;color:var(--hc);text-shadow:0 0 8px var(--hg),0 2px 2px #000;animation:telop calc(1700ms / var(--slot-speed,1)) linear forwards}
 .telop.c4 span{font-size:1.5rem;-webkit-text-stroke:1px #6a4a00}
 .telop.c5{background:var(--rainbow);background-size:400% 100%;animation:rbw calc(1000ms / var(--slot-speed,1)) linear infinite}
 .telop.c5 span{color:#fff;text-shadow:0 2px 4px #000}
-@keyframes telop{from{left:100%}to{left:-60%}}
+@keyframes telop{from{transform:translateX(440px)}to{transform:translateX(-110%)}}
 
 /* セリフ */
 .serif{position:absolute;left:8px;bottom:8px;display:flex;align-items:flex-end;gap:4px;animation:pop calc(300ms / var(--slot-speed,1))}
@@ -320,20 +320,20 @@
 .cab-lamps{position:absolute;inset:0;pointer-events:none;z-index:1}
 .cab-lamps .lp-col{position:absolute;top:38px;bottom:38px;width:6px;display:flex;flex-direction:column;justify-content:space-between}
 .cab-lamps .lp-col.l{left:4px}.cab-lamps .lp-col.r{right:4px}
-.cab-lamps i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);transition:background calc(200ms / var(--slot-speed,1))}
-.cab-lamps.lp-idle i{animation:lpbreath calc(3200ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 260ms / var(--slot-speed,1))}
-@keyframes lpbreath{from{background:rgba(255,255,255,.1)}to{background:rgba(200,220,255,.45);box-shadow:0 0 4px rgba(200,220,255,.5)}}
-.cab-lamps.lp-at i{background:#f6b352;animation:lpbreath2 calc(1800ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 150ms / var(--slot-speed,1))}
-@keyframes lpbreath2{from{opacity:.35}to{opacity:1;box-shadow:0 0 6px #f6b352}}
+.cab-lamps i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);will-change:opacity}
+.cab-lamps.lp-idle i{background:rgba(200,220,255,.45);box-shadow:0 0 4px rgba(200,220,255,.5);animation:lpbreath calc(3200ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 260ms / var(--slot-speed,1))}
+@keyframes lpbreath{from{opacity:.2}to{opacity:1}}
+.cab-lamps.lp-at i{background:#f6b352;box-shadow:0 0 6px #f6b352;animation:lpbreath2 calc(1800ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 150ms / var(--slot-speed,1))}
+@keyframes lpbreath2{from{opacity:.35}to{opacity:1}}
 .cab-lamps.lp-c1 i{background:var(--h1);box-shadow:0 0 6px var(--h1);animation:lpslow calc(1800ms / var(--slot-speed,1)) ease-in-out infinite alternate}
 .cab-lamps.lp-c2 i{background:var(--h2);box-shadow:0 0 7px var(--h2);animation:lpslow calc(900ms / var(--slot-speed,1)) ease-in-out infinite alternate}
 @keyframes lpslow{from{opacity:.35}to{opacity:1}}
-.cab-lamps.lp-c3 i{background:#5a0a0e;animation:lpchase calc(900ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * 100ms / var(--slot-speed,1))}
-@keyframes lpchase{0%,25%{background:var(--h3);box-shadow:0 0 10px var(--h3)}26%,100%{background:#5a0a0e;box-shadow:none}}
+.cab-lamps.lp-c3 i{background:var(--h3);box-shadow:0 0 10px var(--h3);animation:lpchase calc(900ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * 100ms / var(--slot-speed,1))}
+@keyframes lpchase{0%,25%{opacity:1}26%,100%{opacity:.18}}
 .cab-lamps.lp-c4 i{background:var(--h4);box-shadow:0 0 10px var(--h4);animation:lpflash calc(260ms / var(--slot-speed,1)) steps(1) infinite}
-@keyframes lpflash{50%{background:#fff6c0;box-shadow:0 0 16px var(--h4)}}
-.cab-lamps.lp-c5 i{background:#f33;box-shadow:0 0 10px #fff;animation:lprbw calc(1000ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * -110ms / var(--slot-speed,1))}
-@keyframes lprbw{0%{background:#f33}17%{background:#f93}33%{background:#ff3}50%{background:#3f6}67%{background:#39f}83%{background:#93f}100%{background:#f33}}
+@keyframes lpflash{50%{opacity:.45}}
+.cab-lamps.lp-c5 i{box-shadow:0 0 10px #fff;animation:lpchase calc(600ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * -70ms / var(--slot-speed,1))}
+.cab-lamps.lp-c5 i:nth-child(6n+1){background:#f33}.cab-lamps.lp-c5 i:nth-child(6n+2){background:#f93}.cab-lamps.lp-c5 i:nth-child(6n+3){background:#ff3}.cab-lamps.lp-c5 i:nth-child(6n+4){background:#3f6}.cab-lamps.lp-c5 i:nth-child(6n+5){background:#39f}.cab-lamps.lp-c5 i:nth-child(6n){background:#93f}
 
 /* ボタン色変化（停止ボタン・レバー） */
 .stop.bt-tint,.lever.bt-tint{background:var(--hc);color:#111;box-shadow:0 0 12px 3px var(--hg);animation:bttint calc(600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
@@ -341,7 +341,7 @@
 .stop.bt-tint.c3,.lever.bt-tint.c3{background:linear-gradient(#ff7a5a,#c00010 60%,#600);box-shadow:0 0 14px 4px rgba(255,60,0,.8)}
 .stop.bt-tint.c4,.lever.bt-tint.c4{background:linear-gradient(#fff6b0,#ffc61a 50%,#b07a00);color:#3a2400}
 .stop.bt-tint.c5,.lever.bt-tint.c5{background:var(--rainbow);background-size:400% 100%;color:#fff;text-shadow:0 1px 2px #000;animation:rbw calc(1000ms / var(--slot-speed,1)) linear infinite}
-@keyframes bttint{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+@keyframes bttint{from{transform:scale(1)}to{transform:scale(1.06)}}
 
 /* 図柄変化（ベル・7 が一瞬 金 / 赤金） */
 .sym.gsym{border-radius:8px;animation:gsym calc(1000ms / var(--slot-speed,1)) ease-out}
@@ -359,7 +359,7 @@
 .hikiband{position:absolute;left:0;right:0;top:24px;text-align:center;font-weight:900;font-style:italic;color:#fff;background:linear-gradient(90deg,transparent,#7a1a8a 15%,#e040a0 50%,#7a1a8a 85%,transparent);text-shadow:0 1px 2px #000;animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out}
 .hikiband b{color:#ff3;margin-left:4px}
 .hikiband.last{animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out,lastpulse calc(600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
-@keyframes lastpulse{to{filter:brightness(1.4)}}
+@keyframes lastpulse{to{opacity:.7}}
 
 /* 再チャレンジ */
 .retry-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.82);animation:pop calc(300ms / var(--slot-speed,1))}
@@ -398,7 +398,7 @@
 .lcd.m-challenge.bonus{background:radial-gradient(circle at 50% 110%,rgba(255,210,80,.6),transparent 60%),linear-gradient(135deg,#3a1a00,#c08000 50%,#3a1a00);background-size:100% 100%,300% 300%;animation:kwbg calc(3000ms / var(--slot-speed,1)) linear infinite}
 .lcd.bonus .meter i{background:linear-gradient(#fff6b0,#ffc61a);color:#a00;box-shadow:0 0 10px #ffc61a;animation:bonusm calc(800ms / var(--slot-speed,1)) ease-in-out infinite alternate}
 .lcd.bonus .meter i:nth-child(odd){animation-delay:calc(-400ms / var(--slot-speed,1))}
-@keyframes bonusm{to{box-shadow:0 0 16px #fff,0 0 22px #ffc61a;filter:brightness(1.2)}}
+@keyframes bonusm{to{transform:scale(1.08)}}
 .lcd-sub .bonus{display:inline-block;font-weight:900;font-size:1.05rem;color:#ffef7a;text-shadow:0 0 8px #fa0,0 1px 2px #000}
 .bonus-pop{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-weight:900;font-size:1.6rem;color:#ffef7a;text-shadow:0 0 10px #fa0,0 2px 2px #000;animation:bonuspop calc(900ms / var(--slot-speed,1)) ease-out forwards}
 @keyframes bonuspop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.2);opacity:1}100%{transform:translateY(-30px);opacity:0}}
@@ -419,3 +419,9 @@
 @media (prefers-reduced-motion:reduce){
   .cab-lamps i,.stop.bt-tint,.lever.bt-tint,.sym.gsym,.paylines line.reach,.hikiband.last,.retry-ov.go,.premium-ov .pt,.lcd-ceil.hot,.intrude{animation:none!important}
 }
+
+/* カクつき対策: 動かす部品は transform / opacity だけを動かし、合成レイヤーに載せる（初回の描画は slot-stage-fx.js が先に温める） */
+.stepup i{transition:transform calc(90ms / var(--slot-speed,1)),background-color calc(90ms / var(--slot-speed,1)),opacity calc(90ms / var(--slot-speed,1));will-change:transform}
+.stepup,.cutin .ch,.cutin .band,.telop span,.rainbow-ov .rt,.roul7,.uwanose .uw-num,.hp-act,.dmg{will-change:transform}
+.stg-warm{position:absolute;inset:0;opacity:.01;pointer-events:none;overflow:hidden;z-index:0}
+.stg-warm *{animation:none!important;transition:none!important}

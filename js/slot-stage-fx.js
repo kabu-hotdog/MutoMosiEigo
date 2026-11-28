@@ -176,6 +176,29 @@
     d.classList.add('out'); gone(d, 300);
   });
 
+  // ── 温め: 初めて出す演出は 文字（大きい絵文字）の描画・スタイル計算で 1 回目だけ重くなる（カクつき）。
+  //    台に入ってすぐ、見えない（opacity .01）部品を一度だけ描いて捨てておく ──
+  function prewarm() {
+    var l = $('#lcd');
+    if (!l || !l.offsetParent) return false;
+    var av = esc(U.cfg.avatar()), rv = esc(U.cfg.rival());
+    var w = U.mk(l, 'stg-warm',
+      '<div class="stepup">' + [1, 2, 3, 4, 5].map(function (k) { return '<i class="on c' + [0, 1, 1, 2, 3, 4][k] + '">' + k + '</i>'; }).join('') + '</div>' +
+      '<div class="cutin c4 n1"><div class="band"></div><div class="ch">' + av + '</div><div class="lbl">CUT IN ×3!!</div></div>' +
+      '<div class="cutin c3 n2"><div class="ch">' + av + '</div></div><div class="cutin c5 n3"><div class="ch">' + rv + '</div></div>' +
+      '<div class="telop c4"><span>激アツ！！大チャンス！！ チャンス！ ？？</span></div><div class="telop c5"><span>AT確定！！継続！CZ突入！</span></div>' +
+      '<div class="roul7 hot"><span class="r7">7</span><span class="rx">×</span><b>？0123</b></div>' +
+      '<div class="rainbow-ov"><div class="rt">AT確定！！ 継続！ 引き戻し！ CZ成功！</div></div>' +
+      '<div class="serif c3"><span class="who">' + av + '</span><span class="bub">これは来る！！</span></div>' +
+      '<div class="uwanose sz-l c4"><div class="uw-num">+1234567890<small>G</small></div></div>');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { w.remove(); }, 300); }); });
+    return true;
+  }
+  (function tryWarm(n) {
+    if (prewarm() || n > 40) return;
+    setTimeout(function () { tryWarm(n + 1); }, 500);   // 台の画面が出るまで待つ
+  })(0);
+
   // ── プレミア（AT 当選の約1/50）: 自分のアバターが金色・ランプが全部虹・専用のジングル ──
   S.register('premium', async function (s, x) {
     setLamp(5);
