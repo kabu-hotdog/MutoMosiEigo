@@ -2,6 +2,7 @@
 // サーバー(server/slot-routes.js)・ブラウザのデモモード(js/slot.js)・scripts/slot-sim.js が共用する。
 // rng は [0,1) を返す関数。サーバーは crypto、シミュレーションは種付き乱数を渡す。
 // 状態: normal → zencho(前兆) → cz / decide(決定フェーズ) → at(本編) → challenge(継続チャレンジ) → decide …
+//       継続チャレンジ失敗 → hikimodoshi(引き戻しゾーン) → 成功なら同じ AT の decide へ、失敗なら AT 終了
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory(require('./slot-spec'), require('./slot-script'), require('./slot-suggest'));
@@ -10,7 +11,7 @@
   }
 })(typeof self !== 'undefined' ? self : this, function (SPEC, Script, Suggest) {
   var RARE = ['cherry', 'watermelon', 'chance'];
-  var MODES = ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'];
+  var MODES = ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge', 'hikimodoshi'];
   var AT_MODES = ['decide', 'at', 'challenge'];
   var STAGES = ['day', 'evening', 'night'];
   var ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
@@ -18,13 +19,16 @@
 
   function initialState() {
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
-             atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false };
+             atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
+             hiki: null, forceHiki: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
   // 継続チャレンジで消化したゲーム数（= 台本の添字）。残りは常に CHALLENGE_GAMES から数える。
   // total がない古い state（DB に残っているもの）は従来どおり台本の長さから数える
   function playedOf(c) { return (c.total || c.script.length) - c.left; }
+  // AT の差枚（atGain）に数える mode。引き戻しゾーンは AT ではない（ナビなし）が、同じ AT の続きになりうるので差枚に含める
+  function countsGain(mode) { return inAT(mode) || mode === 'hikimodoshi'; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
@@ -43,7 +47,7 @@
     return 'miss';
   }
 
-  // CZ 中の小役の確率表（通常時と同じ）と、小役ごとの「このゲームで成功」の確率
+  // CZ・引き戻しゾーン中の小役の確率表（通常時と同じ）と、小役ごとの「このゲームで成功」の確率
   function czTable(m, s) {
     var t = [['replay', m.replay], ['bell', m.bell], ['cherry', m.cherry[s]],
              ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
@@ -53,6 +57,8 @@
     return t;
   }
   function czWinP(m, k) { return RARE.indexOf(k) >= 0 ? m.czWinRare[k] : m.czWin; }
+  // 引き戻しゾーン: レア小役は hikiWinRare（チャンス目は確定）、それ以外は設定ごとの hikiWin
+  function hikiWinP(m, k, s) { return RARE.indexOf(k) >= 0 ? m.hikiWinRare[k] : m.hikiWin[s]; }
 
   // CZ の開始時に成否を先に決める（熱さの演出で「成功するか」を真実として使うため）。
   // 従来は毎ゲーム「小役を引く → 小役ごとの確率 p(k) で成功」だった。1ゲームの成功率 q = Σ P(k)·p(k)、
@@ -60,20 +66,23 @@
   // P(k)·p(k)、それ以外なら P(k)·(1-p(k)) に比例して引く（drawKoyakuCz）。こうすると
   // 「小役の並び＋成功ゲーム」の同時分布が従来とまったく同じになる（成功率・消化ゲーム数・払い出しも同じ）。
   // win = 成功するか、winLeft = 成功するゲームを消化した後の cz.left（失敗なら -1）
-  function startCz(m, s, rng) {
+  // 引き戻しゾーンも同じ作り（winP = 小役ごとの成功確率、games = ゾーンのゲーム数）
+  function startZone(m, s, rng, games, winP) {
     var t = czTable(m, s), q = 0, i;
-    for (i = 0; i < t.length; i++) q += t[i][1] * czWinP(m, t[i][0]);
+    for (i = 0; i < t.length; i++) q += t[i][1] * winP(t[i][0]);
     var r = rng(), p = q;
-    for (i = 1; i <= m.czGames; i++) {
-      if (r < p) return { left: m.czGames, win: true, winLeft: m.czGames - i };
+    for (i = 1; i <= games; i++) {
+      if (r < p) return { left: games, win: true, winLeft: games - i };
       r -= p; p *= 1 - q;
     }
-    return { left: m.czGames, win: false, winLeft: -1 };
+    return { left: games, win: false, winLeft: -1 };
   }
-  function drawKoyakuCz(m, s, rng, win) {
+  function startCz(m, s, rng) { return startZone(m, s, rng, m.czGames, function (k) { return czWinP(m, k); }); }
+  function drawKoyakuCz(m, s, rng, win) { return drawKoyakuZone(m, s, rng, win, function (k) { return czWinP(m, k); }); }
+  function drawKoyakuZone(m, s, rng, win, winP) {
     var t = czTable(m, s), w = [], tot = 0, i;
     for (i = 0; i < t.length; i++) {
-      var p = czWinP(m, t[i][0]);
+      var p = winP(t[i][0]);
       w.push(t[i][1] * (win ? p : 1 - p)); tot += w[i];
     }
     var r = rng() * tot;
@@ -134,6 +143,19 @@
     st.pending = pending;
   }
 
+  // 継続チャレンジ失敗 → 引き戻しゾーン（hikiGames がない機種はそのまま AT 終了）
+  function startHiki(model, s, st, events, rng) {
+    var n = model.hikiGames | 0;
+    var forced = !!st.forceHiki;
+    st.forceHiki = false;
+    if (n <= 0) { endAT(s + 1, st, events, rng, false); return; }
+    var z = startZone(model, s, rng, n, function (k) { return hikiWinP(model, k, s); });
+    if (forced) { z.win = true; z.winLeft = n - 1 - Math.floor(rng() * n); }   // 成功ゲームはランダム
+    st.mode = 'hikimodoshi';
+    st.hiki = { left: n, total: n, win: z.win, winLeft: z.winLeft };
+    events.push({ type: 'hiki_start', games: n });
+  }
+
   // 前兆に入る
   function startZencho(model, st, dest, rng, force) {
     var z = Script.zenchoScript(dest, rng);
@@ -146,6 +168,7 @@
   // fxRng = 熱さ（cue.heat / enemy / bg / push）の抽選用の乱数（省略時 Math.random）。
   // 結果（小役・払い出し・遷移）を全部決めた後に、真実に応じて fxRng で引く。rng の消費は fxRng に左右されない。
   // force（演出確認用・サーバーは管理者にだけ許す）: 小役名 / 'at' / 'cz' / 'zencho_at' / 'zencho_fake' / 'kiwami' / 'reversal'
+  //   / 'hiki'（次に AT が終わるとき、引き戻しゾーンを成功確定にする）
   function spin(model, setting, state, rng, force, fxRng) {
     fxRng = fxRng || Math.random;
     var s = setting - 1;
@@ -156,8 +179,13 @@
     // CZ（開始時に成否を決めた新方式）: 成功ゲームかどうかで小役の引き方を変える
     var czNew = mode === 'cz' && !!st.cz && typeof st.cz.win === 'boolean';
     var czWinGame = czNew && st.cz.win && st.cz.left - 1 === st.cz.winLeft;
+    // 引き戻しゾーン（開始時に成否を決める。CZ と同じ作り）
+    var hikiP = function (k) { return hikiWinP(model, k, s); };
+    var hk = mode === 'hikimodoshi' ? st.hiki : null;
+    var hikiWinGame = !!hk && hk.win && hk.left - 1 === hk.winLeft;
     var forcedKoyaku = !!force && KOYAKU.indexOf(force) >= 0;
     var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
+      : hk && !forcedKoyaku ? drawKoyakuZone(model, s, rng, hikiWinGame, hikiP)
       : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
     var truth = false, decideG = 0, push = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
@@ -170,19 +198,21 @@
     if (koyaku === 'bell') {
       var order = ORDERS[Math.floor(rng() * ORDERS.length)].slice();
       var nv = inAT(mode);
-      // at = このゲームが AT 中に始まったか（BET を atGain から引いたか）。settleStop はこれで差枚に足すか決める
-      st.pending = { order: order, navi: nv, at: nv };
+      // at = このゲームの BET を atGain から引いたか（AT 中・引き戻しゾーン）。settleStop はこれで差枚に足すか決める
+      st.pending = { order: order, navi: nv, at: countsGain(mode) };
       pendingStop = true;
       if (nv) navi = order.slice();
     } else {
       payout = SPEC.PAYOUT[koyaku];
     }
 
-    // 3. AT 中の差枚（このゲーム開始時の mode で判定。ベルの払い出しは settleStop 側で足す）
-    if (inAT(mode)) st.atGain += payout - SPEC.BET;
+    // 3. AT 中（＋引き戻しゾーン）の差枚（このゲーム開始時の mode で判定。ベルの払い出しは settleStop 側で足す）
+    if (countsGain(mode)) st.atGain += payout - SPEC.BET;
 
     // 逆転継続の強制は、AT 中ならどこで受けても次の継続チャレンジまで持ち越す
     if (force === 'reversal' && (mode === 'decide' || mode === 'at')) st.forceReversal = true;
+    // 引き戻し成功の強制も、次に AT が終わるときまで持ち越す（ゾーン中は成否が決まっているので効かない）
+    if (force === 'hiki' && mode !== 'hikimodoshi') st.forceHiki = true;
 
     // 2. mode ごとの処理
     if (mode === 'normal') {
@@ -311,8 +341,26 @@
           startDecide(model, st);
         } else {
           cue.reveal = 'end';
-          endAT(setting, st, events, rng, false);
+          st.challenge = null;
+          startHiki(model, s, st, events, rng);
         }
+      }
+    } else if (mode === 'hikimodoshi') {
+      hk.left -= 1;
+      var hwon = hikiWinGame || force === 'at' || (forcedKoyaku && hikiP(koyaku) >= 1);
+      truth = hwon || hk.win;
+      if (hwon || hk.left <= 0) push = true;
+      if (hwon) {
+        // 同じ AT の続き: セット数 +1・差枚は引き継ぎ・極は解除して決定フェーズへ
+        cue.reveal = 'hiki_win';
+        events.push({ type: 'hiki_win' });
+        st.hiki = null;
+        st.kiwami = false;
+        st.atSets += 1;
+        startDecide(model, st);
+      } else if (hk.left <= 0) {
+        cue.reveal = 'hiki_lose';
+        endAT(setting, st, events, rng, false);
       }
     }
 
@@ -324,7 +372,7 @@
     }
 
     // 5. 熱さ（見た目だけ。結果はすべて決まった後に fxRng で引く）。場面は このゲーム開始時の mode
-    var scene = mode === 'zencho' ? 'normal' : mode;
+    var scene = mode === 'zencho' ? 'normal' : mode;   // 'hikimodoshi' は HEAT.hikimodoshi
     cue.heat = scene === 'decide' ? decideHeat(decideG, fxRng) : heatOf(SPEC.HEAT[scene], truth, fxRng);
     if (push) cue.push = cue.heat;                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
 
@@ -346,9 +394,9 @@
     st.pending = null;
     // BET を AT 中に引いたベルだけ差枚に足す。AT 開始ゲームのベルは入れない。
     // そのベルのゲームで AT が終わった場合は at_end 済みなので、払い出しは差枚に入らない（少なめに数えるのは許容）
-    if (startedInAT && inAT(st.mode)) {
+    if (startedInAT && countsGain(st.mode)) {
       st.atGain += payout;
-      if (st.atGain >= model.endingGain) {
+      if (inAT(st.mode) && st.atGain >= model.endingGain) {
         events.push({ type: 'ending' });
         endAT(setting, st, events, rng, true);
       }
@@ -371,6 +419,8 @@
     if (p.mode === 'zencho') p.mode = 'normal';
     p.zencho = null;
     delete p.forceReversal;
+    delete p.forceHiki;
+    if (p.hiki) p.hiki = { left: p.hiki.left };            // 引き戻しの成否（win / winLeft）を消す
     if (p.cz) p.cz = { left: p.cz.left };                  // CZ の成否（win / winLeft）を消す
     if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
     if (p.pending) p.pending = p.pending.navi ? { order: p.pending.order, navi: true } : { navi: false };
@@ -410,16 +460,19 @@
     st.pending = pd && Array.isArray(pd.order) && pd.order.length === 3
       ? { order: pd.order, navi: pd.navi === true, at: pd.at === true } : null;
     st.forceReversal = data.forceReversal === true;
+    st.forceHiki = data.forceHiki === true;
+    var h = obj(data.hiki);
+    st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
     // mode に必要な中身がなければ normal に戻す
-    var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge' }[st.mode];
+    var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge', hikimodoshi: 'hiki' }[st.mode];
     if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }
     if (st.mode === 'challenge' && !Array.isArray(st.challenge.script)) { st.mode = 'normal'; st.stage = 'day'; st.challenge = null; }
     return st;
   }
 
-  // slot_state の旧列用
+  // slot_state の旧列用（引き戻しゾーンも同じ AT の一部として 'at'。ホールの「AT中」表示に使う）
   function toLegacyRow(st) {
-    return { mode: inAT(st.mode) ? 'at' : 'normal', at_games_left: st.atLeft | 0, at_set: st.atSets | 0,
+    return { mode: countsGain(st.mode) ? 'at' : 'normal', at_games_left: st.atLeft | 0, at_set: st.atSets | 0,
              at_gain: st.atGain | 0, since_hit: st.sinceHit | 0 };
   }
 

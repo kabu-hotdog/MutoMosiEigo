@@ -43,7 +43,7 @@ test('force=zencho_at: 前兆 → 決着で AT 開始 → 決定フェーズ', (
   const { st, evs, cues } = run(E.initialState(), 40, 'zencho_at');
   assert.ok(evs.some(e => e.type === 'at_start'));
   assert.ok(cues.some(c => c.reveal === 'at'));
-  assert.ok(['decide', 'at', 'challenge', 'normal'].includes(st.mode));
+  assert.ok(['decide', 'at', 'challenge', 'hikimodoshi', 'normal'].includes(st.mode));
 });
 
 test('force=zencho_fake: 前兆の決着は fake で normal に戻る', () => {
@@ -111,8 +111,9 @@ test('エンディング: 差枚が endingGain に届いたら AT 終了', () =>
 });
 
 test('AT 終了の event に設定示唆が付く', () => {
-  const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
-    challenge: { left: 1, script: [0], got: 4, win: false, reversal: false } });
+  // 継続チャレンジ失敗の後は引き戻しゾーン。その最後のゲーム（失敗）で AT 終了
+  const st = Object.assign(E.initialState(), { mode: 'hikimodoshi', atSets: 1,
+    hiki: { left: 1, total: 10, win: false, winLeft: -1 } });
   const r = E.spin(A, 1, st, hi, 'miss');
   const end = r.events.find(e => e.type === 'at_end');
   assert.ok(end);
@@ -151,7 +152,7 @@ test('fromData は壊れた値でも initialState を返す', () => {
 
 test('長時間回しても例外なく、mode は既知の値', () => {
   const { st } = run(E.initialState(), 20000, undefined);
-  assert.ok(['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'].includes(st.mode));
+  assert.ok(['normal', 'zencho', 'cz', 'decide', 'at', 'challenge', 'hikimodoshi'].includes(st.mode));
 });
 
 test('force=reversal は決定フェーズ中でも継続チャレンジまで持ち越す', () => {
@@ -195,8 +196,8 @@ test('エンディング: settleStop のベルで到達しても AT 終了', () 
 });
 
 test('AT が終わったゲームのベルは pending が残り、あとで精算できる', () => {
-  const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
-    challenge: { left: 1, script: [0], got: 4, win: false, reversal: false } });
+  const st = Object.assign(E.initialState(), { mode: 'hikimodoshi', atSets: 1,
+    hiki: { left: 1, total: 10, win: false, winLeft: -1 } });
   const r = E.spin(A, 1, st, hi, 'bell');
   assert.ok(r.events.some(e => e.type === 'at_end'));
   assert.equal(r.state.mode, 'normal'); assert.ok(r.state.pending);
@@ -452,4 +453,123 @@ test('継続チャレンジ: 残りゲーム数は継続でも終了でも必ず
     }
   }
   assert.ok(seen.true > 0 && seen.false > 0);
+});
+
+// ---- 引き戻しゾーン ----
+const loseChallenge = (extra) => Object.assign(E.initialState(), { mode: 'challenge', atSets: 2, atGain: 300,
+  challenge: { left: 1, script: [0], got: 4, win: false, reversal: false } }, extra || {});
+const hikiState = (hiki, extra) => Object.assign(E.initialState(), { mode: 'hikimodoshi', atSets: 3, atGain: 500,
+  kiwami: true, hiki }, extra || {});
+
+test('引き戻し: 継続チャレンジ失敗 → 引き戻しゾーン（A 10G / B 5G）。at_end はまだ出ない', () => {
+  for (const [M, n] of [[A, 10], [B, 5]]) {
+    assert.equal(M.hikiGames, n);
+    const r = E.spin(M, 1, loseChallenge(), hi, 'miss');
+    assert.equal(r.state.mode, 'hikimodoshi');
+    assert.equal(r.state.hiki.left, n);
+    assert.ok(r.events.some(e => e.type === 'hiki_start' && e.games === n));
+    assert.ok(!r.events.some(e => e.type === 'at_end'));
+    assert.equal(r.state.atGain, 297);
+  }
+});
+
+test('引き戻し: エンディングの後はゾーンに入らない', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 2 });
+  const r = E.spin(A, 1, st, hi, 'watermelon');
+  assert.equal(r.state.mode, 'normal');
+  assert.ok(!r.events.some(e => e.type === 'hiki_start'));
+  assert.ok(r.events.some(e => e.type === 'at_end' && e.ending));
+});
+
+test('引き戻し成功: 同じ AT の続き（atSets+1・atGain 引き継ぎ・極は解除）で決定フェーズへ', () => {
+  const r = E.spin(A, 1, hikiState({ left: 3, total: 10, win: true, winLeft: 2 }), hi);
+  assert.equal(r.state.mode, 'decide');
+  assert.equal(r.state.atSets, 4);
+  assert.equal(r.state.kiwami, false);
+  assert.equal(r.state.decide.total, A.decideBase);
+  assert.equal(r.state.atGain, 500 + r.payout - 3);
+  assert.equal(r.state.hiki, null);
+  assert.equal(r.cue.reveal, 'hiki_win');
+  assert.ok(r.events.some(e => e.type === 'hiki_win'));
+  assert.ok(!r.events.some(e => e.type === 'at_end'));
+});
+
+test('引き戻し失敗: ゾーンの最後で at_end（示唆つき）', () => {
+  let r = E.spin(A, 1, hikiState({ left: 2, total: 10, win: false, winLeft: -1 }), hi, 'miss');
+  assert.equal(r.state.mode, 'hikimodoshi'); assert.equal(r.state.hiki.left, 1);
+  assert.ok(!r.events.some(e => e.type === 'at_end'));
+  r = E.spin(A, 1, r.state, hi, 'miss');
+  const end = r.events.find(e => e.type === 'at_end');
+  assert.ok(end); assert.equal(end.sets, 3); assert.equal(end.gain, 494); assert.equal(end.kiwami, true); assert.equal(end.ending, false);
+  assert.ok('endScreen' in end && 'trophy' in end);
+  assert.equal(r.cue.reveal, 'hiki_lose');
+  assert.equal(r.state.mode, 'normal');
+});
+
+test('引き戻し: ナビなしのベル（通常時と同じ 1/6）。ゾーン中のベルも差枚に入る', () => {
+  const r = E.spin(A, 1, hikiState({ left: 5, total: 10, win: false, winLeft: -1 }), hi, 'bell');
+  assert.equal(r.navi, null); assert.equal(r.state.pending.navi, false);
+  assert.equal(E.settleStop(A, 1, r.state, r.state.pending.order).state.atGain, 505);
+});
+
+test('引き戻し: 失敗するゾーンでは虹（5）の熱さが出ない', () => {
+  assert.equal(SPEC.HEAT.hikimodoshi.miss[5], 0);
+  for (let i = 0; i < 3000; i++) {
+    const r = E.spin(A, 1, hikiState({ left: 5, total: 10, win: false, winLeft: -1 }), Math.random, undefined, Math.random);
+    assert.notEqual(r.cue.heat, 5);
+  }
+});
+
+test('引き戻し: 決着ゲームは push を出す', () => {
+  const r = E.spin(A, 1, hikiState({ left: 1, total: 10, win: false, winLeft: -1 }), hi, 'miss');
+  assert.equal(r.cue.push, r.cue.heat);
+});
+
+test('引き戻し: publicState は成否を消して {left} だけ', () => {
+  const p = E.publicState(hikiState({ left: 4, total: 10, win: true, winLeft: 2 }, { forceHiki: true }));
+  assert.equal(p.mode, 'hikimodoshi');
+  assert.deepEqual(p.hiki, { left: 4 });
+  const j = JSON.stringify(p);
+  for (const k of ['win', 'winLeft', 'forceHiki', 'total']) assert.ok(!j.includes('"' + k + '"'), k);
+});
+
+test('引き戻し: force=hiki で次の AT 終了は必ず引き戻し成功', () => {
+  let st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 });
+  st = E.spin(A, 1, st, hi, 'hiki').state;           // hi なので継続チャレンジは失敗
+  assert.equal(st.mode, 'challenge'); assert.equal(st.challenge.win, false);
+  while (st.mode === 'challenge') st = E.spin(A, 1, st, hi, 'miss').state;
+  assert.equal(st.mode, 'hikimodoshi'); assert.equal(st.hiki.win, true); assert.ok(!st.forceHiki);
+  let last, guard = 0;
+  while (st.mode === 'hikimodoshi' && guard++ < 20) { last = E.spin(A, 1, st, hi); st = last.state; if (st.pending) st = E.settleStop(A, 1, st, null).state; }
+  assert.equal(st.mode, 'decide'); assert.equal(last.cue.reveal, 'hiki_win');
+});
+
+test('引き戻し: 成功率は約20%（高設定ほど少し高い）', () => {
+  for (const M of [A, B]) {
+    const rate = s => { let w = 0; const N = 20000;
+      for (let i = 0; i < N; i++) if (E.spin(M, s, loseChallenge(), Math.random, 'miss').state.hiki.win) w++;
+      return w / N; };
+    const r1 = rate(1), r6 = rate(6);
+    assert.ok(r1 > 0.15 && r1 < 0.25, M.id + ' 設定1 ' + r1);
+    assert.ok(r6 > 0.17 && r6 < 0.28, M.id + ' 設定6 ' + r6);
+    assert.ok(r6 > r1, M.id + ' 設定差');
+  }
+});
+
+test('引き戻し: ゲームごとの実際の成功率もゾーン開始時の成否と一致する（10G 回しきり）', () => {
+  let w = 0; const N = 6000;
+  for (let i = 0; i < N; i++) {
+    let st = E.spin(A, 1, loseChallenge(), Math.random, 'miss').state;
+    while (st.mode === 'hikimodoshi') { const r = E.spin(A, 1, st, Math.random); st = r.state; if (st.pending) st = E.settleStop(A, 1, st, null).state; }
+    if (st.mode === 'decide') w++;
+  }
+  assert.ok(w / N > 0.15 && w / N < 0.25, String(w / N));
+});
+
+test('引き戻し: fromData は正しいゾーンを残し、壊れたゾーンは normal に戻す。旧列では AT 扱い', () => {
+  const ok = E.fromData(hikiState({ left: 4, total: 10, win: false, winLeft: -1 }, { forceHiki: true }));
+  assert.equal(ok.mode, 'hikimodoshi'); assert.equal(ok.hiki.left, 4); assert.equal(ok.forceHiki, true);
+  assert.equal(E.fromData({ mode: 'hikimodoshi' }).mode, 'normal');
+  assert.equal(E.fromData({ mode: 'hikimodoshi', hiki: { left: 3 } }).mode, 'normal');
+  assert.equal(E.toLegacyRow(ok).mode, 'at');
 });

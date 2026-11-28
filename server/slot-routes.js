@@ -7,7 +7,7 @@ const Engine = require('../js/slot-engine');
 
 const KOYAKU_COLS = ['replay', 'bell', 'cherry', 'watermelon', 'chance'];
 const STAT_COLS = ['games', 'at_count', 'cz_count', 'kiwami_count', ...KOYAKU_COLS]; // 列名は固定リストからのみ
-const FORCES = ['at', 'cz', 'zencho_at', 'zencho_fake', 'kiwami', 'reversal', ...KOYAKU_COLS, 'miss'];
+const FORCES = ['at', 'cz', 'zencho_at', 'zencho_fake', 'kiwami', 'reversal', 'hiki', ...KOYAKU_COLS, 'miss'];
 const DAILY_BONUS = 50, RESCUE_TO = 30, MIN_INTERVAL_MS = 400;
 
 function cryptoRng() { return crypto.randomInt(0, 2 ** 32) / 2 ** 32; }

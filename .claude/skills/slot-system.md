@@ -14,16 +14,18 @@
 ```
 normal ─(AT/CZ当選・ガセ)→ zencho(前兆 8〜32G・最後の4Gはバトルのことも) ─決着→ cz(A 10G / B 6G) or decide or normal(ガセ)
 cz ─成功→ decide ／ 失敗→ normal
-decide(決定フェーズ10G・AT のG数を積む) → at(AT本編・ナビ) → challenge(継続チャレンジ最大10G・7を7個) ─継続→ decide(atSets+1)
-                                                                                                    └終了→ normal（at_end）
-AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天井（A 1000G / B 500G）は前兆なしで decide へ。
+decide(決定フェーズ10G・AT のG数を積む) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個) ─継続→ decide(atSets+1)
+                                                                                                    └失敗→ hikimodoshi
+hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約20%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
+                                                                           └失敗(最後のゲーム)→ normal（at_end）
+AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
 ```
 - kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。
 - AT 終了時の設定示唆: endScreen（default/odd/even/ge2/gold/rainbow）とトロフィー（bronze=2以上/silver=3/gold=4/kirin=5/rainbow=6）。設定に合わないものは出さない（js/slot-suggest.js）。
 
 ## 小役・押し順ベル・5ライン
 - 5ライン（中・上・下・斜め↘・斜め↗）。チェリーは左リール3段のどこか。
-- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.5・B 1/1.68、極なら `atBellKiwami` = A 1/1.235・B 1/1.39 でその分ハズレが減る。AT 純増 A 約2.85・B 約2.5枚/G、極 A 約4.0・B 約3.5枚/G）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
+- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.53・B 1/1.75、極なら `atBellKiwami` = A 1/1.26・B 1/1.41 でその分ハズレが減る。AT 純増 A 約2.75・B 約2.3枚/G、極 A 約3.9・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
   ナビは decide/at/challenge だけ。通常時・前兆・CZ は自力（1/6）。
 - 2段階 API: spin で抽選（払い出し保留・`pendingStop: true`）→ 3本止めた後に stop で精算。
   stop を呼ばずに次の spin が来たら（ページを閉じた等）、Engine.lever が「外れ（1枚）」で精算してから回す（`settledPayout` / `settledEvents`）。
@@ -54,10 +56,10 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天
   - 1 トランザクション（users FOR UPDATE → slot_state FOR UPDATE → 設定確保 → lever → 保存）。0.4秒未満の連続は 429（DB の時計）。メダル不足は精算前のメダルで判定（400 no_medals）。
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
-- **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。pending.order はナビありの時だけ。
-- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
+- **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
+- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
 - **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
-- force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
+- force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ `hiki`（次の AT 終了を成功確定の引き戻しゾーンに）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
 
 ## 画面の注意
 - `appshell:auth` は `appShell.mount()` の中で同期に発火することがあるので、リスナーは mount より前に登録する（`if (appShell.user) start()` も）。
@@ -82,6 +84,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天
 - 発展: 低い色から始まり停止ごとに上がる（カットイン 1→2→3 回・ステップアップ）。停止ごとの発展は頂点が赤以上だけ。緑以下はレバーで軽いもの 1 つ。途中止まり・後半発展・復活（当たりのときだけ）もある。
 - PUSH は全停止後だけ・赤以上のアツいとき（決着の PUSH は `decisive: true`）。AT 中は上乗せ・昇格・レア役のときだけ演出（ベル揃いでは出さない）。継続チャレンジは 7 の演出が中心。
 - 告知のタイミング（当選時）: 第3停止後 60% / 次ゲームのレバー 25% / バトルの決着 15%。
+- **7 集め（継続チャレンジ）の演出**（7 に関係するものだけ）: 7予告ルーレット（レバー・約65%。このゲームの 7 の数。決着が見えるゲームは「？」、普段も 2 割「？」。ガセは多めに止まってから「…」で本当の数に直すだけ）、7テンパイ（止まったリールに 7 が見えたら枠が光り 7 の影）、集めた 7 の色 = 熱さ（虹はこのゲームで継続するときだけ。メーターのマスも同じ色で残る）、DOUBLE / TRIPLE 7、5・6 個でメーターの鼓動（`heartbeat` の合成音）、7の雨（熱さ 3 以上で 0 個のゲーム）、ラスト1G（4 個以下は「7-7-7で大逆転!?」とリールに 7 の影、5 個以上は「あと N 個！」）。
 - **HP バトル**（前兆の最後の 4G・`cue.battle` 1〜4）: 液晶に自分と敵の HP バー（敵の強さ `cue.enemy` で最大 HP 60/100/140・攻撃力）。停止ごとに 1 回の攻防（止まらない）: 第1 = こちらの攻撃、第2 = 敵の攻撃、第3 = 小役しだい（レア役 = 会心、リプレイ = 回避、ベル = こちらの攻撃、ハズレ = 敵の攻撃）。熱いほど与ダメージ大・被ダメージ小。1〜3 ゲーム目はどちらも 0 にしない（床 35/25/15%）。決着（4 ゲーム目）は全停止後（決着の PUSH があれば押した後）に勝ち = 敵 0、負け = こちら 0。ときどき「瀕死からの逆転」「あと一撃届かず」。HP はゲームをまたぐので `ctx.battleHp` → `out.battleHp` で受け渡し、画面が sessionStorage（`slot_battle_<user>_<台>`・後告知の保存にも）に台ごとに持つ。ステップの種類は `hp`（`target`・`kind`・`dmg`・`from`・`to`）と `battle` finish の `from`/`to`。
 
 ### 部品（js/slot-stage.js・js/slot-stage-at.js・styles/slot-stage.css）
