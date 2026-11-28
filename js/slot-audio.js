@@ -4,7 +4,7 @@
   'use strict';
   var NAMES = ['lever', 'lever_special', 'reel_stop', 'reel_stop_special', 'replay', 'bell', 'payout_tick', 'navi',
     'telop', 'cutin', 'stepup', 'push_appear', 'push_press', 'battle_hit', 'kyuin', 'gako', 'blackout', 'freeze',
-    'uwanose_small', 'uwanose_big', 'seven_get', 'heartbeat', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare'];
+    'uwanose_small', 'uwanose_big', 'seven_get', 'heartbeat', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare', 'premium'];
   var BGMS = ['bgm_at', 'bgm_kiwami'];
   var KEY = 'slotAudio';
 
@@ -111,6 +111,13 @@
     at_end: function (d, t) { arp(d, t, [G5, E5, C5], 0.14, 0.3, 'triangle', 0.3); tone(d, t + 0.42, 130, 0.6, 'sine', 0.3); },
     ending: function (d, t) { arp(d, t, [C5, E5, G5, C6, G5, C6, E6, G6], 0.13, 0.4, 'triangle', 0.25); [C5, E5, G5].forEach(function (f) { tone(d, t + 1.1, f, 1.2, 'sine', 0.2); }); },
     kiwami_up: function (d, t) { tone(d, t, 220, 0.8, 'sawtooth', 0.22, { end: 1760 }); arp(d, t + 0.6, [C6, E6, G6, C6 * 2], 0.07, 0.3, 'square', 0.18); noise(d, t + 0.6, 0.5, 0.2, { f: 8000, fend: 2000, ftype: 'highpass' }); },
+    // プレミア: きらきらの上昇アルペジオ → 鐘の和音（長め）
+    premium: function (d, t) {
+      noise(d, t, 0.6, 0.15, { f: 9000, fend: 3000, ftype: 'highpass' });
+      arp(d, t, [C5, E5, G5, C6, E6, G6, C6 * 2], 0.07, 0.35, 'triangle', 0.22);
+      [C6, E6, G6].forEach(function (f, i) { tone(d, t + 0.55 + i * 0.02, f, 1.6, 'sine', 0.22, { vib: [6, 6] }); tone(d, t + 0.55, f * 2, 0.9, 'sine', 0.06); });
+      [C5, G5].forEach(function (f) { tone(d, t + 0.55, f, 1.4, 'sawtooth', 0.07); });
+    },
     fanfare: function (d, t) { arp(d, t, [C5, E5, G5, C6], 0.09, 0.25, 'square', 0.18); [C5, E5, G5, C6].forEach(function (f) { tone(d, t + 0.4, f, 0.8, 'sawtooth', 0.12); }); }
   };
 

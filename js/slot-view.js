@@ -68,6 +68,8 @@
     // 同じ場面のまま数字が変わったら、前の値から 1 ずつ動かす
     var key = mode + '|' + stage + '|' + (battle ? 1 : 0);
     var oldBig = lastKey === key ? numOf($('#lcd-msg .big')) : null;
+    // 継続チャレンジ（ボーナス込み）・引き戻しから決定フェーズへ: 合計G を 0 から数え上げる
+    if (mode === 'decide' && lastKey && /^(challenge|hikimodoshi)\|/.test(lastKey)) oldBig = 0;
     var oldGain = lastKey === key ? numOf($('#lcd-sub .gain')) : null;
     lastKey = key;
     ava.className = 'lcd-ava'; ava.textContent = opts.avatar || '🐸';
@@ -97,10 +99,18 @@
       sub = '獲得 <span class="gain">' + sg(st.atGain) + '</span>枚';
     } else if (mode === 'challenge') {
       var c = st.challenge || { left: 0, got: 0 };
-      label = '継続チャレンジ ／ SET ' + st.atSets;
+      label = (c.bonus ? 'BONUS TIME' : '継続チャレンジ') + ' ／ SET ' + st.atSets;
       meter = Math.min(7, c.got | 0);                // 7 の数はメーターだけ
       sub = '<span class="left">残り ' + c.left + 'G</span>';
+      // ボーナスタイム（継続確定後）: メーターは満タンで光り、超えた 7 × N G をボーナスカウンターに
+      if (c.bonus) sub += ' ／ ボーナス <span class="bonus">+' + Math.max(0, (c.got | 0) - 7) * (opts.overflowGames | 0) + '</span>G';
+    } else if (mode === 'hikimodoshi') {
+      label = '引き戻しゾーン ／ SET ' + st.atSets;
+      msg = '残り <span class="big">' + (st.hiki ? st.hiki.left : 0) + '</span>G';
+      sub = '獲得 <span class="gain">' + sg(st.atGain) + '</span>枚';
     }
+    lcd.classList.toggle('bonus', mode === 'challenge' && !!(st.challenge && st.challenge.bonus));
+    ceiling(mode === 'normal' && !battle ? st.sinceHit | 0 : -1, opts.ceiling | 0);
     if (at && mode !== 'challenge' && opts.endingGain && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
     if (mode !== 'challenge') meterColors = [];
     $('#lcd-label').textContent = label;
@@ -123,6 +133,21 @@
       if (oldGain != null) { gain._count = { cur: oldGain, timer: null }; gain.textContent = sg(oldGain); }
       countTo(gain, gTo, { fmt: sg });
     }
+  }
+  // 天井カウントダウン: 天井の 50G 前から液晶の右下に小さく、最後の 10G は大きく
+  function ceiling(since, ceil) {
+    var el = $('#lcd-ceil');
+    if (!el) return;
+    var left = ceil - since;
+    if (!(ceil > 0) || since < 0 || left > 50 || left <= 0) { el.hidden = true; return; }
+    el.hidden = false;
+    el.className = 'lcd-ceil' + (left <= 10 ? ' hot' : '');
+    el.innerHTML = '天井まで <b>' + left + '</b>G';
+  }
+  // 再チャレンジ: メーターを 0 に戻す（色も忘れる）
+  function resetMeter() {
+    meterColors = [];
+    Array.prototype.forEach.call(document.querySelectorAll('#lcd-meter i'), function (i) { i.className = ''; });
   }
   function sg(g) { return (g >= 0 ? '+' : '') + g; }
   var lastKey = null;
@@ -179,7 +204,7 @@
   function dismissEnd() { if (closeEnd) closeEnd(); }
 
   window.SlotView = {
-    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue, setMeterColor: setMeterColor,
+    REEL_NAMES: REEL_NAMES, orderText: orderText, inAT: inAT, countTo: countTo, shownValue: shownValue, setMeterColor: setMeterColor, resetMeter: resetMeter,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
     endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };

@@ -312,3 +312,108 @@
   .telop.c5,.cutin.c5 .band,.battle.finish.special .bt,.revive.go,.rainbow-ov,.uwanose.sz-xl,.uwanose.sz-max,.total-ov.kw,.ch-start.c5,
   .cab.th-kiwami .lcd.m-decide,.cab.th-kiwami .lcd.m-at,.cab.th-kiwami .lcd.m-challenge,.lcd.st-zencho,.lastg{animation:none!important}
 }
+
+/* ── 第3弾（js/slot-stage-fx.js） ── */
+/* 筐体ランプ（左右の縦の列）。ふだん = 静か、AT = 琥珀、青 = ゆっくり、緑 = 脈打つ、赤 = 流れる、金 = 点滅、虹 = 全部虹 */
+.cab-lamps{position:absolute;inset:0;pointer-events:none;z-index:1}
+.cab-lamps .lp-col{position:absolute;top:38px;bottom:38px;width:6px;display:flex;flex-direction:column;justify-content:space-between}
+.cab-lamps .lp-col.l{left:4px}.cab-lamps .lp-col.r{right:4px}
+.cab-lamps i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);transition:background calc(200ms / var(--slot-speed,1))}
+.cab-lamps.lp-idle i{animation:lpbreath calc(3200ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 260ms / var(--slot-speed,1))}
+@keyframes lpbreath{from{background:rgba(255,255,255,.1)}to{background:rgba(200,220,255,.45);box-shadow:0 0 4px rgba(200,220,255,.5)}}
+.cab-lamps.lp-at i{background:#f6b352;animation:lpbreath2 calc(1800ms / var(--slot-speed,1)) ease-in-out infinite alternate;animation-delay:calc(var(--i) * 150ms / var(--slot-speed,1))}
+@keyframes lpbreath2{from{opacity:.35}to{opacity:1;box-shadow:0 0 6px #f6b352}}
+.cab-lamps.lp-c1 i{background:var(--h1);box-shadow:0 0 6px var(--h1);animation:lpslow calc(1800ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+.cab-lamps.lp-c2 i{background:var(--h2);box-shadow:0 0 7px var(--h2);animation:lpslow calc(900ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+@keyframes lpslow{from{opacity:.35}to{opacity:1}}
+.cab-lamps.lp-c3 i{background:#5a0a0e;animation:lpchase calc(900ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * 100ms / var(--slot-speed,1))}
+@keyframes lpchase{0%,25%{background:var(--h3);box-shadow:0 0 10px var(--h3)}26%,100%{background:#5a0a0e;box-shadow:none}}
+.cab-lamps.lp-c4 i{background:var(--h4);box-shadow:0 0 10px var(--h4);animation:lpflash calc(260ms / var(--slot-speed,1)) steps(1) infinite}
+@keyframes lpflash{50%{background:#fff6c0;box-shadow:0 0 16px var(--h4)}}
+.cab-lamps.lp-c5 i{background:#f33;box-shadow:0 0 10px #fff;animation:lprbw calc(1000ms / var(--slot-speed,1)) linear infinite;animation-delay:calc(var(--i) * -110ms / var(--slot-speed,1))}
+@keyframes lprbw{0%{background:#f33}17%{background:#f93}33%{background:#ff3}50%{background:#3f6}67%{background:#39f}83%{background:#93f}100%{background:#f33}}
+
+/* ボタン色変化（停止ボタン・レバー） */
+.stop.bt-tint,.lever.bt-tint{background:var(--hc);color:#111;box-shadow:0 0 12px 3px var(--hg);animation:bttint calc(600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+.stop.bt-tint.c1,.lever.bt-tint.c1,.stop.bt-tint.c3,.lever.bt-tint.c3{color:#fff}
+.stop.bt-tint.c3,.lever.bt-tint.c3{background:linear-gradient(#ff7a5a,#c00010 60%,#600);box-shadow:0 0 14px 4px rgba(255,60,0,.8)}
+.stop.bt-tint.c4,.lever.bt-tint.c4{background:linear-gradient(#fff6b0,#ffc61a 50%,#b07a00);color:#3a2400}
+.stop.bt-tint.c5,.lever.bt-tint.c5{background:var(--rainbow);background-size:400% 100%;color:#fff;text-shadow:0 1px 2px #000;animation:rbw calc(1000ms / var(--slot-speed,1)) linear infinite}
+@keyframes bttint{from{filter:brightness(.9)}to{filter:brightness(1.25)}}
+
+/* 図柄変化（ベル・7 が一瞬 金 / 赤金） */
+.sym.gsym{border-radius:8px;animation:gsym calc(1000ms / var(--slot-speed,1)) ease-out}
+.sym.gsym.g4{background:radial-gradient(circle,#fff6b0,#ffc61a 60%,#b07a00);box-shadow:inset 0 0 0 2px #fff2a8,0 0 14px #ffc61a}
+.sym.gsym.g3{background:radial-gradient(circle,#ffe0a0,#ff5a2a 60%,#a00010);box-shadow:inset 0 0 0 2px #ffd0a0,0 0 14px #f40}
+.sym.gsym.s7{color:#fff;text-shadow:0 0 6px #fff,0 2px 0 #7a0000}
+@keyframes gsym{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* リーチ目のライン（うっすら白く光る） */
+.paylines line.reach{stroke:#fff;stroke-width:3;stroke-dasharray:6 4;filter:drop-shadow(0 0 4px #fff);animation:reachln calc(700ms / var(--slot-speed,1)) linear infinite}
+@keyframes reachln{to{stroke-dashoffset:-20}}
+
+/* 引き戻しゾーン（液晶・帯） */
+.lcd.m-hikimodoshi{background:radial-gradient(circle at 50% 120%,rgba(255,80,160,.55),transparent 60%),linear-gradient(160deg,#0b0420,#3a0c5a 55%,#8a1a6a)}
+.hikiband{position:absolute;left:0;right:0;top:24px;text-align:center;font-weight:900;font-style:italic;color:#fff;background:linear-gradient(90deg,transparent,#7a1a8a 15%,#e040a0 50%,#7a1a8a 85%,transparent);text-shadow:0 1px 2px #000;animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out}
+.hikiband b{color:#ff3;margin-left:4px}
+.hikiband.last{animation:bandin2 calc(350ms / var(--slot-speed,1)) ease-out,lastpulse calc(600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+@keyframes lastpulse{to{filter:brightness(1.4)}}
+
+/* 再チャレンジ */
+.retry-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.82);animation:pop calc(300ms / var(--slot-speed,1))}
+.retry-ov .r1{font-size:1.8rem;font-weight:900;color:#99a}
+.retry-ov .crack{font-size:2.2rem;font-weight:900;color:#fff;animation:pop calc(300ms / var(--slot-speed,1))}
+.retry-ov.go{background:var(--rainbow);background-size:400% 100%;animation:rbw calc(1000ms / var(--slot-speed,1)) linear infinite}
+.retry-ov .r2{font-size:2.6rem;font-weight:900;color:#fff;text-shadow:0 3px 0 #000,0 0 18px #fff;animation:zoom calc(500ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.retry-ov .r3{font-weight:900;color:#fff;text-shadow:0 2px 2px #000}
+
+/* 決定フェーズ延長 */
+.extend-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,198,26,.9),rgba(90,40,0,.95));animation:pop calc(350ms / var(--slot-speed,1))}
+.extend-ov .e1{font-size:2.2rem;font-weight:900;color:#fff;text-shadow:0 3px 0 #6a3a00}
+.extend-ov .e2{font-size:3.6rem;font-weight:900;font-style:italic;color:#fff;-webkit-text-stroke:2px #6a3a00;line-height:1;animation:zoom calc(500ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.extend-ov .e2 small{font-size:.5em}
+.extend-ov .e3{font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+
+/* ドラム式上乗せ */
+.uwanose.drum .uw-num.rolling{filter:blur(1px);transform:translateY(-4px)}
+.uwanose .uw-more{font-weight:900;font-size:1.2rem;color:#fff;text-shadow:0 2px 2px #000;margin-top:4px;animation:pop calc(250ms / var(--slot-speed,1))}
+
+/* 乱入（右から飛び込んで吹き出し） */
+.intrude{position:absolute;right:8px;top:30%;display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);animation:intrude calc(450ms / var(--slot-speed,1)) cubic-bezier(.2,1.4,.4,1)}
+.intrude .ia{font-size:52px;line-height:1;filter:drop-shadow(0 4px 6px #000)}
+.intrude .ib{background:#fff;color:#111;font-weight:800;border-radius:14px;padding:6px 12px;border:3px solid var(--h4);box-shadow:0 0 12px rgba(255,198,26,.8);font-size:.95rem;min-width:0;overflow-wrap:anywhere}
+.intrude .ib b{display:block;font-size:.72rem;color:#666}
+@keyframes intrude{from{transform:translateX(120%) rotate(20deg)}to{transform:none}}
+
+/* プレミア */
+.premium-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#fff6c0,#ffc61a 40%,#6a4000 90%);animation:pop calc(400ms / var(--slot-speed,1))}
+.premium-ov .pa{font-size:80px;line-height:1;filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15) drop-shadow(0 0 16px #fff);animation:zoom calc(700ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.premium-ov .pt{font-size:2.4rem;font-weight:900;letter-spacing:.12em;background:var(--rainbow);background-size:400% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #000);animation:rbw calc(1000ms / var(--slot-speed,1)) linear infinite}
+.premium-ov .ps{font-weight:900;color:#fff;text-shadow:0 2px 2px #000}
+.lcd-ava.gold-ava{filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15) drop-shadow(0 0 10px #ffd34d)}
+
+/* ボーナスタイム（継続確定後）: メーター満タンで光る・下段にボーナスカウンター */
+.lcd.m-challenge.bonus{background:radial-gradient(circle at 50% 110%,rgba(255,210,80,.6),transparent 60%),linear-gradient(135deg,#3a1a00,#c08000 50%,#3a1a00);background-size:100% 100%,300% 300%;animation:kwbg calc(3000ms / var(--slot-speed,1)) linear infinite}
+.lcd.bonus .meter i{background:linear-gradient(#fff6b0,#ffc61a);color:#a00;box-shadow:0 0 10px #ffc61a;animation:bonusm calc(800ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+.lcd.bonus .meter i:nth-child(odd){animation-delay:calc(-400ms / var(--slot-speed,1))}
+@keyframes bonusm{to{box-shadow:0 0 16px #fff,0 0 22px #ffc61a;filter:brightness(1.2)}}
+.lcd-sub .bonus{display:inline-block;font-weight:900;font-size:1.05rem;color:#ffef7a;text-shadow:0 0 8px #fa0,0 1px 2px #000}
+.bonus-pop{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-weight:900;font-size:1.6rem;color:#ffef7a;text-shadow:0 0 10px #fa0,0 2px 2px #000;animation:bonuspop calc(900ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes bonuspop{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.2);opacity:1}100%{transform:translateY(-30px);opacity:0}}
+.bonus-ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(255,220,90,.92),rgba(110,50,0,.96));animation:pop calc(350ms / var(--slot-speed,1))}
+.bonus-ov .b1{font-size:1.6rem;font-weight:900;color:#fff;text-shadow:0 2px 0 #6a3a00}
+.bonus-ov .b2{font-size:2.6rem;font-weight:900;font-style:italic;letter-spacing:.06em;color:#fff;-webkit-text-stroke:2px #6a3a00;animation:zoom calc(500ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.bonus-ov .b3{font-weight:800;color:#fff;text-shadow:0 1px 2px #000}
+.bonus-ov .b3 b{color:#ffef7a;font-size:1.2rem}
+.bonus-ov .b4{font-size:3.6rem;font-weight:900;color:#fff;-webkit-text-stroke:2px #6a3a00;line-height:1}
+.bonus-ov .b4 small{font-size:.5em}
+
+/* 天井カウントダウン（液晶の右下・最後の 10G は大きく） */
+.lcd-ceil{position:absolute;right:8px;bottom:6px;font-size:.68rem;font-weight:700;color:#fff;background:rgba(0,0,0,.45);border-radius:6px;padding:0 6px;text-shadow:0 1px 2px #000;z-index:2}
+.lcd-ceil[hidden]{display:none}
+.lcd-ceil.hot{font-size:.95rem;color:#ffef7a;background:rgba(160,0,0,.75);box-shadow:0 0 10px #f33;animation:lastpulse calc(500ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+.lcd-ceil.hot b{font-size:1.2rem}
+
+@media (prefers-reduced-motion:reduce){
+  .cab-lamps i,.stop.bt-tint,.lever.bt-tint,.sym.gsym,.paylines line.reach,.hikiband.last,.retry-ov.go,.premium-ov .pt,.lcd-ceil.hot,.intrude{animation:none!important}
+}

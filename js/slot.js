@@ -210,7 +210,7 @@
     sessionGain += server - medals; medals = server;
     renderBar();
   }
-  var busy = false, game = null;
+  var busy = false, game = null, premiumNext = false;
   // shown = 液晶とバーに見せている state。後告知（次ゲームのレバーで告知）の間は、当たる前の見た目のまま
   var shown = state, pendingNext = null, heldStats = null, curBgm = null;
   // 後告知の保存（台ごと・sessionStorage）。ホールへ戻ったり再読み込みしても、次のレバーまで当たりを隠し、そこで告知する。
@@ -243,9 +243,11 @@
     if (mstats) { var t = '台' + MACHINE.id + ' ' + statsText(mstats); $('#bar-stats').textContent = t; $('#bar-stats').title = t; }
   }
   var enemy = ENEMIES[2];
-  function renderLcd(cue) {
-    View.render(shown, { cue: cue, avatar: myAvatar(), enemy: enemy, endingGain: SPEC.MODELS[MACHINE.model].endingGain });
+  function viewOpts(cue) {
+    var md = SPEC.MODELS[MACHINE.model];
+    return { cue: cue, avatar: myAvatar(), enemy: enemy, endingGain: md.endingGain, ceiling: md.ceiling, overflowGames: md.sevenOverflowGames };
   }
+  function renderLcd(cue) { View.render(shown, viewOpts(cue)); }
 
   // 1 ゲーム分のリールの止め方。
   //   押し順ベル以外: spin の応答で 3 本の位置を先に決める（stopsFor）。
@@ -261,6 +263,14 @@
               pressed: [false, false, false], nPressed: 0, holding: false, sc: null, special: false };
     if (!g.bell) g.stops = Reels.stopsFor(res.pendingStop ? 'miss' : res.koyaku, rng, { sevens: cue.sevens, sevenLine: cue.sevenLine });
     return g;
+  }
+
+  // リーチ目（確定目）: シナリオが選んだゲームだけ、役は同じで「特別な並び」が見える停止形にする（押し順ベル・7 の演出は除く）
+  function useReach(g, sc, res) {
+    var cue = res.cue || {}, r = null;
+    if (sc.reach && !g.bell && !res.pendingStop && !cue.sevenLine && !(cue.sevens | 0) && Reels.reachStops) r = Reels.reachStops(res.koyaku, rng);
+    if (r) g.stops = r.stops;
+    sc.stop3 = sc.stop3.filter(function (x) { if (x.type !== 'reachMe') return true; x.line = r ? r.line : null; return !!r; });
   }
 
   // 停止ボタン: リールはすぐ止める。そのタイミング（n 本目 = stop1〜3）の演出は裏で並行して見せる（Stage.background）。
@@ -365,7 +375,11 @@
     if (stale()) { busy = false; $('#lever').disabled = false; return; }
     try {
       var cue = res.cue || {};
-      var sc = Scenario.build(Scenario.context(res, before), Math.random);   // HP バトルの展開は cue.battleTurn（サーバー）
+      var ctx = Scenario.context(res, before);
+      // プレミア演出の強制（確認用・画面だけ）: 次に AT が当たるゲームまで持ち越す
+      if (premiumNext) ctx.premium = true;
+      if ((res.events || []).some(function (e) { return e.type === 'at_start'; })) premiumNext = false;
+      var sc = Scenario.build(ctx, Math.random);   // HP バトルの展開は cue.battleTurn（サーバー）
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
@@ -376,8 +390,7 @@
       }
       var hide = sc.announce === 'nextLever' && sc.next.length > 0; // このゲームの当たりを次のレバーまで隠す
       // ゲーム中の液晶: 回す前の state にこのゲームのステージ・バトルを重ねる
-      View.render(Object.assign({}, before, { stage: cue.stage || before.stage }),
-        { cue: cue, avatar: myAvatar(), enemy: enemy, endingGain: SPEC.MODELS[MACHINE.model].endingGain });
+      View.render(Object.assign({}, before, { stage: cue.stage || before.stage }), viewOpts(cue));
       if (res.navi) {
         View.navi(res.navi, []);                     // ナビはリールの上の ①②③ だけ（液晶には重ねて出さない）
       } else if (res.settledPayout != null) {
@@ -390,6 +403,7 @@
       Stage.background(sc.lever.filter(function (x) { return !x.block; }));
       var g = makeGame(res);
       g.sc = sc;
+      useReach(g, sc, res);
       g.special = sc.stop1.some(function (x) { return x.type === 'rareSign'; });
       await new Promise(function (resolve) {
         g.done = resolve; game = g;
@@ -508,7 +522,15 @@
       .map(function (f) { return f.avatar; }).filter(function (a) { return a && a !== mine; });
     return others.length ? others[Math.floor(Math.random() * others.length)] : '👑';
   }
-  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
+  // 乱入する人（速報・ランキングの他人）: { avatar, name }
+  function rivalInfo() {
+    var mine = myAvatar();
+    var others = ((hall && hall.feed) || []).concat((hall && hall.ranking) || []).filter(function (f) { return f.avatar && f.avatar !== mine; });
+    if (!others.length) return { avatar: '👑', name: '' };
+    var o = others[Math.floor(Math.random() * others.length)];
+    return { avatar: o.avatar, name: o.username ? tu(o.username) : '' };
+  }
+  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
                     isAuto: function () { return auto(); } });
 
   // ── 台画面: 操作 ───────────────────────────────────────
@@ -519,6 +541,7 @@
     if ($('#admin-force').hidden) return '';
     var v = $('#force').value;
     $('#force').value = '';
+    if (v === 'premium') { premiumNext = true; return 'at'; }   // プレミアは画面だけ（AT 当選を強制し、その告知でプレミア）
     return v;
   }
   // n 倍速（デモ・管理者の確認用）。演出の待ち時間とオートの間隔が縮む。端末に記憶する

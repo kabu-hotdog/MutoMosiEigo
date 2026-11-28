@@ -13,6 +13,7 @@
   // slot.js から渡す設定（アバター・ライバル・敵・オート中か）
   var cfg = {
     avatar: function () { return '🐸'; }, rival: function () { return '👑'; },
+    rivalInfo: function () { return { avatar: cfg.rival(), name: '' }; },
     enemy: function (n) { return ['👻', '👻', '👹', '🐉'][n | 0] || '👹'; }, isAuto: function () { return false; }
   };
   function configure(o) { for (var k in o) if (o[k]) cfg[k] = o[k]; }
@@ -368,6 +369,7 @@
     init();
     x = x || new Ctx();
     if (step.sound && !OWN_SOUND[step.type]) snd(step.sound);
+    hooks.step.forEach(function (fn) { try { fn(step); } catch (e) { /* 見た目の付け足しで止めない */ } });
     var fail = function (e) { if (e !== CANCEL) console.error('[stage]', step.type, e); };
     try { return Promise.resolve(H[step.type](step, x)).catch(fail); }
     catch (e) { fail(e); return Promise.resolve(); }
@@ -396,6 +398,7 @@
   // 1 ゲーム分の残りもの（色・消灯・セリフ・ランプ）を片付ける
   function reset() {
     cancelBg();
+    hooks.reset.forEach(function (fn) { try { fn(); } catch (e) { /* 片付けで止めない */ } });
     init();
     Array.prototype.slice.call(document.querySelectorAll('.stg .keep')).forEach(function (n) { n.remove(); });
     var r = $('#reels'); if (r) r.classList.remove('dark', 'rare', 'hold', 'paused', 'reverse');
@@ -433,10 +436,13 @@
     return { flush: land };
   }
 
+  // 付け足しの見た目（筐体ランプなど）: on('step', fn(step)) = ステップの再生ごと、on('reset', fn) = ゲームごとの片付け
+  var hooks = { step: [], reset: [] };
+  function on(evt, fn) { if (hooks[evt]) hooks[evt].push(fn); }
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {
-    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register,
+    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register, on: on,
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,

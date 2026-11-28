@@ -147,6 +147,7 @@
         <div class="lcd-msg" id="lcd-msg"></div>
         <div class="meter" id="lcd-meter" hidden></div>
         <div class="lcd-sub" id="lcd-sub"></div>
+        <div class="lcd-ceil" id="lcd-ceil" hidden></div>
       </div>
       <div class="navi-marks" id="navi-marks"><span></span><span></span><span></span></div>
       <div class="reels" id="reels">
@@ -177,6 +178,10 @@
         <option value="cz">CZ当選（前兆→CZ）</option>
         <option value="kiwami">極（フリーズでAT）</option>
         <option value="reversal">逆転継続（AT中に選ぶ）</option>
+        <option value="hiki">引き戻し成功（次のAT終了）</option>
+        <option value="retry">再チャレンジ（次の継続チャレンジ失敗）</option>
+        <option value="extend">決定フェーズ延長</option>
+        <option value="premium">プレミア演出（AT当選・画面だけ）</option>
         <option value="bell">押し順ベル</option>
         <option value="replay">リプレイ</option>
         <option value="cherry">チェリー</option>
@@ -215,6 +220,7 @@
 <script src="/js/slot-view.js"></script>
 <script src="/js/slot-stage.js"></script>
 <script src="/js/slot-stage-at.js"></script>
+<script src="/js/slot-stage-fx.js"></script>
 <script src="/js/slot.js"></script>
 </body>
 </html>

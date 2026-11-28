@@ -44,6 +44,30 @@
     var html = (s.cutin ? '<div class="uw-band">上乗せ！</div>' : '') + (s.late ? '<div class="uw-late">後乗せ！！</div>' : '') +
       '<div class="uw-num">+' + (s.amount | 0) + '<small>G</small></div>' + (s.kiwami ? '<div class="uw-kw">極</div>' : '');
     var d = x.mk(cab(), 'uwanose sz-' + size + ' c' + c, html);
+    // ドラム式: 数字がドラムのように回って止まる。climb があれば小さい数で一度止まり「まだ…！」→ 回り直して本当の G 数へ
+    if (s.drum) {
+      var num = d.querySelector('.uw-num');
+      d.classList.add('drum');
+      var stops = (s.climb || []).filter(function (v) { return v < (s.amount | 0); }).concat([s.amount | 0]);
+      for (var k = 0; k < stops.length; k++) {
+        num.classList.add('rolling');
+        // 回っている間の数字も止まる数以下だけ（本当より大きく見せない）
+        var faces = [10, 20, 30, 50, 100, 200, 300].filter(function (v) { return v <= stops[k]; });
+        if (faces.length < 2) faces = [stops[k], '?'];
+        for (var r = 0; r < 8; r++) {
+          num.innerHTML = '+' + faces[r % faces.length] + '<small>G</small>';
+          snd('stepup', { step: 1 + (r % 5), volume: 0.25 });
+          await x.sleep(45 + r * 6);
+        }
+        num.classList.remove('rolling');
+        num.innerHTML = '+' + stops[k] + '<small>G</small>';
+        U.restart(num, 'pop', 350);
+        if (k < stops.length - 1) {
+          var more = x.mk(d, 'uw-more', 'まだ…！');
+          await x.sleep(520); more.remove();
+        }
+      }
+    }
     if (s.shake) shake(size === 'xl' || size === 'max');
     if (size === 'xl' || size === 'max') confetti(cab(), size === 'max' ? 60 : 30, c >= 5);
     await x.sleep(UW_MS[size]);
