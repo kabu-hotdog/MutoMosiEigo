@@ -399,20 +399,27 @@ function renderQuestions(container, list, idPrefix, labelPrefix, afterFirst, sta
     var opt = {
       kind: 'graded', rec: rec, first: true, label: labelPrefix + (i + 1),
       onFirst: function () { afterFirst(); },
-      onWrong: function (card) { addRetry(container, card, q, rec, labelPrefix + (i + 1)); },
-      onOk: function () {}
+      onWrong: function (card) { addRetry(container, card, q, rec, labelPrefix + (i + 1), qid); },
+      onOk: function () { award(qid); }
     };
     var card = buildCard(q, opt);
     container.appendChild(card);
     // 復元: 初回に間違えたまま直していない問題は、再出題カードも出す
-    if (rec.r === -1 && !rec.ok && q.type !== 'numeric') addRetry(container, card, q, rec, labelPrefix + (i + 1));
+    if (rec.r === -1 && !rec.ok && q.type !== 'numeric') addRetry(container, card, q, rec, labelPrefix + (i + 1), qid);
   });
 }
 
-function addRetry(container, afterCard, q, rec, label) {
+// 正解したらポイント（テストページと同じ addPoints。同じ問題の2回目以降はサーバーが20%にする）
+function award(qid) {
+  if (D.noPoints || !window.addPoints) return;
+  addPoints(D.pointsPerQ || 100, KEY, qid, true, D.subject);
+}
+
+function addRetry(container, afterCard, q, rec, label, qid) {
   var opt = {
     kind: 'retry', rec: rec, first: false, label: 'もう一度 ' + label,
-    onWrong: function (card) { addRetry(container, card, q, rec, label); }
+    onWrong: function (card) { addRetry(container, card, q, rec, label, qid); },
+    onOk: function () { award(qid); }
   };
   var card = buildCard(q, opt);
   var ref = afterCard.nextElementSibling || afterCard;
@@ -507,8 +514,8 @@ function render() {
         var eid = b.id + '_ex';
         S.q[eid] = S.q[eid] || {};
         var fq = prep(b.example.fill);
-        ex.appendChild(buildCard(fq, { kind: 'graded', rec: S.q[eid], first: true, label: '最後の一手', onFirst: function () {}, onWrong: function (c) { addRetry(ex, c, fq, S.q[eid], '最後の一手'); } }));
-        if (S.q[eid].r === -1 && !S.q[eid].ok && fq.type !== 'numeric') addRetry(ex, ex.lastChild, fq, S.q[eid], '最後の一手');
+        ex.appendChild(buildCard(fq, { kind: 'graded', rec: S.q[eid], first: true, label: '最後の一手', onFirst: function () {}, onWrong: function (c) { addRetry(ex, c, fq, S.q[eid], '最後の一手', eid); }, onOk: function () { award(eid); } }));
+        if (S.q[eid].r === -1 && !S.q[eid].ok && fq.type !== 'numeric') addRetry(ex, ex.lastChild, fq, S.q[eid], '最後の一手', eid);
       }
       ex.id = 'ex_' + b.id;
       main.appendChild(ex);
