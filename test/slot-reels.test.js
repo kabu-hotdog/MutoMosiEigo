@@ -89,3 +89,19 @@ test('bellNext: どの押し順でも、最後のリールで hit=ベル／miss=
 test('bellNext: 止まっているリールを渡すと例外', () => {
   assert.throws(() => R.bellNext([3, null, null], 0, Math.random));
 });
+
+test('reachStops: リーチ目（7-BAR-7 / BAR-7-BAR がどこかのラインに見える）。judge は小役そのまま（並びは役にならない）', () => {
+  for (const k of ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss']) {
+    for (let t = 0; t < 50; t++) {
+      const r = R.reachStops(k, Math.random);
+      if (['replay', 'cherry', 'miss'].includes(k)) assert.ok(r, k + ' のリーチ目がない');
+      if (!r) continue;
+      assert.equal(R.judge(r.stops).koyaku, k, k + ' ' + JSON.stringify(r));
+      const line = R.visibleLines(r.stops)[r.line].join('-');
+      assert.equal(line, r.pattern);
+      assert.ok(R.REACH.map(p => p.join('-')).includes(r.pattern));
+      assert.deepEqual(R.reachLine(r.stops), { line: r.line, pattern: r.pattern });
+    }
+  }
+  assert.equal(R.reachStops('nope', Math.random), null);
+});

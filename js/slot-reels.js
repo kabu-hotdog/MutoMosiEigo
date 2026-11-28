@@ -160,8 +160,40 @@
     return KEYS[s[0] * N * N + s[1] * N + s[2]];
   }
 
+  // リーチ目（確定目）: 当たらない形の「特別な並び」（7-BAR-7 / BAR-7-BAR）が 5 ラインのどこかに見える停止位置。
+  //   judge はちょうど koyaku（成立する役は変わらない。7-BAR-7 は役ではない）。見つからなければ null。
+  //   戻り値 { stops, line（並びが見えるラインの番号 = LINES の順）, pattern }。
+  var REACH = [['7', 'BAR', '7'], ['BAR', '7', 'BAR']];
+  var REACH_TABLE = null;
+  function reachLine(stops) {
+    var lines = visibleLines(stops);
+    for (var i = 0; i < lines.length; i++) {
+      for (var k = 0; k < REACH.length; k++) {
+        var p = REACH[k];
+        if (lines[i][0] === p[0] && lines[i][1] === p[1] && lines[i][2] === p[2]) return { line: i, pattern: p.join('-') };
+      }
+    }
+    return null;
+  }
+  function reachStops(koyaku, rng) {
+    if (!REACH_TABLE) {
+      REACH_TABLE = {};
+      for (var a = 0; a < N; a++) for (var b = 0; b < N; b++) for (var c = 0; c < N; c++) {
+        var s = [a, b, c], r = reachLine(s);
+        if (!r) continue;
+        var k = judge(s).koyaku;
+        (REACH_TABLE[k] || (REACH_TABLE[k] = [])).push({ stops: s, line: r.line, pattern: r.pattern });
+      }
+    }
+    var list = REACH_TABLE[koyaku];
+    if (!list || !list.length) return null;
+    var e = pick(list, rng || Math.random);
+    return { stops: e.stops.slice(), line: e.line, pattern: e.pattern };
+  }
+
   return {
-    SYMBOLS: SYMBOLS, STRIPS: STRIPS, LINES: LINES,
-    lineOf: lineOf, visibleLines: visibleLines, judge: judge, stopsFor: stopsFor, bellStops: bellStops, bellNext: bellNext
+    SYMBOLS: SYMBOLS, STRIPS: STRIPS, LINES: LINES, REACH: REACH,
+    lineOf: lineOf, visibleLines: visibleLines, judge: judge, stopsFor: stopsFor, bellStops: bellStops, bellNext: bellNext,
+    reachStops: reachStops, reachLine: reachLine
   };
 });
