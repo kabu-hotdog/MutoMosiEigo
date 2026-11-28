@@ -77,16 +77,17 @@
         });
       },
       spin: function (machineId, force) {
-        if (medals < SPEC.BET) return Promise.reject(bad('no_medals', 'メダルが足りません'));
+        var bet = Engine.betOf(states[machineId] || Engine.initialState());   // リプレイの次は無料（サーバーと同じ）
+        if (medals < bet) return Promise.reject(bad('no_medals', 'メダルが足りません'));
         var lv = Engine.lever(model(machineId), settings[machineId - 1], states[machineId] || Engine.initialState(), Math.random, force);
         var r = lv.result, settled = lv.settled;
         states[machineId] = r.state;
-        medals += (settled ? settled.payout : 0) + r.payout - SPEC.BET;
+        medals += (settled ? settled.payout : 0) + r.payout - r.bet;
         if (settled) applyEvents(machineId, null, settled.events, false);
         var st = applyEvents(machineId, r.koyaku, r.events, true);
         save();
         return sleep(120).then(function () {
-          return { koyaku: r.koyaku, payout: r.payout, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue, events: r.events,
+          return { koyaku: r.koyaku, payout: r.payout, bet: r.bet, freeNext: r.freeNext, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue, events: r.events,
             medals: medals, state: Engine.publicState(r.state), stats: st,
             settledPayout: settled ? settled.payout : null, settledEvents: settled ? settled.events : [] };
         });
@@ -215,12 +216,17 @@
     renderBar();
   }
   // レバーの −3: 数えている途中でも、表示と行き先をその場で 3 減らす（View.shift）
-  function betNow() {
-    medals -= SPEC.BET; sessionGain -= SPEC.BET;
-    View.shift($('#bar-medals'), -SPEC.BET, fmtMedals);
-    View.shift($('#bar-at'), -SPEC.BET, fmtGain);
+  // このゲームの BET: 前のゲームがリプレイなら 0（無料の1回転・state.replay）
+  function curBet() { return state && state.replay ? 0 : SPEC.BET; }
+  function betNow(bet) {
+    if (!bet) return;
+    medals -= bet; sessionGain -= bet;
+    View.shift($('#bar-medals'), -bet, fmtMedals);
+    View.shift($('#bar-at'), -bet, fmtGain);
     renderBar();
   }
+  // REPLAY ランプ（レバーの上）: 次のゲームが無料のあいだ点く
+  function replayLamp(on) { var l = $('#replay-lamp'); if (l) l.classList.toggle('on', !!on); }
   var busy = false, game = null, premiumNext = false;
   // shown = 液晶とバーに見せている state。後告知（次ゲームのレバーで告知）の間は、当たる前の見た目のまま
   var shown = state, pendingNext = null, heldStats = null, curBgm = null;
@@ -370,7 +376,8 @@
 
   async function pullLever() {
     if (busy) return;
-    if (medalsAll() < SPEC.BET) { setAuto(false); noMedals(); return; }
+    var bet = curBet();
+    if (medalsAll() < bet) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
     var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
@@ -381,14 +388,16 @@
     if (!pendingNext) Audio.play('lever');
     // 3 枚はレバーを押した時点で減らす（応答を待たない。回せなかったら戻す）
     reconcile(serverMedals);
-    betNow();
+    betNow(bet);
+    replayLamp(false);
     var started = Date.now(), res;
     try {
       res = await backend.spin(MACHINE.id, forceValue());
     } catch (e) {
       var s = Reels.stopsFor('miss', Math.random);
       strips.forEach(function (_, i) { setStop(i, s[i]); });
-      medals += SPEC.BET; sessionGain += SPEC.BET; renderBar();   // 回せなかったので 3 枚を戻す
+      medals += bet; sessionGain += bet; renderBar();   // 回せなかったので BET を戻す
+      replayLamp(curBet() === 0);
       if (stale()) { busy = false; $('#lever').disabled = false; return; }
       // 回せなくても（メダル不足など）、隠していた当たりは告知する
       if (pendingNext) { try { await revealPending(); } catch (e2) { /* そのまま */ } renderLcd(null); }
@@ -441,7 +450,7 @@
       View.navi(null); if (res.settledPayout != null) View.setHint(''); // 終わったゲームのナビは消す
       var stopRes = null;
       if (g.pendingStop) stopRes = await settleBell(g);
-      else { addPayout(res.payout, { line: Reels.judge(g.pos).line, koyaku: res.koyaku }); winSound(res); }
+      else { addPayout(res.payout, { line: Reels.judge(g.pos).line, koyaku: res.koyaku }); winSound(res, Reels.judge(g.pos).line); }
       if (stale()) return;
       View.winLine(Reels.judge(g.pos).line);
       var newStats = (stopRes && stopRes.stats) || res.stats;
@@ -475,7 +484,7 @@
       var ends = (res.settledEvents || []).concat(res.events || [], (stopRes && stopRes.events) || [])
         .filter(function (x) { return x.type === 'at_end'; });
       for (var k = 0; k < ends.length; k++) { setAuto(false); Audio.play('at_end'); await View.endOverlay(ends[k], myAvatar()); }
-      if (medalsAll() < SPEC.BET) setAuto(false);
+      if (medalsAll() < curBet()) setAuto(false);
     } catch (e) {
       if (stale()) return;
       console.error('[slot]', e);
@@ -488,7 +497,7 @@
       busy = false; $('#lever').disabled = false;
     }
     if (stale()) return;
-    if (medalsAll() < SPEC.BET) noMedals();
+    if (medalsAll() < curBet()) noMedals();
     if (auto()) setTimeout(pullLever, 250 / (window.slotSpeed || 1));
   }
   // 隠していた当たりを告知して、液晶・台データ・BGM を本当の state に戻す
@@ -502,8 +511,12 @@
     renderBar(); updateBgm();
   }
   // 小役の音と払い出しの音（押し順ベルは stopReelInner / settleBell で鳴らす）
-  function winSound(res) {
-    if (res.koyaku === 'replay') Audio.play('replay');
+  function winSound(res, line) {
+    if (res.koyaku !== 'replay') return;
+    Audio.play('replay');
+    // 払い出しはなく、次のゲームが無料: 「REPLAY」をラインに出し、レバーの上の REPLAY ランプを点ける
+    Stage.play({ type: 'replayPop', line: line });
+    replayLamp(true);
   }
   // BGM: AT 系の mode は AT の曲（極は別の曲）、引き戻しゾーンも AT の続きなので同じ曲を 60% の音量で。それ以外（AT 終了後）は無音
   function updateBgm() {
@@ -638,7 +651,8 @@
     renderLcd(null);
     renderBar(); updateBgm();
     appShell.dock($('#slot-bar'));
-    if (medals < SPEC.BET) noMedals();
+    if (medals < curBet()) noMedals();
+    replayLamp(curBet() === 0);
   }
 
   // ── 起動 ──────────────────────────────────────────────

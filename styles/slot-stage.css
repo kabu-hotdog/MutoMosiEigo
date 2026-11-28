@@ -430,3 +430,11 @@
 .phantom{position:absolute;left:60%;top:30%;font-size:56px;line-height:1;opacity:.45;filter:grayscale(.6) blur(.5px);will-change:transform,opacity;animation:phantom calc(900ms / var(--slot-speed,1)) ease-in forwards}
 @keyframes phantom{0%{transform:translateX(0);opacity:.55}60%{opacity:.35}100%{transform:translateX(-260px);opacity:0}}
 .dmg.phantom{color:#cfe;font-style:italic;opacity:.85;text-shadow:0 0 10px #9cf,0 2px 2px #000}
+
+/* リプレイ（次のゲームは無料）: ラインの「REPLAY」と、レバーの上の REPLAY ランプ（場所は取らない） */
+.replaypop{position:fixed;transform:translate(-50%,-50%);font-weight:900;font-size:1.7rem;line-height:1;text-align:center;color:#9ef;text-shadow:0 0 10px #08f,0 2px 0 #000;pointer-events:none;will-change:transform,opacity;animation:replaypop calc(1100ms / var(--slot-speed,1)) ease-out forwards}
+.replaypop small{display:block;font-size:.65rem;color:#fff;text-shadow:0 1px 2px #000}
+@keyframes replaypop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}20%{transform:translate(-50%,-50%) scale(1.1);opacity:1}100%{transform:translate(-50%,-90%);opacity:0}}
+.lever{position:relative}
+.replay-lamp{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-style:normal;font-size:.58rem;font-weight:900;letter-spacing:.04em;padding:0 5px;border-radius:5px;background:#123;color:#456;border:1px solid #345;line-height:13px;pointer-events:none}
+.replay-lamp.on{background:#08f;color:#fff;border-color:#9ef;box-shadow:0 0 8px #3af;animation:lastpulse calc(700ms / var(--slot-speed,1)) ease-in-out infinite alternate}

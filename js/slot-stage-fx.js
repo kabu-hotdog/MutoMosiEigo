@@ -176,7 +176,18 @@
     d.classList.add('out'); gone(d, 300);
   });
 
-  // ── 温め: 初めて出す演出は 文字（大きい絵文字）の描画・スタイル計算で 1 回目だけ重くなる（カクつき）。
+  // ── リプレイ: 払い出しはなく次のゲームが無料。そろったラインに「REPLAY」（メダルへは飛ばさない） ──
+  S.register('replayPop', function (s, x) {
+    var ln = s.line != null && s.line >= 0 ? document.querySelectorAll('#paylines line')[s.line] : null;
+    var r = (ln || $('#reels')).getBoundingClientRect();
+    var d = mk(U.layer('fly'), 'replaypop', 'REPLAY<small>次のゲームは無料</small>');
+    d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px';
+    gone(d, 1100);
+    return x.sleep(0);
+  });
+  function mk(p, c, h) { return U.mk(p, c, h); }
+
+  // ── 温め:初めて出す演出は 文字（大きい絵文字）の描画・スタイル計算で 1 回目だけ重くなる（カクつき）。
   //    台に入ってすぐ、見えない（opacity .01）部品を一度だけ描いて捨てておく ──
   function prewarm() {
     var l = $('#lcd');
