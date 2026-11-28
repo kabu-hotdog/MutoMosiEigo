@@ -430,3 +430,26 @@ test('publicState は CZ の成否・前兆の enemy を消す', () => {
   assert.deepEqual(E.fromData(st).cz, { left: 4, win: true, winLeft: 2 });
   assert.deepEqual(E.fromData(Object.assign({}, st, { cz: { left: 4, win: true } })).cz, { left: 4 });
 });
+
+test('継続チャレンジ: 残りゲーム数は継続でも終了でも必ず 10G から始まり、1G ずつ減る', () => {
+  assert.equal(SPEC.CHALLENGE_GAMES, 10);
+  const seen = { true: 0, false: 0 };
+  for (let i = 0; i < 2000; i++) {
+    const st0 = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 });
+    let st = E.spin(A, 1, st0, Math.random, 'miss').state;
+    assert.equal(st.mode, 'challenge');
+    seen[st.challenge.win]++;
+    assert.equal(E.publicState(st).challenge.left, 10);
+    let prev = 10;
+    while (st.mode === 'challenge') {
+      const r = E.spin(A, 1, st, Math.random, 'miss'); st = r.state;
+      if (st.mode === 'challenge') { assert.equal(st.challenge.left, prev - 1); prev = st.challenge.left; }
+      else {
+        // 継続は 7 個そろったとき、終了は 10G 消化したとき
+        if (r.cue.reveal === 'continue') assert.ok(r.events.find(e => e.type === 'seven').got >= 7);
+        else assert.equal(prev, 1);
+      }
+    }
+  }
+  assert.ok(seen.true > 0 && seen.false > 0);
+});

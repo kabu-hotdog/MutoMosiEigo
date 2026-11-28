@@ -8,6 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   var PAYOUT = { replay: 3, bell: 8, bellMiss: 1, cherry: 2, watermelon: 6, chance: 1, miss: 0 }; // bellMiss = 押し順ベルを外したとき
   var BET = 3;
+  var CHALLENGE_GAMES = 10; // 継続チャレンジのゲーム数（残りは常にここから数える）
   var MODELS = {
     A: {
       id: 'A', name: '荒い',
@@ -94,5 +95,6 @@
     enemy: { win: [50, 35, 15], lose: [15, 35, 50] }                           // 前兆バトルの敵 1 弱 / 2 中 / 3 強
   };
   return { PAYOUT: PAYOUT, BET: BET, MODELS: MODELS, MACHINES: MACHINES, SETTING_WEIGHTS: SETTING_WEIGHTS,
-           FEED_MIN_GAIN: FEED_MIN_GAIN, FEED_MIN_SETS: FEED_MIN_SETS, HEAT: HEAT };
+           FEED_MIN_GAIN: FEED_MIN_GAIN, FEED_MIN_SETS: FEED_MIN_SETS, HEAT: HEAT,
+           CHALLENGE_GAMES: CHALLENGE_GAMES };
 });

@@ -22,6 +22,9 @@
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
+  // 継続チャレンジで消化したゲーム数（= 台本の添字）。残りは常に CHALLENGE_GAMES から数える。
+  // total がない古い state（DB に残っているもの）は従来どおり台本の長さから数える
+  function playedOf(c) { return (c.total || c.script.length) - c.left; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
@@ -159,7 +162,7 @@
     var truth = false, decideG = 0, push = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
-        st.challenge.script[st.challenge.script.length - st.challenge.left] < 2) koyaku = 'miss';
+        (st.challenge.script[playedOf(st.challenge)] | 0) < 2) koyaku = 'miss';
     var rare = RARE.indexOf(koyaku) >= 0;
     var payout = 0, pendingStop = false, navi = null;
 
@@ -278,14 +281,15 @@
         st.forceReversal = false;
         var win = fr || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
         var sc = Script.sevenScript(win, rng, { forceReversal: fr });
-        st.challenge = { left: sc.script.length, script: sc.script, got: 0, win: win, reversal: sc.reversal };
+        // 残りゲーム数は台本の長さによらず常に CHALLENGE_GAMES（短い台本＝継続、と画面から分からないように）
+        st.challenge = { left: SPEC.CHALLENGE_GAMES, total: SPEC.CHALLENGE_GAMES, script: sc.script, got: 0, win: win, reversal: sc.reversal };
         st.mode = 'challenge';
         events.push({ type: 'challenge_start' });
         cue.bg = 1 + pickWeighted(SPEC.HEAT.bg[win ? 'hit' : 'miss'].slice(1), fxRng); // 開始画面の背景 1〜5
       }
     } else if (mode === 'challenge') {
       var c = st.challenge;
-      var n = c.script[c.script.length - c.left] | 0;
+      var n = c.script[playedOf(c)] | 0;                 // 台本より後のゲームは 0 個（継続の台本は 7 個そろった時点で終わる）
       c.got += n; c.left -= 1;
       cue.sevens = n;
       truth = !!c.win;
