@@ -39,7 +39,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - js/slot-reels.js … 5ラインの停止形。`judge(stops)`、`stopsFor(koyaku, rng, {sevens, sevenLine})`、`bellStops`、
   `bellNext(fixed, reel, rng, {sevens})`（押し順ベルを好きな順で止めるため、1本止めるたびに位置を決める。最後の1本は `{hit, miss}`。全 sevens・全押し順で解があることをテスト済み）。
 - js/slot-scenario.js … 演出シナリオ（純粋）。cue.heat などからタイミングごとの演出ステップを組み立てる。
-- js/slot-stage.js ＋ js/slot-stage-at.js … 演出の部品（DOM・CSS は styles/slot-stage.css）。`SlotStage.play(step)`。
+- js/slot-stage.js ＋ js/slot-stage-at.js ＋ js/slot-stage-fx.js（第3弾）… 演出の部品（DOM・CSS は styles/slot-stage.css）。`SlotStage.play(step)`。`SlotStage.on('step'|'reset', fn)` で再生ごと・ゲームごとの付け足し（筐体ランプ）。
 - js/slot-audio.js … 音（sounds/manifest.json ＋合成音・初期ミュート・BGM）。
 - js/slot-view.js … 液晶（mode ごと）・ナビ ①②③・7メーター・揃ったラインの光・数字のカウント（`countTo`）・AT 終了画面（window.SlotView）。演出の部品は slot-stage。
 - js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-battle, slot-engine, slot-reels, slot-scenario, slot-audio, slot-view, slot-stage, slot-stage-at, slot。
@@ -102,6 +102,20 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - 後告知の間は、液晶・台データ（AT 回数など）・ホールの「AT中」バッジを当たる前の見た目にする。sessionStorage（`slot_hidden_<user>_<台>`）に保存し、ホールへ戻っても隠したまま。本当の state が変わっていたら捨てる。メダル不足で回せなくても告知はする。
 - 数字（メダル・今回・残りG・合計G・AT の獲得・ホールのメダル）は 2 以上変わると 1 ずつ動く（`SlotView.countTo`。約50ms/コマ・合計 約1.5秒まで・差が 150 超なら複数ずつ）。メダルが増えるときは 1 枚ごとに `payout_tick`。
 - 情報は 1 か所だけ: ラベル = 場面名と SET、中央 = 場面の一番大事な数（通常 = ハマりG、CZ = 残りG、決定 = 合計G、AT = 残りG）、下段 = 2 番目（決定・チャレンジの残りG、AT の獲得）、7 の数はメーターだけ、ナビはリールの上の ①②③ だけ、バーはメダル・今回・台データだけ。
+
+### 第3弾（js/slot-stage-fx.js・シナリオは test/slot-scenario-fx3.test.js）
+- **引き戻しゾーン**（mode 'hikimodoshi'）: 液晶 （残りG・獲得）＋帯 （最後は LAST）。抽選ゾーンなので予告あり（）・決着の PUSH は赤以上。成功（reveal hiki_win・winOf に含む）→ その場で「引き戻し！」の虹 → 決定フェーズ。失敗（hiki_lose）→ fail「引き戻しならず……」→ AT 終了画面（at_end）。
+- **再チャレンジ**（reveal 'retry' / challenge_retry・winOf に含む）: （「あと N 個…」→ 割れて「もう一回！！」・メーターを 0 に ）→ 。
+- **延長**（decide_extend）: after に 「延長！ +5G」。
+- **ボーナスタイム**（継続後の残りG・public challenge.bonus）: 継続のゲームは虹の後に （継続確定！ BONUS TIME・最後のゲームで集めきったときは出さない）。ボーナス中は PUSH・予告なし（navi・counter・7テンパイだけ）、seven_bonus ごとに （7 が液晶下段のボーナスカウンターへ飛んで「+NG」）、challenge_bonus_end で （ボーナス +NNG）。液晶は BONUS TIME（満タンで光るメーター・ = (got-7)×sevenOverflowGames）。決定フェーズに入ると合計G を 0 から数え上げる。sevenFly は 7 個目までだけ。
+- **ボタン色変化** （レバー・通常/CZ/引き戻し・赤以上 30%・緑は他の演出があるとき 8%・虹はこのゲームの当選だけ）。**図柄変化** （赤以上 25%・停止後に見えているベル・7 が金/赤金に）。
+- **筐体ランプ**: 左右の列。ふだん静か・AT 琥珀、再生したステップの色まで上がる（青ゆっくり・緑脈・赤チェイス・金点滅・虹は確定演出）。レバー（reset）で戻る。
+- **リーチ目** （当選を告知するゲームの約10%・）: slot.js が （7-BAR-7 / BAR-7-BAR がどこかのラインに見え、judge は小役のまま）で止め、そのラインがうっすら光る。押し順ベル・7 のあるゲーム・形がない小役（スイカ・チャンス目）は出さない。
+- **ドラム式上乗せ**（決定フェーズの uwanose に ・）: 数字が回って止まる。35% で小さい数に一度止まり「まだ…！」→ 本当の G 数へ（回る数字も止まる数以下）。
+- **乱入** （決定フェーズ・AT 本編の +50G 以上・極昇格の 60%）: 速報・ランキングの他人（・esc 済み）が「おめでとう」。
+- **天井カウントダウン**（SlotView・）: 通常時の sinceHit が天井の 50G 前から小さく、最後の 10G は大きく。
+- **プレミア** （AT 当選の約1/50・ で強制。強制メニュー「プレミア演出」は画面だけで AT 当選を強制）: 告知の虹の直後に金のアバター・ランプ全部虹・合成音 。
+- 強制メニューに hiki / retry / extend / premium を追加。確認スクリプトの例: scratchpad の cdp-fx3.js（demo の state を sessionStorage に入れて各場面から始める）。
 
 ### 音（js/slot-audio.js）
 - `SlotAudio.play(name, {pitch, step, volume})` / `bgm('bgm_at' | 'bgm_kiwami' | null)` / `setMuted` / `isMuted` / `setVolume` / `getVolume` / `preview`。初期はミュート（localStorage に記憶）。台の画面に 🔇/🔊 と音量。
