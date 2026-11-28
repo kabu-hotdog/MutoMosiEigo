@@ -77,7 +77,9 @@
       label = STAGE_NAMES[stage] || STAGE_NAMES.day;
       msg = '<span class="big">' + (st.sinceHit | 0) + '</span>G';
       if (battle) {
-        label = battle < 4 ? 'BATTLE ' + battle + '/4' : 'BATTLE 決着';
+        // バトルの長さは見せない（何ゲーム目かだけ）。決着ゲームは「決着」
+        var fin = cue.battleTurn ? !!cue.battleFinal : (cue.battleFinal != null ? !!cue.battleFinal : battle === 4);
+        label = fin ? 'BATTLE 決着' : 'BATTLE ROUND ' + battle;
         ava.className = 'lcd-ava vs';
         ava.innerHTML = '<span>' + esc(opts.avatar || '🐸') + '</span><span class="v">VS</span><span>' + esc(opts.enemy || '👹') + '</span>';
         msg = '';

@@ -184,29 +184,21 @@ test('告知のタイミング: 第3停止 35 / 後告知 50 / バトル 15（�
   assert.ok(Math.abs(nb.stop3 - 0.412) < 0.02 && Math.abs(nb.nextLever - 0.588) < 0.02, JSON.stringify(nb));
 });
 
-test('バトルの勝ち: このゲームは勝利（KO・勝利！）まで、AT確定・CZ突入は次のレバー（2 段階）', () => {
+test('バトルの勝ち: このゲームは勝利（KO・勝利！）まで、AT確定・CZ突入は次のレバー（2 段階・復活は使わない）', () => {
   const rng = seeded(31);
-  let two = 0, rev = 0;
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 3000; i++) {
     const heat = 2 + Math.floor(rng() * 4), cz = rng() < 0.4;
     const cue = { heat, battle: 4, enemy: 2, reveal: cz ? 'cz' : 'at', push: heat };
     const events = cz ? [{ type: 'cz_start' }] : [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }];
     const sc = S.build({ mode: 'normal', stage: 'zencho', heat, koyaku: 'miss', cue, events }, rng);
-    assert.equal(sc.announce, 'nextLever');                         // どちらの形でも告知は次のレバー
+    assert.equal(sc.announce, 'nextLever');
     assert.ok(!sc.after.some(s => s.type === 'rainbow'));
     assert.ok(sc.next.some(s => s.type === 'rainbow' && (cz ? /CZ/ : /AT/).test(s.text)));
-    const fin = sc.after.filter(s => s.type === 'battle' && s.phase === 'finish').pop();
-    if (sc.timing === 'nextLever') { rev++; assert.equal(fin.result, 'lose'); assert.ok(sc.next.some(s => s.type === 'revive')); }
-    else {
-      two++;
-      assert.equal(fin.result, 'win'); assert.equal(fin.to.enemy, 0);
-      assert.ok(sc.after.some(s => s.type === 'telop' && s.text === '勝利！'));
-      assert.ok(!sc.next.some(s => s.type === 'revive'));
-      const pi = sc.after.findIndex(s => s.type === 'push' && s.decisive);
-      if (pi >= 0) assert.ok(sc.after.indexOf(fin) > pi);
-    }
+    assert.ok(!sc.next.some(s => s.type === 'revive') && !sc.after.some(s => s.type === 'revive'));
+    const fin = sc.after.filter(s => s.type === 'battle' && s.phase === 'finish');
+    assert.equal(fin.length, 1); assert.equal(fin[0].result, 'win');
+    assert.ok(sc.after.some(s => s.type === 'telop' && s.text === '勝利！'));
   }
-  assert.ok(two > 1500 && rev > 1500, two + ' ' + rev);
 });
 
 test('後告知: next に復活・確定があり、次のレバーで再生できる', () => {
@@ -392,7 +384,7 @@ test('PUSH は当たりのゲームでも出る（押した後に告知）。PUS
   let winPush = 0;
   for (let i = 0; i < 4000; i++) {
     // 天井（前兆なし・cue.push なし）: 全停止後の PUSH が出ることがある
-    const sc = S.build({ mode: 'normal', stage: 'night', heat: 4, koyaku: 'miss', cue: { heat: 4 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: true }] }, rng);
+    const sc = S.build({ mode: 'normal', stage: 'day', heat: 4, koyaku: 'miss', cue: { heat: 4 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: true }] }, rng);
     const a = sc.after.map(s => s.type);
     if (a.includes('push')) {
       winPush++;
@@ -482,93 +474,82 @@ test('継続チャレンジ: 復活は使わず、7 に関係する演出と決�
 
 module.exports = { simulate };
 
-// ── HP バトル ─────────────────────────────────────────────
-// 4 ゲーム分のバトルを回す（battleHp を次のゲームへ渡す）。koyakus = 各ゲームの小役、win = 決着で勝つか
-function runBattle(rng, { heat, enemy, koyakus, win }) {
-  let hp = null; const games = [];
-  for (let b = 1; b <= 4; b++) {
-    const cue = { heat, battle: b, enemy };
-    if (b === 4) { cue.reveal = win ? 'at' : 'fake'; cue.push = heat; }
-    const events = b === 4 && win ? [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] : [];
-    const sc = S.build({ mode: 'normal', stage: 'zencho', heat, koyaku: koyakus[b - 1], cue, events, battleHp: hp }, rng);
-    games.push(sc); hp = sc.battleHp;
+// ── HP バトル（サーバーの cue.battleTurn を見せる）─────────────────────
+const Battle = require('../js/slot-battle');
+// エンジンと同じやり方で battleTurn 付きの cue を作り、games ゲーム分 build する
+function runBattle(rng, { heat, enemy, koyakus, win, games = 4 }) {
+  let bs = Battle.start(enemy, rng);
+  const out = [];
+  for (let b = 1; b <= games; b++) {
+    const koyaku = koyakus[(b - 1) % koyakus.length];
+    const bt = Battle.turn(bs, { win, gamesLeftIncludingThis: games - b + 1, koyaku, heat }, rng);
+    bs = bt.next;
+    const cue = { heat, battle: b, enemy, battleTurn: { exchanges: bt.exchanges, after: bt.after, hp: { me: bs.me, meMax: bs.meMax, en: bs.en, enMax: bs.enMax } } };
+    if (b === games) { cue.battleFinal = true; cue.reveal = win ? 'at' : 'fake'; cue.push = heat; }
+    const events = b === games && win ? [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] : [];
+    const ctx = { mode: 'normal', stage: 'zencho', heat, koyaku, cue, events };
+    const sc = S.build(ctx, rng);
+    check(sc, ctx);
+    out.push({ sc, bt, cue });
   }
-  return games;
+  return out;
 }
 const hpSteps = sc => ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t].filter(s => s.type === 'hp').map(s => Object.assign({ at: t }, s)));
 
-test('HP バトル: 停止ごとに 1 回ずつ攻防（止まらない）。小役で第3停止が変わる', () => {
+test('HP バトル: 停止ごとの攻防はサーバーの exchanges そのまま（止まらない）。HP の前後がつながる', () => {
   const rng = seeded(41);
-  const want = { cherry: ['enemy', 'crit'], watermelon: ['enemy', 'crit'], chance: ['enemy', 'crit'], replay: ['me', 'dodge'], bell: ['enemy', 'attack'], miss: ['me', 'enemyAttack'] };
-  for (const k of KOYAKU) for (let i = 0; i < 200; i++) {
-    const sc = S.build({ mode: 'normal', stage: 'zencho', heat: i % 6, koyaku: k, cue: { heat: i % 6, battle: 1 + (i % 3), enemy: 1 + (i % 3) }, events: [] }, rng);
-    const h = hpSteps(sc);
-    assert.deepEqual(h.map(s => s.at), ['stop1', 'stop2', 'stop3']);
-    for (const s of h) assert.equal(s.block, false);
-    assert.equal(h[0].target, 'enemy'); assert.equal(h[1].target, 'me');
-    const k3 = [h[2].target, h[2].kind];
-    if (h[2].kind !== 'guard') assert.deepEqual(k3, want[k], k + ' ' + JSON.stringify(k3));
-    assert.ok(sc.battleHp && sc.battleHp.me > 0 && sc.battleHp.enemy > 0);
+  for (let i = 0; i < 600; i++) {
+    const games = 3 + (i % 4);
+    const g = runBattle(rng, { heat: i % 6 === 5 ? 4 : i % 5, enemy: 1 + (i % 3), koyakus: KOYAKU.slice(i % 6).concat(KOYAKU), win: i % 2 === 0, games });
+    let prev = null;
+    for (const { sc, bt } of g) {
+      const h = hpSteps(sc);
+      const ex = ['stop1', 'stop2', 'stop3'].flatMap(t => bt.exchanges[t].map(e => ({ at: t, e })));
+      assert.deepEqual(h.map(s => s.at), ex.map(x => x.at));
+      h.forEach((s, k) => {
+        assert.equal(s.block, false);
+        assert.equal(s.who, ex[k].e.who === 'me' ? 'me' : 'enemy');
+        assert.deepEqual(s.hits, ex[k].e.hits);
+        assert.equal(s.to.me, ex[k].e.hp.me); assert.equal(s.to.enemy, ex[k].e.hp.en);
+        if (k) assert.deepEqual(s.from, h[k - 1].to);
+      });
+      const lv = sc.lever.find(s => s.type === 'battle');
+      if (prev) { assert.equal(lv.hp.me, prev.me); assert.equal(lv.hp.enemy, prev.en); }   // ゲームをまたいで HP がつながる
+      prev = bt.next;
+    }
   }
 });
 
-test('HP バトル: 1〜3 ゲーム目はどちらも 0 にならず、決着で勝ち = 敵 0 / 負け = こちら 0', () => {
+test('HP バトル: 決着の KO は全停止後の battle finish（PUSH の後）。勝ち = 敵 0・負け = こちら 0。バトルの長さは見せない', () => {
   const rng = seeded(42);
   for (let i = 0; i < 1500; i++) {
-    const heat = i % 6, enemy = 1 + (i % 3), win = heat === 5 ? true : rng() < 0.5;
-    const koyakus = [0, 1, 2, 3].map(() => KOYAKU[Math.floor(rng() * KOYAKU.length)]);
-    const g = runBattle(rng, { heat, enemy, koyakus, win });
-    for (let b = 0; b < 4; b++) {
-      for (const s of hpSteps(g[b])) {
-        assert.ok(s.to.me > 0 && s.to.enemy > 0, 'game ' + (b + 1) + ' ' + JSON.stringify(s.to));
-        assert.ok(s.dmg >= 0);
-        if (s.target === 'enemy') assert.equal(s.to.enemy, s.from.enemy - s.dmg); else assert.equal(s.to.me, s.from.me - s.dmg);
-      }
-      if (b < 3) assert.ok(g[b].battleHp.me > 0 && g[b].battleHp.enemy > 0);
+    const heat = i % 6, win = heat === 5 ? true : rng() < 0.5, games = 3 + Math.floor(rng() * 4);
+    const koyakus = [0, 1, 2, 3, 4, 5].map(() => KOYAKU[Math.floor(rng() * KOYAKU.length)]);
+    const g = runBattle(rng, { heat, enemy: 1 + (i % 3), koyakus, win, games });
+    for (let b = 0; b < games - 1; b++) {
+      assert.ok(!g[b].sc.after.some(s => s.type === 'battle' && s.phase === 'finish'));
+      const lv = g[b].sc.lever.find(s => s.type === 'battle');
+      assert.equal(lv.phase, b === 0 ? 'start' : 'round');
     }
-    assert.equal(g[3].battleHp, null);
-    const fin = g[3].after.filter(s => s.type === 'battle' && s.phase === 'finish');
-    assert.ok(fin.length >= 1);
-    const last = fin[fin.length - 1];
-    if (win && g[3].announce !== 'nextLever' && !g[3].after.some(s => s.type === 'revive')) {
-      assert.equal(last.result, 'win'); assert.equal(last.to.enemy, 0); assert.ok(last.to.me > 0);
-    }
-    if (!win) { assert.equal(last.result, 'lose'); assert.equal(last.to.me, 0); assert.ok(last.to.enemy > 0); }
-    // 決着の PUSH があれば、最後の一撃はその後
-    const pi = g[3].after.findIndex(s => s.type === 'push' && s.decisive);
-    if (pi >= 0) assert.ok(g[3].after.indexOf(last) > pi);
+    const last = g[games - 1].sc;
+    assert.equal(last.lever.find(s => s.type === 'battle').phase, games === 1 ? 'start' : 'final');
+    const fin = last.after.filter(s => s.type === 'battle' && s.phase === 'finish');
+    assert.equal(fin.length, 1);
+    assert.equal(fin[0].result, win ? 'win' : 'lose');
+    if (win) { assert.equal(fin[0].to.enemy, 0); assert.ok(fin[0].to.me > 0); } else { assert.equal(fin[0].to.me, 0); assert.ok(fin[0].to.enemy > 0); }
+    assert.equal(fin[0].hits.reduce((a, x) => a + x, 0), win ? fin[0].from.enemy : fin[0].from.me);
+    const pi = last.after.findIndex(s => s.type === 'push' && s.decisive);
+    if (pi >= 0) assert.ok(last.after.indexOf(fin[0]) > pi);
   }
 });
 
-test('HP バトル: 熱いほどこちらの与えるダメージが大きく、受けるダメージが小さい', () => {
+test('HP バトル: battleTurn がない古い応答では攻防を出さない（例外なし）', () => {
   const rng = seeded(43);
-  const mean = heat => {
-    let dealt = 0, taken = 0, n = 0;
-    for (let i = 0; i < 1500; i++) {
-      const sc = S.build({ mode: 'normal', stage: 'zencho', heat, koyaku: 'miss', cue: { heat, battle: 1, enemy: 2 }, events: [] }, rng);
-      for (const s of hpSteps(sc)) { if (s.target === 'enemy') dealt += s.dmg; else taken += s.dmg; }
-      n++;
-    }
-    return { dealt: dealt / n, taken: taken / n };
-  };
-  const m = [0, 1, 2, 3, 4].map(mean);
-  for (let h = 1; h < m.length; h++) {
-    assert.ok(m[h].dealt > m[h - 1].dealt, 'dealt ' + JSON.stringify(m));
-    assert.ok(m[h].taken < m[h - 1].taken, 'taken ' + JSON.stringify(m));
+  for (const b of [1, 2, 3, 4]) {
+    const sc = S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue: { heat: 3, battle: b, enemy: 2 }, events: [] }, rng);
+    assert.equal(hpSteps(sc).length, 0);
+    assert.equal(sc.lever[0].type, 'battle');
   }
-});
-
-test('HP バトル: ときどき「瀕死からの逆転」（勝ち）と「あと一撃届かず」（負け）', () => {
-  const rng = seeded(44);
-  let comeback = 0, near = 0;
-  for (let i = 0; i < 600; i++) {
-    const win = i % 2 === 0;
-    const g = runBattle(rng, { heat: 3, enemy: 2, koyakus: ['miss', 'bell', 'miss', 'bell'], win });
-    const fin = g[3].after.filter(s => s.type === 'battle' && s.phase === 'finish').pop();
-    if (fin.comeback) { comeback++; assert.ok(fin.from.me <= fin.from.meMax * 0.1 + 1, JSON.stringify(fin.from)); }
-    if (fin.nearMiss) { near++; assert.ok(fin.from.enemy <= 4, JSON.stringify(fin.from)); }
-  }
-  assert.ok(comeback > 40 && near > 40, comeback + ' ' + near);
 });
 
 // ── 7 集めの演出 ──────────────────────────────────────────

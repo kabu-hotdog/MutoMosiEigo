@@ -238,32 +238,46 @@
   }
   // ダメージの数字（行の上に浮かぶ）
   function dmgPop(x, row, text, cls) { var d = x.mk(row, 'dmg ' + (cls || ''), text); gone(d, 1000); restart(row, 'hit', 450); }
-  // 1 回の攻防（停止ごと・止まらない）。target = ダメージを受ける側
-  var HP_TEXT = { attack: '攻撃！', crit: '会心の一撃！！', enemyAttack: '敵の攻撃！', dodge: '回避！', guard: 'ガード！' };
-  H.hp = async function (s, x) {
-    var w = hpBars(s.from, s.enemy), mine = s.target === 'enemy', c = s.color | 0;
-    var row = w.querySelector(mine ? '.foe' : '.me');
-    var lab = x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, HP_TEXT[s.kind] || '');
-    gone(lab, 1000);
-    if (s.kind === 'crit') { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
-    await x.sleep(220);
+  // 1 回の攻防（停止ごと・止まらない）。who = 攻撃した側、hits = ダメージ（連続攻撃は 1 発ずつ数字を出して HP を減らす）
+  var HP_TEXT = { me: { hit: '攻撃！', combo: '連続攻撃！！', crit: '会心の一撃！！', guard: '攻撃…ガードされた' },
+                  enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！' } };
+  // from から hits を 1 発ずつ減らしながらバーと数字を出す
+  async function hpHits(x, w, s, mine) {
+    var row = w.querySelector(mine ? '.foe' : '.me'), cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax };
+    var hits = s.hits || [];
+    for (var i = 0; i < hits.length; i++) {
+      if (mine) cur.enemy -= hits[i]; else cur.me -= hits[i];
+      setBars(w, cur);
+      dmgPop(x, row, '-' + hits[i], s.kind === 'crit' || hits.length > 1 && i === hits.length - 1 ? 'crit' : '');
+      if (!mine) shake(false);
+      if (i < hits.length - 1) await x.sleep(170);
+    }
     setBars(w, s.to);
-    if (s.kind === 'dodge') dmgPop(x, w.querySelector('.me'), 'MISS', 'miss');
-    else if (s.dmg > 0) { dmgPop(x, row, '-' + s.dmg, s.kind === 'crit' || s.big ? 'crit' : ''); if (!mine) shake(false); }
-    else dmgPop(x, row, 'GUARD', 'miss');
-    await x.sleep(550);
+  }
+  H.hp = async function (s, x) {
+    var mine = s.who === 'me', c = s.color | 0, w = hpBars(s.from, s.enemy);
+    var txt = (HP_TEXT[mine ? 'me' : 'enemy'] || {})[s.kind] || '';
+    if ((s.hits || []).length > 1) txt = (mine ? '連続攻撃 ' : '敵の連続攻撃 ') + s.hits.length + 'HIT！';
+    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, txt), 1000);
+    if (mine && (s.kind === 'crit' || s.kind === 'combo')) { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
+    await x.sleep(220);
+    if (s.kind === 'dodge') { setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); }
+    else if (!(s.hits || []).length) { setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); }
+    else await hpHits(x, w, s, mine);
+    await x.sleep(450);
   };
 
   H.battle = async function (s, x) {
     var c = s.color | 0, d;
     if (s.hp && s.phase !== 'finish') hpBars(s.hp, s.enemy);
     if (s.phase === 'finish' && s.to) {
-      // 最後の一撃（勝ち = 敵 0・負け = こちら 0）。逆転・あと一撃のドラマを先に
+      // 最後の一撃（サーバーの KO。勝ち = 敵 0・負け = こちら 0）。こちらが瀕死なら「逆転」、敵があと少しなら「あと一撃…」
       var w = hpBars(s.from, s.enemy), win0 = s.result === 'win';
-      if (win0 && s.comeback) { gone(x.mk(L.lcd, 'hp-act mine c4', '瀕死からの逆転！！'), 1000); await x.sleep(800); }
-      if (!win0 && s.nearMiss) { gone(x.mk(L.lcd, 'hp-act theirs', 'あと一撃…！'), 1000); await x.sleep(800); }
-      setBars(w, s.to);
-      dmgPop(x, w.querySelector(win0 ? '.foe' : '.me'), '-' + (s.dmg | 0), 'crit');
+      if (win0 && s.from.me <= s.from.meMax * 0.2) { gone(x.mk(L.lcd, 'hp-act mine c4', '瀕死からの逆転！！'), 1000); await x.sleep(800); }
+      if (!win0 && s.from.enemy <= s.from.enemyMax * 0.15) { gone(x.mk(L.lcd, 'hp-act theirs', 'あと一撃だったのに…！'), 1000); await x.sleep(800); }
+      gone(x.mk(L.lcd, 'hp-act ' + (win0 ? 'mine c4' : 'theirs'), win0 ? 'とどめの' + ((s.hits || []).length > 1 ? s.hits.length + '連撃！！' : '一撃！！') : '敵の猛攻！'), 1000);
+      if (s.hits && s.hits.length) await hpHits(x, w, { from: s.from, to: s.to, hits: s.hits, kind: 'crit' }, win0);
+      else { setBars(w, s.to); dmgPop(x, w.querySelector(win0 ? '.foe' : '.me'), '-' + (s.dmg | 0), 'crit'); }
       gone(x.mk(L.lcd, 'ko' + (win0 ? '' : ' lose'), 'K.O.!!'), 900);
       shake(true);
       await x.sleep(800);
