@@ -5,38 +5,60 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SlotSpec = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  var PAYOUT = { replay: 3, bell: 8, cherry: 2, watermelon: 6, chance: 1, miss: 0 };
+  var PAYOUT = { replay: 3, bell: 8, bellMiss: 1, cherry: 2, watermelon: 6, chance: 1, miss: 0 }; // bellMiss = 押し順ベルを外したとき
   var BET = 3;
   var MODELS = {
     A: {
       id: 'A', name: '荒い',
       replay: 1 / 7.3,
-      bell: 1 / 6.5,                                              // 通常時のベル
+      bell: 1 / 4.5,                                              // 押し順ベル（通常時は 1/6 で 8 枚、外すと 1 枚）
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
       watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
       chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
-      atDirect: [1/708, 1/650, 1/590, 1/530, 1/470, 1/410],       // 通常時の AT 直撃
-      atOnRare: { cherry: 0.02, watermelon: 0.04, chance: 0.20 }, // レア小役を引いた時の AT 当選率
+      atOnRare: { cherry: 0.01, watermelon: 0.03, chance: 0.15 }, // レア小役での AT 当選（前兆 dest at）
+      czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
+      fakeZencho: 1 / 150,                                        // 外れ前兆（ガセ）
+      czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
+      decideGames: 10,                                            // 決定フェーズのゲーム数
+      decideBase: 20,
+      atDirect: [1/900, 1/850, 1/800, 1/750, 1/700, 1/650],       // 通常時の AT 直撃 → 前兆(dest at)
+      czRate: [1/320, 1/305, 1/290, 1/275, 1/260, 1/245],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
-      setGames: 30,                                               // AT 1 セットのゲーム数
-      atBell: 0.62,                                               // AT 中、ベル・ハズレ枠がベルになる割合（押し順ナビ）
-      cont: [0.785, 0.79, 0.795, 0.80, 0.805, 0.81],              // セット継続率
-      uwanose: { cherry: [0.5, 10], watermelon: [0.5, 20], chance: [1, 50] } // [確率, 上乗せG]
+      uwanoseTable: [[0, 60], [10, 22], [20, 9], [30, 5], [50, 2.5], [100, 1.2], [300, 0.3]],       // [G, 重み]
+      uwanoseTableKiwami: [[0, 35], [10, 25], [20, 15], [30, 12], [50, 8], [100, 4], [300, 1]],
+      atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
+      kiwamiOnChance: [0.08, 0.09, 0.10, 0.11, 0.12, 0.13],
+      kiwamiOnReversal: 0.5,
+      freezeOnAt: 1 / 50,
+      cont: [0.75, 0.76, 0.77, 0.78, 0.79, 0.80],                 // 継続チャレンジの継続率
+      contKiwami: [0.88, 0.885, 0.89, 0.895, 0.90, 0.905],
+      endingGain: 2400
     },
     B: {
       id: 'B', name: '甘い',
       replay: 1 / 7.3,
-      bell: 1 / 4.3,
+      bell: 1 / 3.8,
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
-      watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],
-      chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],
-      atDirect: [1/236, 1/218, 1/200, 1/182, 1/164, 1/146],
-      atOnRare: { cherry: 0.02, watermelon: 0.04, chance: 0.20 },
+      watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
+      chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
+      atOnRare: { cherry: 0.01, watermelon: 0.03, chance: 0.15 }, // レア小役での AT 当選（前兆 dest at）
+      czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
+      fakeZencho: 1 / 150,                                        // 外れ前兆（ガセ）
+      czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
+      decideGames: 10,                                            // 決定フェーズのゲーム数
+      decideBase: 10,
+      atDirect: [1/450, 1/430, 1/400, 1/380, 1/350, 1/330],
+      czRate: [1/220, 1/210, 1/200, 1/190, 1/180, 1/170],
       ceiling: 500,
-      setGames: 20,
-      atBell: 0.62,
-      cont: [0.55, 0.57, 0.59, 0.61, 0.63, 0.65],
-      uwanose: { cherry: [0.3, 5], watermelon: [0.3, 10], chance: [1, 20] }
+      uwanoseTable: [[0, 60], [10, 22], [20, 9], [30, 5], [50, 2.5], [100, 1.2], [300, 0.3]],       // [G, 重み]
+      uwanoseTableKiwami: [[0, 35], [10, 25], [20, 15], [30, 12], [50, 8], [100, 4], [300, 1]],
+      atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
+      kiwamiOnChance: [0.08, 0.09, 0.10, 0.11, 0.12, 0.13],
+      kiwamiOnReversal: 0.5,
+      freezeOnAt: 1 / 50,
+      cont: [0.50, 0.52, 0.54, 0.56, 0.58, 0.60],
+      contKiwami: [0.78, 0.79, 0.80, 0.81, 0.82, 0.83],
+      endingGain: 2400
     }
   };
   // 台 1..8 → 機種（1〜4 が A、5〜8 が B）
