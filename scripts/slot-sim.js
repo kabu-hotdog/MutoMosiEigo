@@ -1,5 +1,6 @@
-// スロットの機械割シミュレーション。npm run sim [-- ゲーム数]
+// スロット v2 の機械割シミュレーション。npm run sim [-- ゲーム数]
 // 機種×設定ごとに回して表を出し、目標範囲外があれば exit 1。js/slot-spec.js を変えたら必ず回す。
+// 打ち方: 押し順ベルはナビがあれば正解、なければ 1/6 で正解（それ以外は外れ）。
 const SPEC = require('../js/slot-spec');
 const E = require('../js/slot-engine');
 
@@ -13,43 +14,90 @@ function mulberry32(a) {
   };
 }
 
-// 目標: [設定1の範囲, 設定6の範囲]
+// 目標
 const TARGET = {
-  A: { rate: [[95, 99], [109, 114]], hit: [[300, 350], [220, 260]] },
-  B: { rate: [[95, 99], [105, 110]], hit: [[155, 185], [105, 125]] },
+  A: { rate: [[95, 99], [109, 114]], gain: [330, 520], kiwami: [0.05, 0.25] },
+  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20] },
 };
+const CZ_SUCCESS = [0.28, 0.45];
 
-const GAMES = Number(process.argv[2]) || 3000000;
-let ok = true;
-for (const key of Object.keys(SPEC.MODELS)) {
-  const m = SPEC.MODELS[key];
-  let prevRate = 0;
-  for (let setting = 1; setting <= 6; setting++) {
-    const rng = mulberry32(key.charCodeAt(0) * 100 + setting);
-    let st = E.initialState(), inn = 0, out = 0, hits = 0, normalG = 0, ends = 0, gainSum = 0, setSum = 0;
-    for (let g = 0; g < GAMES; g++) {
-      if (st.mode === 'normal') normalG++;
-      const r = E.spin(m, setting, st, rng);
-      inn += SPEC.BET; out += r.payout; st = r.state;
-      for (const e of r.events) {
-        if (e.type === 'at_win') hits++;
-        if (e.type === 'at_end') { ends++; gainSum += e.gain; setSum += e.sets; }
-      }
+// 1機種・1設定を games ゲーム回して集計する
+function simulate(model, setting, games, seed) {
+  const rng = mulberry32(seed);
+  let st = E.initialState();
+  let inn = 0, out = 0, baseG = 0, atStarts = 0, czStarts = 0, czWins = 0;
+  let ends = 0, gainSum = 0, setSum = 0, kiwamiEnds = 0, endings = 0;
+  const count = evs => {
+    for (const e of evs) {
+      if (e.type === 'at_start') atStarts++;
+      else if (e.type === 'cz_start') czStarts++;
+      else if (e.type === 'at_end') { ends++; gainSum += e.gain; setSum += e.sets; if (e.kiwami) kiwamiEnds++; if (e.ending) endings++; }
     }
-    const rate = out / inn * 100, hit = normalG / hits;
-    const msgs = [];
-    const t = setting === 1 ? 0 : setting === 6 ? 1 : -1;
-    if (t >= 0) {
-      const [rl, rh] = TARGET[key].rate[t], [hl, hh] = TARGET[key].hit[t];
-      if (rate < rl || rate > rh) msgs.push(`機械割が目標 ${rl}〜${rh}% の外`);
-      if (hit < hl || hit > hh) msgs.push(`初当たりが目標 1/${hl}〜1/${hh} の外`);
+  };
+  for (let g = 0; g < games; g++) {
+    const mode = st.mode;
+    if (mode === 'normal' || mode === 'zencho') baseG++;
+    const { settled, result: r } = E.lever(model, setting, st, rng);
+    inn += SPEC.BET;
+    out += r.payout;
+    if (settled) { out += settled.payout; count(settled.events); }
+    count(r.events);
+    if (mode === 'cz' && r.cue.reveal === 'cz_win') czWins++;
+    st = r.state;
+    if (r.pendingStop) {
+      const order = r.navi || (rng() < 1 / 6 ? st.pending.order : null);
+      const s = E.settleStop(model, setting, st, order, rng);
+      out += s.payout; count(s.events); st = s.state;
     }
-    if (rate < prevRate - 0.5) msgs.push('機械割が下の設定より低い');
-    prevRate = rate;
-    if (msgs.length) ok = false;
-    console.log(`${key}(${m.name}) 設定${setting}  機械割 ${rate.toFixed(1)}%  初当たり 1/${hit.toFixed(0)}  ` +
-      `平均獲得 ${(gainSum / ends).toFixed(0)}枚  平均 ${(setSum / ends).toFixed(2)}セット${msgs.length ? '  ✗ ' + msgs.join(' / ') : ''}`);
   }
+  return {
+    rate: out / inn * 100,
+    hit: baseG / atStarts,                 // AT 初当たり（通常時＋前兆の G 数 / AT 開始回数）
+    czRate: baseG / czStarts,              // CZ 当選（1/x）
+    czSuccess: czWins / czStarts,
+    gain: gainSum / ends,
+    sets: setSum / ends,
+    kiwami: kiwamiEnds / ends,
+    ending: endings / ends,
+  };
 }
-console.log(ok ? 'OK: 全て目標範囲内' : 'NG: 目標範囲外あり');
-process.exit(ok ? 0 : 1);
+
+// 目標と照らして ✗ の理由を返す
+function check(key, setting, r, prevRate) {
+  const T = TARGET[key], msgs = [];
+  const t = setting === 1 ? 0 : setting === 6 ? 1 : -1;
+  if (t >= 0 && (r.rate < T.rate[t][0] || r.rate > T.rate[t][1])) msgs.push(`機械割 ${T.rate[t][0]}〜${T.rate[t][1]}% の外`);
+  if (prevRate != null && r.rate < prevRate - 0.5) msgs.push('機械割が下の設定より低い');
+  if (r.gain < T.gain[0] || r.gain > T.gain[1]) msgs.push(`平均獲得 ${T.gain[0]}〜${T.gain[1]} の外`);
+  if (r.czSuccess < CZ_SUCCESS[0] || r.czSuccess > CZ_SUCCESS[1]) msgs.push(`CZ成功率 ${CZ_SUCCESS[0]}〜${CZ_SUCCESS[1]} の外`);
+  if (r.kiwami < T.kiwami[0] || r.kiwami > T.kiwami[1]) msgs.push(`極 ${T.kiwami[0]}〜${T.kiwami[1]} の外`);
+  return msgs;
+}
+
+function format(key, name, setting, r, msgs) {
+  return `${key}(${name}) 設定${setting}  機械割 ${r.rate.toFixed(1)}%  初当たり 1/${r.hit.toFixed(0)}  ` +
+    `CZ 1/${r.czRate.toFixed(0)} 成功${(r.czSuccess * 100).toFixed(0)}%  平均獲得 ${r.gain.toFixed(0)}枚  ` +
+    `平均 ${r.sets.toFixed(2)}ループ  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
+    (msgs.length ? '  ✗ ' + msgs.join(' / ') : '');
+}
+
+function main() {
+  const GAMES = Number(process.argv[2]) || 3000000;
+  let ok = true;
+  for (const key of Object.keys(SPEC.MODELS)) {
+    const m = SPEC.MODELS[key];
+    let prev = null;
+    for (let setting = 1; setting <= 6; setting++) {
+      const r = simulate(m, setting, GAMES, key.charCodeAt(0) * 100 + setting);
+      const msgs = check(key, setting, r, prev);
+      prev = r.rate;
+      if (msgs.length) ok = false;
+      console.log(format(key, m.name, setting, r, msgs));
+    }
+  }
+  console.log(ok ? 'OK: 全て目標範囲内' : 'NG: 目標範囲外あり');
+  process.exit(ok ? 0 : 1);
+}
+
+if (require.main === module) main();
+module.exports = { simulate, check, format, mulberry32, TARGET };
