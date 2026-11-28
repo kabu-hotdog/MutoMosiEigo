@@ -302,3 +302,23 @@ test('上乗せの 7揃い:決定フェーズ・AT の上乗せ＋ハズレの�
     assert.ok(!S.build({ mode: ['normal', 'cz', 'challenge', 'hikimodoshi'][i % 4], heat: 3, koyaku: 'miss', cue: { heat: 3 }, events: [{ type: 'uwanose', games: 100, phase: 'at' }] }, rng).sevenLine);
   }
 });
+
+test('決定フェーズの小さな上乗せ: 毎ゲーム smallUp と counter（止めない）。玉の「…」は出さない。玉・ドラム・7揃いは大きい上乗せだけ', () => {
+  const rng = seeded(83);
+  for (let i = 0; i < 3000; i++) {
+    const heat = i % 6, sm = 1 + (i % 5), big = [0, 0, 10, 30, 100][i % 5];
+    const events = [{ type: 'uwanose', games: sm, phase: 'decide', small: true }].concat(big ? [{ type: 'uwanose', games: big, phase: 'decide' }] : []);
+    const ctx = { mode: 'decide', heat, koyaku: i % 2 ? 'miss' : 'bell', cue: { heat }, events };
+    const sc = S.build(ctx, rng);
+    check(sc, ctx);
+    const su = sc.stop3.filter(s => s.type === 'smallUp');
+    assert.equal(su.length, 1); assert.equal(su[0].amount, sm); assert.equal(su[0].block, false);
+    assert.equal(sc.after.filter(s => s.type === 'counter').reduce((a, s) => a + s.add, 0), sm + big);
+    for (const st of steps(sc)) {
+      if (st.type === 'orb' && st.phase === 'break' && st.empty) assert.ok(st.quiet || st.text !== '…', '「…」が出た');
+      if (st.type === 'uwanose') assert.equal(st.amount, big);
+      if (st.type === 'sevenLineUwanose') assert.equal(st.amount, big);
+    }
+    if (!big) assert.ok(!steps(sc).some(s => s.type === 'uwanose' || s.type === 'sevenLineUwanose'));
+  }
+});

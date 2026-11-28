@@ -58,7 +58,9 @@
     // 上乗せを 7-7-7 で見せる
     'sevenLineUwanose',
     // 違和感・矛盾の演出（仕様 7）
-    'telopGlitch', 'silentStop', 'lampDark', 'lampOnly', 'meterOverflow', 'naviHidden'
+    'telopGlitch', 'silentStop', 'lampDark', 'lampOnly', 'meterOverflow', 'naviHidden',
+    // 決定フェーズの毎ゲームの小さな上乗せ
+    'smallUp'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -490,7 +492,14 @@
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
     naviHidden(out, ctx);
-    var ups0 = allEv(ctx.events, 'uwanose');
+    // 毎ゲームの小さな上乗せ（small: true・+1〜5G / 極 +3〜8G）は軽く「+NG」をカウンターへ（止めない）。
+    // 玉・ドラム・7揃いは大きい上乗せだけ
+    var allUps = allEv(ctx.events, 'uwanose');
+    var smalls = allUps.filter(function (e) { return e.small; }), ups0 = allUps.filter(function (e) { return !e.small; });
+    smalls.forEach(function (e) {
+      add(out, 'stop3', { type: 'smallUp', amount: e.games | 0, sound: 'payout_tick' });
+      add(out, 'after', { type: 'counter', target: 'decide', add: e.games | 0 });
+    });
     if (sevenLineUw(out, ctx, ups0, rng)) {
       // 7 揃いの上乗せ: 玉・ドラムの代わりに、第3停止で「7揃い！ +NG」→ 全停止後に数える
       ups0.forEach(function (e) { add(out, 'after', { type: 'counter', target: 'decide', add: e.games | 0 }); });
@@ -510,7 +519,7 @@
       // （ベル揃いなどのゲームに煽りは足さない。玉の色の変化だけ）
     }
     if (peak > c) { c = peak; add(out, 'stop3', { type: 'orb', phase: 'up', color: c, sound: 'stepup' }); }
-    var ups = allEv(ctx.events, 'uwanose');
+    var ups = ups0;
     if (ups.length) {
       var late = c >= 3 && rng() < 0.25;                                // 後乗せ: 一度「…」に見せてから来る
       add(out, 'stop3', { type: 'orb', phase: 'break', empty: late, color: c, sound: late ? null : 'gako' });
@@ -525,7 +534,8 @@
       }
       intrude(out, ctx, rng);
     } else {
-      add(out, 'stop3', { type: 'orb', phase: 'break', empty: true, color: c, text: '…', sound: null });
+      // 大きい上乗せなし: 玉は静かに消える（「…」の空振りは見せない。小さな上乗せは毎ゲームある）
+      add(out, 'stop3', { type: 'orb', phase: 'break', empty: true, quiet: true, color: c, sound: null });
     }
     decideEnd(out, ctx);
   }

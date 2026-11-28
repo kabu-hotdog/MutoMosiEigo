@@ -24,7 +24,9 @@
     }
     // break
     o.classList.add(s.empty ? 'fizzle' : 'break');
-    if (s.empty) {
+    if (s.empty && s.quiet) {
+      await x.sleep(300);                         // 静かに消える（文字は出さない）
+    } else if (s.empty) {
       var t = x.mk(lcd(), 'orb-msg', esc(s.text || '…'));
       await x.sleep(650); t.remove();
     } else {

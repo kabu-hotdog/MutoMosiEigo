@@ -461,3 +461,8 @@
 .meter.overflow i{background:#fff;color:#d00;box-shadow:0 0 8px #fff}
 .where7{position:absolute;left:0;right:0;top:8px;text-align:center;font-weight:900;font-size:1.3rem;color:#fff;text-shadow:0 0 10px #f33,0 2px 2px #000;animation:pop calc(300ms / var(--slot-speed,1))}
 .navi-marks span.hid{color:#ccc;text-shadow:0 0 8px #f0f}
+
+/* 決定フェーズの毎ゲームの小さな上乗せ（液晶の下から合計G へ） */
+.small-up{position:absolute;left:50%;top:80%;margin-left:-40px;width:80px;text-align:center;font-weight:900;font-size:1.3rem;color:#fff6b0;text-shadow:0 0 8px #fa0,0 2px 2px #000;pointer-events:none;will-change:transform,opacity;animation:smallup calc(700ms / var(--slot-speed,1)) ease-in forwards}
+.small-up small{font-size:.6em}
+@keyframes smallup{0%{transform:scale(.5);opacity:0}25%{transform:scale(1.15);opacity:1}100%{transform:translate(var(--tx,0),var(--ty,-60px)) scale(.6);opacity:.2}}

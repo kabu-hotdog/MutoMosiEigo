@@ -185,6 +185,19 @@
     d.classList.add('out'); gone(d, 300);
   });
 
+  // ── 決定フェーズの小さな上乗せ: 「+NG」が液晶の合計G へ軽く飛ぶ（止めない） ──
+  S.register('smallUp', async function (s, x) {
+    var big = $('#lcd-msg .big'), l = $('#lcd');
+    var d = x.mk(lcd(), 'small-up', '+' + (s.amount | 0) + '<small>G</small>');
+    if (big && l) {
+      var rb = big.getBoundingClientRect(), rl = l.getBoundingClientRect();
+      d.style.setProperty('--tx', Math.round(rb.left + rb.width / 2 - rl.left - rl.width / 2) + 'px');
+      d.style.setProperty('--ty', Math.round(rb.top + rb.height / 2 - rl.top - rl.height * 0.8) + 'px');
+    }
+    gone(d, 750);
+    await x.sleep(700);
+  });
+
   // ── 違和感・矛盾の演出 ──
   // 3. テロップの書き換え: 「残念…」が文字化けのように一瞬 flash（「確定」）に化けて戻る
   S.register('telopGlitch', async function (s, x) {
