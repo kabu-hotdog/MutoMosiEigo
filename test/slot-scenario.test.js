@@ -31,16 +31,22 @@ function check(sc, ctx) {
     if (S.CONFIRM.includes(s.type)) assert.ok(win, '確定演出が外れで出た: ' + s.type + ' ' + JSON.stringify(ctx.cue));
     if (s.color != null) {
       assert.ok(Number.isInteger(s.color) && s.color >= 0 && s.color <= 5, 'color ' + s.color);
-      if (!s.announce) assert.ok(s.color <= heat, `${s.type}@${s.at} color ${s.color} > heat ${heat}`);
+      // 3 回目のカットインは金（赤の熱さでもガセの金がありうる）
+      if (!s.announce && !(s.type === 'cutin' && s.n === 3)) assert.ok(s.color <= heat, `${s.type}@${s.at} color ${s.color} > heat ${heat}`);
     }
-    if (s.type === 'cutin') { assert.ok(s.n >= 1 && s.n <= 3); if (s.n === 3) assert.equal(s.color, 4); }
+    if (s.type === 'cutin') {
+      assert.ok(s.n >= 1 && s.n <= 3);
+      if (s.n === 3) { assert.ok(s.color === 4 || (s.color === 5 && heat === 5)); assert.equal(s.at, 'stop3'); } else assert.equal(s.at, 'lever');
+      if (s.rival) assert.equal(s.n, 3);
+      assert.ok(heat >= 2, 'cutin at heat ' + heat);
+    }
     if (s.type === 'stepup') assert.ok(s.level >= 1 && s.level <= 5);
     if (s.type === 'push' || s.type === 'czPush') assert.ok(['press', 'long', 'mash'].includes(s.kind));
   }
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
@@ -66,7 +72,7 @@ function check(sc, ctx) {
   }
   // 弱い予告（停止ごとの発展なし）はレバーで軽いもの1つまで
   if (!chainStop.length && ['normal', 'zencho'].includes(ctx.mode) && !(ctx.cue || {}).battle) {
-    const light = sc.lever.filter(s => ['telop', 'serif', 'flash', 'zenchoAura', 'cutin', 'stepup', 'tint'].includes(s.type) && !s.announce);
+    const light = sc.lever.filter(s => ['telop', 'serif', 'flash', 'zenchoAura', 'stepup', 'tint'].includes(s.type) && !s.announce);
     assert.ok(light.length <= 1, 'lever light ' + light.map(s => s.type).join(','));
   }
   if (sc.announce === 'nextLever') assert.ok(sc.next.length > 0);
@@ -283,12 +289,12 @@ test('発展: 色は段階的に上がり、カットインは1→2→3（3回�
     const cut = steps(sc).filter(s => s.type === 'cutin').map(s => s.n);
     for (let k = 1; k < cut.length; k++) assert.ok(cut[k] > cut[k - 1], cut.join(','));
     if (cut.includes(3)) gold3++;
-    if (chainColors.filter(c => c >= 0).length >= 3) multi++;
+    if (!cut.length && chainColors.filter(c => c >= 0).length >= 3) multi++;
     const top = Math.max(...chainColors);
     if (top < 4) stall++;
     if (chainColors[3] === 4 && chainColors[2] >= 0 && chainColors[2] <= 2) late++;
   }
-  assert.ok(multi / N > 0.5, 'multi ' + multi);
+  assert.ok(multi / N > 0.3, 'multi ' + multi);
   assert.ok(gold3 > 0 && stall > 0 && late > 0, JSON.stringify({ gold3, stall, late }));
 });
 
@@ -314,6 +320,7 @@ function simulate(modelId, games, seed) {
     const leverOnly = any && !stopFx && !sc.after.length && sc.lever.length > 0;
     if (hidden === 'normal') {
       bump('normal', any);
+      bump('normalCutin', steps(sc).some(x => x.type === 'cutin'));
       bump('normalMultiStop', stopFx);
       bump('normalLeverOnly', leverOnly);
       if (!win && r.cue.heat === 0) bump('normalHeat0Loss', any);
@@ -333,13 +340,15 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
     assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
     assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
-    // 停止ごとの発展は熱いゲームだけ（通常時 5〜8% が目安。上限はエンジンの heat>=3 の割合 約5〜6% で決まる）。ほとんどはレバーだけの軽い予告
-    assert.ok(r.normalMultiStop.rate >= 0.048 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
+    // 停止ごとの発展は熱いゲームだけ（通常時 2.5〜8%。熱いゲームの一部はカットイン（レバー）になる）。ほとんどはレバーだけの軽い予告
+    assert.ok(r.normalMultiStop.rate >= 0.025 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
     // PUSH はアツいときだけ: 通常時 1% 未満、決着のゲームでも半分以下
     assert.ok(r.push_normal.rate < 0.01, m + ' push normal ' + JSON.stringify(r.push_normal));
     for (const k of Object.keys(r).filter(k => k.startsWith('push_decisive_'))) assert.ok(r[k].rate <= 0.65, m + ' ' + k + ' ' + JSON.stringify(r[k]));
     assert.ok(r.normalLeverOnly.rate > 2.5 * r.normalMultiStop.rate, m + ' leverOnly ' + JSON.stringify(r.normalLeverOnly));
     for (const k of ['cz', 'decide', 'at', 'challenge']) if (r[k]) assert.equal(r[k].rate, 1, m + ' ' + k);
+    // カットインは通常時の 約2〜4%
+    assert.ok(r.normalCutin.rate >= 0.02 && r.normalCutin.rate <= 0.04, m + ' cutin ' + JSON.stringify(r.normalCutin));
   }
 });
 
@@ -609,4 +618,29 @@ test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5
     } else assert.ok(!lg);
   }
   assert.ok(rain > 50 && heart > 200, rain + ' ' + heart);
+});
+
+// ── カットイン（レバーで 1〜2 回・2 回なら最後の停止で 3 回目）─────────────
+test('カットイン: 熱さごとの回数の割合・3 回目は 2 回の後だけ・ライバルは 3 回目だけ・青以下は出ない', () => {
+  const rng = seeded(81);
+  const want = { 2: [0.85, 0.15, 0], 3: [0.40, 0.45, 0.15], 4: [0.10, 0.30, 0.60], 5: [0, 0, 1] };
+  for (const heat of [0, 1, 2, 3, 4, 5]) {
+    const cnt = [0, 0, 0], N = 20000; let any = 0;
+    for (let i = 0; i < N; i++) {
+      const win = heat === 5;
+      const sc = S.build({ mode: 'normal', stage: 'day', heat, koyaku: 'miss', cue: { heat }, events: [], win }, rng);
+      const cut = steps(sc).filter(s => s.type === 'cutin');
+      if (heat <= 1) { assert.equal(cut.length, 0); continue; }
+      if (!cut.length) continue;
+      any++;
+      const lever = cut.filter(s => s.at === 'lever'), third = cut.filter(s => s.n === 3);
+      assert.ok(lever.length >= 1 && lever.length <= 2);
+      if (third.length) { assert.equal(lever.length, 2); assert.equal(third[0].at, 'stop3'); assert.equal(third[0].block, true); }
+      if (lever.length === 2) assert.equal(lever[1].color, lever[0].color + 1);
+      for (const s of cut) { assert.equal(s.block, true); if (s.rival) assert.equal(s.n, 3); }
+      cnt[third.length ? 2 : lever.length - 1]++;
+    }
+    if (heat <= 1) continue;
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(cnt[k] / any - want[heat][k]) < 0.03, 'heat ' + heat + ' ' + JSON.stringify(cnt));
+  }
 });

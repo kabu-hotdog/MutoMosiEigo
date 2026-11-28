@@ -19,7 +19,7 @@
 //   - 確定系（rainbow / blackout / freeze / kyuin / revive / reversal777）は win のときだけ。
 //   - announce: true の付かないステップの color は heat を超えない（告知と上乗せの結果表示だけが例外）。
 //   - 頻度: 通常時 約35%・heat 0 の外れ 25〜35%・前兆中 約70%・AT/CZ 中は毎ゲーム何か出る。
-//   - 停止を妨げない: 各ステップに block（真偽）。lever / stop1〜3 で block: true は reelDelay・reelHold・freeze だけ。
+//   - 停止を妨げない: 各ステップに block（真偽）。lever / stop1〜3 で block: true は reelDelay・reelHold・freeze・cutin だけ。
 //     ほかは停止と並行して再生する。after / next は順番に見せる（block: true。counter・leverSound だけ false）。
 //     PUSH は全停止後（after）だけ。決着の PUSH（前兆の決着・CZ/継続チャレンジの最終ゲーム・decisive: true）は色が赤以上のときだけ、
 //     発展の PUSH は頂点が金以上のときに 30%。色 = 熱さ。
@@ -115,6 +115,8 @@
   //   - リールを待たせるもの（reelDelay・reelHold）も赤以上だけ（reelHold は金以上）。
   function chain(out, H, opts, rng) {
     if (rng() >= opts.rate[H]) return -1;
+    // カットインの流れ（通常時・前兆・CZ だけ）。カットインは停止ごとの発展には使わない
+    if (opts.cutins && !opts.battle && rng() < CUTIN_P[H]) return cutinChain(out, H, opts, rng);
     // 頂点の色: 基本は H。途中止まり（金以上 → 1段下。当たりのときは少なめ）。赤の発展が途中で止まるガセは pattern で作る
     var peak = H;
     if (H >= 4 && rng() < (opts.win ? 0.12 : 0.3)) peak = H - 1;
@@ -136,7 +138,7 @@
       else inc = Math.floor(rest / slots) + (rng() < (rest % slots) / slots ? 1 : 0);
       c[i] = c[i - 1] + Math.max(0, Math.min(rest, inc));
     }
-    var family = pickW([['cutin', 35], ['stepup', 30], ['telop', 20], ['mixed', 15]], rng);
+    var family = pickW([['stepup', 45], ['telop', 35], ['mixed', 20]], rng);
     var st = { cut: 0, lv: 0, k: 0 };
     leverExtras(out, peak, rng);
     for (i = 0; i < n; i++) {
@@ -156,6 +158,30 @@
     // 金以上のときだけ、まれに（PUSH はアツいとき限定）
     if (opts.push && peak >= 4 && rng() < 0.3) add(out, 'after', pushStep(peak, rng));
     return peak;
+  }
+
+  // ── カットイン（レバーで 1〜2 回・止められない。2 回なら最後の停止で 3 回目）──
+  // 回数の割合（熱さごと）: 緑 1回85 / 2回止まり15、赤 40 / 45 / 3回15、金 10 / 30 / 60、虹は必ず 3 回（3 回目が虹）。青以下は出さない。
+  // 2 回目は 1 回目より 1 色上。3 回目は金（虹の熱さなら虹）で、ライバル（他人のアバター）は 3 回目だけ。2 回で止まるのはガセ。
+  // レバーのカットインは止められない（block）。3 回目は最後の停止（第3停止）でリールが止まる前に割り込む（block）。
+  var CUTIN_P = [0, 0, 0.06, 0.32, 0.55, 1];   // 熱さごとに、カットインの流れになる割合（通常時の出現 約2〜4%）
+  var CUTIN_N = { 2: [[1, 85], [2, 15], [3, 0]], 3: [[1, 40], [2, 45], [3, 15]], 4: [[1, 10], [2, 30], [3, 60]], 5: [[3, 1]] };
+  function cutinChain(out, H, opts, rng) {
+    var n = pickW(CUTIN_N[H], rng);
+    if (n === 1) {
+      var c = Math.min(4, H === 2 ? 2 : Math.max(2, H - (rng() < 0.5 ? 1 : 0)));
+      add(out, 'lever', { type: 'cutin', n: 1, color: c, rival: false, sound: 'cutin' });
+      return c;
+    }
+    var c2 = Math.max(2, Math.min(H, 4) - (H >= 3 && H < 5 && rng() < 0.35 ? 1 : 0)), c1 = c2 - 1;
+    add(out, 'lever', { type: 'cutin', n: 1, color: c1, rival: false, sound: 'cutin' });
+    add(out, 'lever', { type: 'cutin', n: 2, color: c2, rival: false, sound: 'cutin' });
+    if (n === 3) {
+      var c3 = H >= 5 ? 5 : 4;
+      add(out, 'stop3', { type: 'cutin', n: 3, color: c3, rival: rng() < 0.4, sound: 'cutin' });
+      return c3;
+    }
+    return c2;
   }
 
   // 弱い予告（頂点 0〜2）: レバーで軽いものを1つだけ
@@ -181,7 +207,7 @@
 
   // 発展の本体（家族ごとに続きものにする: カットイン 1→2→3 回、ステップアップの段数）
   function mainStep(family, c, st, opts, rng) {
-    var fam = family === 'mixed' ? ['telop', 'serif', 'cutin', 'stepup'][st.k++ % 4] : family;
+    var fam = family === 'mixed' ? ['telop', 'serif', 'stepup'][st.k++ % 3] : family;
     if (fam === 'stepup' && c >= 1) {
       var lv = [0, 2, 3, 4, 5, 5][c];
       if (c === 1) lv = Math.max(1, Math.min(2, st.lv + 1));
@@ -190,13 +216,7 @@
       st.lv = lv;
       return { type: 'stepup', level: lv, color: [0, 1, 1, 2, 3, 4][lv], sound: 'stepup' };
     }
-    if (fam === 'cutin' || fam === 'stepup') {
-      var nth = st.cut + 1;
-      if (nth >= 3 && c < 4) return { type: 'serif', color: c, text: serifText(c, opts, rng) };   // 3回目は金だけ
-      if (nth > 3) return { type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' };
-      st.cut = nth;
-      return { type: 'cutin', n: nth, color: nth === 3 ? 4 : c, rival: c >= 4 && rng() < 0.5, sound: 'cutin' };
-    }
+    if (fam === 'stepup') return { type: 'serif', color: c, text: serifText(c, opts, rng) };   // 白（0）はステップアップにしない
     if (fam === 'serif') return { type: 'serif', color: c, text: serifText(c, opts, rng) };
     return { type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' };
   }
@@ -375,7 +395,7 @@
       drama = hpBattle(out, ctx, hp, rng);                       // 停止ごとの攻防（チャンス演出の代わり）
     } else {
       // 前兆のステージでは、たまに液晶がざわつく（白）
-      var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5 }, rng);
+      var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5, cutins: true }, rng);
       if (zencho && got < 0 && rng() < 0.25) add(out, 'lever', { type: 'zenchoAura', color: 0 });
     }
     // 前兆の決着ゲーム: PUSH（色 = cue.push）
@@ -393,7 +413,7 @@
     var cue = ctx.cue, H = ctx.heat;
     out.theme = 'cz';
     add(out, 'lever', { type: 'czBand', left: ctx.cz && typeof ctx.cz.left === 'number' ? Math.max(0, ctx.cz.left - 1) : null, color: 0 });
-    chain(out, H, { rate: RATE.cz, win: ctx.win, t5: ctx.t5 }, rng);
+    chain(out, H, { rate: RATE.cz, win: ctx.win, t5: ctx.t5, cutins: true }, rng);
     if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'czPush');
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.reveal === 'cz_lose') add(out, 'after', { type: 'fail', kind: 'cz', text: 'CZ失敗……', sound: 'at_end' });
@@ -573,7 +593,7 @@
 
   // block = リール（停止）を待たせるか。lever / stop1〜3 では reelDelay・reelHold・freeze だけが待たせ、
   // ほかは停止と並行して再生する。after / next（全停止後・次のレバー）は順番に見せるので待たせる（counter・leverSound を除く）
-  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze'];
+  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin'];
   var NOBLOCK_AFTER = ['counter', 'leverSound'];
   function setBlock(out) {
     TIMINGS.concat(['next']).forEach(function (t) {
