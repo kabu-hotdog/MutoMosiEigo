@@ -113,24 +113,27 @@ CREATE TABLE IF NOT EXISTS slot_feed (
 
 ### 機種ごとの目標値
 
+試作シミュレーション（300万G/設定）で合わせた値。
+
 | | 機種A「荒い」(台1〜4) | 機種B「甘い」(台5〜8) |
 |---|---|---|
-| AT 初当たり | 1/350（設定1）〜 1/220（設定6） | 1/180 〜 1/120 |
-| 1セット | 30G、純増 約+2.5枚/G | 20G、純増 約+2枚/G |
-| 継続率 | 80% 〜 86% | 55% 〜 65% |
-| AT 1回の平均獲得 | 約400〜550枚 | 約100〜120枚 |
+| AT 初当たり | 1/324（設定1）〜 1/237（設定6） | 1/168 〜 1/114 |
+| 1セット | 30G | 20G |
+| 継続率 | 78.5% 〜 81% | 55% 〜 65% |
+| AT 1回の平均獲得 | 約355〜470枚（平均4.6〜5.3セット） | 約85〜110枚（平均2.2〜2.8セット） |
+| 通常時の減り | 約1.25枚/G | 約0.6枚/G（ベルが多い。「甘い」） |
 | 天井 | 1000G | 500G |
-| 機械割 | 設定1 約97% 〜 設定6 約112% | 設定1 約97% 〜 設定6 約110% |
+| 機械割 | 設定1 約97% 〜 設定6 約111% | 設定1 約97% 〜 設定6 約107.5% |
 
 - **設定の推理材料**：設定が上がるほど、AT 初当たり確率に加えて **スイカとチャンス目の出現率** が少し上がる。
-- 確率表の細かい数値は `server/slot-spec.js` で決める。`scripts/slot-sim.js` で上の目標値に収まることを確かめてから決定する。
+- 確率表の細かい数値は `js/slot-spec.js` で決める。`scripts/slot-sim.js` で上の目標値に収まることを確かめてから決定する。
 
 ## 構成
 
 | ファイル | 役割 |
 |---|---|
-| `server/slot-spec.js` | 機種A/B の確率表・設定の配分・天井・セットのゲーム数などの定数 |
-| `server/slot-engine.js` | 純粋な関数 `spin(machineSpec, setting, state, rng) → { koyaku, payout, newState, events }`。DB に触れない。`events` には `at_win`、`uwanose:+N`、`set_continue`、`at_end` などを入れる。 |
+| `js/slot-spec.js` | 機種A/B の確率表・設定の配分・天井・セットのゲーム数などの定数（UMD：サーバーの require とブラウザの両方で読む） |
+| `js/slot-engine.js` | （UMD）純粋な関数 `spin(machineSpec, setting, state, rng) → { koyaku, payout, newState, events }`。DB に触れない。`events` には `at_win`、`uwanose:+N`、`set_continue`、`at_end` などを入れる。 |
 | `server/slot-routes.js` | Express のルート（下記の API）。`server.js` から読み込んでマウントする。`initDB` に追加するテーブル定義もここから export する。 |
 | `server.js` | ルートのマウント、`initDB` への追加、`POST /api/points` でのメダル付与、ログインボーナスでのメダル付与 |
 | `slot.html` | ページ（app-shell 共通ヘッダー、theme.css） |
@@ -183,7 +186,7 @@ CREATE TABLE IF NOT EXISTS slot_feed (
 ### メダル付与（既存処理への追加）
 
 - `POST /api/points`：`points` の増加量 `gain > 0` のとき `medals += floor(gain / 10)`。ペアボーナスなど、他人に入る分は対象外。
-- `/api/sync-user`・`/api/login`：`medal_bonus_day != bonusDay()` なら `medals += 50`、`medal_bonus_day = bonusDay()`。既存のポイントのログインボーナスとは別の列で判定する。
+- メダルのログインボーナスは `GET /api/slot/hall`（スロットのページを開いたとき）で付与する：`medal_bonus_day != bonusDay()` なら `medals += 50`、`medal_bonus_day = bonusDay()`。`/api/login` はセッショントークンのユーザーが毎日呼ぶとは限らないため、ログイン処理には入れない。既存のポイントのログインボーナスとは別の列で判定する。
 
 ## 画面（`slot.html`）
 
@@ -210,7 +213,7 @@ CREATE TABLE IF NOT EXISTS slot_feed (
 - **通常時**：
   - 液晶でアバターが歩くステージ。
   - 予告：フラッシュ、リールが止まらない、色の変化。
-  - 連続演出（3〜5G）：アバターと敵のバトル。勝てば AT。AT 当選が決まった後の複数ゲームにまたがって見せる。
+  - 連続演出：アバターと敵のバトル（1ゲームの中で数段階）。勝てば AT。ゲームをまたぐ前兆は作らない。
   - 速報に出ている他人のアバターが出るカットインは激アツ。
   - 第3停止での暗転 → AT 確定＋レインボー。
 - **AT 中**：
@@ -233,6 +236,8 @@ CREATE TABLE IF NOT EXISTS slot_feed (
 
 ## 確認方法
 
+- `slot.html?demo=1`：サーバーを使わず、ブラウザ内でエンジンを回す確認用モード。メダルは保存されず、台の設定を画面に出す。DB に接続できないローカル環境でも、画面と演出を確認できる。
+- `npm test`（`node --test`、追加の依存なし）：エンジン・リール停止形・演出の抽選の単体テスト。
 - `node scripts/slot-sim.js`：機種×設定ごとに数百万ゲームを回し、機械割・AT 初当たり確率・平均獲得枚数・平均連チャン数を表で出す。目標値の範囲外があれば終了コード1。
 - `npm start` で起動してブラウザで確認する（ホール → 台 → 通常時 → 強制 AT → 上乗せ・継続・終了 → 速報とランキングへの反映、救済、メダル不足）。
 - ポイント獲得 → メダル付与、ログインボーナス → メダル付与 も確認する。
