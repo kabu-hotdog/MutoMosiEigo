@@ -294,15 +294,23 @@
     g.pressed[i] = true;
     var nth = ++g.nPressed;
     var steps = (g.sc && g.sc['stop' + nth]) || [];
-    var blk = steps.filter(function (x) { return x.block; }), nb = steps.filter(function (x) { return !x.block; });
-    if (!blk.length) { doStop(g, i, nth); if (nb.length) Stage.background(nb); return; }
+    var blk = steps.filter(function (x) { return x.block; }), nb = steps.filter(function (x) { return !x.block && !x.lock; });
+    var lk = steps.filter(function (x) { return x.lock && !x.block; });
+    if (!blk.length) { doStop(g, i, nth); if (nb.length) Stage.background(nb); if (lk.length) lockAfterStop(g, lk); return; }
     g.holding = true; setStopsEnabled(); Stage.cancelBg();
     Stage.playAll(blk).then(function () {
       g.holding = false;
       if (game !== g) return;
       doStop(g, i, nth);
       if (nb.length) Stage.background(nb);
+      if (lk.length) lockAfterStop(g, lk);
     }, function (e) { g.holding = false; g.err = e; g.done(); });
+  }
+  // lock のステップ（バトルの攻防）: リールは止めたうえで、見せ終わるまで停止ボタンを押せない（オートも待つ）
+  function lockAfterStop(g, lk) {
+    if (game !== g || g.order.length >= 3) { Stage.playAll(lk); return; }   // 最後の停止なら待たない（全停止後に hpDone で待つ）
+    g.holding = true; setStopsEnabled();
+    Stage.playAll(lk).then(function () { g.holding = false; if (game === g) setStopsEnabled(); });
   }
   // 例外は pullLever に渡す（ここで投げるとゲームが止まったままになる）
   function doStop(g, i, nth) {

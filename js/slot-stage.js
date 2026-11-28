@@ -244,18 +244,45 @@
                   enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！', phantom: '敵の攻撃…！？' } };
   // from から hits を 1 発ずつ減らしながらバーと数字を出す。1 発ごとに 数字・バーの段・揺れ・打撃音（間は 約300ms、会心は少し長く光る）
   var HIT_GAP = 300;
+  // 液晶の VS（#lcd-ava.vs の左 = 自分・右 = 敵）。なければ HP バーの名前
+  function fighters() {
+    var v = document.querySelector('#lcd-ava.vs');
+    var sp = v ? v.querySelectorAll('span') : [];
+    var w = L.lcd.querySelector('.hpw');
+    return { me: sp[0] || (w && w.querySelector('.me .nm')), foe: sp[2] || (w && w.querySelector('.foe .nm')) };
+  }
+  // 突進（行って当たって戻る）。ms は全体の長さ、当たるのは 45% の所。phantom はすり抜けて半透明
+  function dash(mine, ms, opts) {
+    opts = opts || {};
+    var f = fighters(), a = mine ? f.me : f.foe, b = mine ? f.foe : f.me;
+    if (!a || !a.animate) return;
+    var ra = a.getBoundingClientRect(), rb = b ? b.getBoundingClientRect() : ra;
+    var dx = (rb.left + rb.width / 2) - (ra.left + ra.width / 2), dy = (rb.top + rb.height / 2) - (ra.top + ra.height / 2);
+    var k = opts.through ? 1.25 : 0.72;
+    var mid = 'translate(' + Math.round(dx * k) + 'px,' + Math.round(dy * k) + 'px) scale(' + (opts.crit ? 1.35 : 1.15) + ')';
+    try {
+      a.animate([{ transform: 'none', opacity: 1 }, { transform: mid, opacity: opts.through ? 0.35 : 1, offset: 0.45 }, { transform: 'none', opacity: 1 }],
+                { duration: ms / spd(), easing: 'ease-in-out' });
+      if (b && !opts.through && !opts.miss) setTimeout(function () {
+        try { b.animate([{ transform: 'none' }, { transform: 'translateX(' + (mine ? 6 : -6) + 'px) rotate(' + (mine ? 8 : -8) + 'deg)' }, { transform: 'none' }], { duration: 180 / spd() }); } catch (e) { /* 無視 */ }
+      }, ms * 0.45 / spd());
+    } catch (e) { /* 古いブラウザは動かさない */ }
+  }
   async function hpHits(x, w, s, mine) {
     var row = w.querySelector(mine ? '.foe' : '.me'), cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax };
     var hits = s.hits || [];
     for (var i = 0; i < hits.length; i++) {
       var crit = s.kind === 'crit' || (hits.length > 1 && i === hits.length - 1);
+      var per = crit ? HIT_GAP + 120 : HIT_GAP;
+      dash(mine, per, { crit: crit });
+      await x.sleep(per * 0.45);
       if (mine) cur.enemy = Math.max(0, cur.enemy - hits[i]); else cur.me = Math.max(0, cur.me - hits[i]);   // 決着の一撃はオーバーキル（0 で止める）
       setBars(w, cur);
       dmgPop(x, row, (hits.length > 1 ? (i + 1) + 'HIT ' : '') + '-' + hits[i], crit ? 'crit' : '');
       snd('battle_hit', { pitch: i, volume: crit ? 1 : 0.75 });
       if (crit) { var f = x.mk(L.lcd, 'flash c' + (mine ? 4 : 3)); gone(f, 450); }
       if (mine) restart(L.lcd, 'hitjolt', 160); else shake(false);
-      if (i < hits.length - 1) await x.sleep(crit ? HIT_GAP + 120 : HIT_GAP);
+      await x.sleep(per * 0.55);
     }
     setBars(w, s.to);
   }
@@ -268,24 +295,27 @@
   QCtx.prototype.mk = function (parent, cls, html) { var d = mk(parent, cls, html); this.els.push(d); return d; };
   QCtx.prototype.sleep = function (ms) { var self = this; return sleep(ms * self.fast).then(function () { if (hpQ.gen !== self.gen) throw CANCEL; }); };
   async function hpRun(s, x) {
+    // BATTLE START の帯が残っていたら消して、突進を見せる
+    Array.prototype.forEach.call(L.lcd.querySelectorAll('.battle.start'), function (n) { n.remove(); });
     var mine = s.who === 'me', c = s.color | 0, w = hpBars(s.from, s.enemy);
     var txt = (HP_TEXT[mine ? 'me' : 'enemy'] || {})[s.kind] || '';
     if ((s.hits || []).length > 1) txt = (mine ? '連続攻撃 ' : '敵の連続攻撃 ') + s.hits.length + 'HIT！';
     gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, txt), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
     if (mine && (s.kind === 'crit' || s.kind === 'combo')) { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
-    await x.sleep(220);
+    await x.sleep(160);
     if (s.kind === 'phantom') {
       // すり抜け: 敵の攻撃がこちらをすり抜ける（ダメージ 0）。幽霊のように半透明で通り過ぎる
       setBars(w, s.to);
       var g = x.mk(L.lcd, 'phantom', esc(cfg.enemy(s.enemy)));
       gone(g, 900);
+      dash(false, 420, { through: true });
       await x.sleep(380);
       dmgPop(x, w.querySelector('.me'), 'MISS…!?', 'miss phantom');
       snd('blackout', { volume: 0.35 });
-    } else if (s.kind === 'dodge') { setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
-    else if (!(s.hits || []).length) { setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
+    } else if (s.kind === 'dodge') { dash(false, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
+    else if (!(s.hits || []).length) { dash(mine, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
     else await hpHits(x, w, s, mine);
-    await x.sleep(450);
+    await x.sleep(280);
   }
   H.hp = function (s) {
     var gen = hpQ.gen, cost = hpCost(s);
@@ -295,7 +325,7 @@
       var x = new QCtx(gen, hpQ.backlog > 3000 ? 0.35 : 1);   // 待ちが長すぎるときは早送り
       return hpRun(s, x).catch(function (e) { if (e !== CANCEL) console.error('[stage] hp', e); });
     }).then(function () { if (gen === hpQ.gen) hpQ.backlog -= cost; });
-    return Promise.resolve();
+    return hpQ.chain;                            // この攻防が見せ終わるまで（lock のステップは slot.js が待つ）
   };
   // 攻防の順番待ちが終わるまで待つ（最大 ms）
   function hpDone(ms) { return Promise.race([hpQ.chain, new Promise(function (r) { setTimeout(r, (ms || 4000) / spd()); })]); }
@@ -319,12 +349,8 @@
     if (s.phase === 'start') {
       d = x.mk(L.lcd, 'battle start', '<div class="bt">BATTLE START!!</div>' + vsHtml(s));
       shake(false); await x.sleep(1300);
-    } else if (s.phase === 'round') {
-      d = x.mk(L.lcd, 'battle round', '<div class="bt">ROUND ' + (s.round | 0) + '</div>' + vsHtml(s));
-      await x.sleep(800);
-    } else if (s.phase === 'final') {
-      d = x.mk(L.lcd, 'battle final', '<div class="bt">決着！！</div>' + vsHtml(s, '', 'glare'));
-      shake(true); await x.sleep(1100);
+    } else if (s.phase === 'round' || s.phase === 'final') {
+      return;                                   // 途中・決着のゲームは HP バーと攻防だけ（帯は出さない）
     } else if (s.phase === 'chance') {
       var mv = { attack: '攻撃！', dodge: '回避！', counter: '反撃！！', special: '必殺技！！！' }[s.move] || 'チャンス！';
       d = x.mk(L.lcd, 'battle chance c' + c + ' mv-' + esc(s.move || 'attack'), vsHtml(s, 'act', s.move === 'dodge' ? '' : 'hit') + '<div class="mv c' + c + '">' + mv + '</div>');

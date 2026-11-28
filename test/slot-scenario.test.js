@@ -507,7 +507,8 @@ test('HP バトル: 停止ごとの攻防はサーバーの exchanges そのま�
       const ex = ['stop1', 'stop2', 'stop3'].flatMap(t => bt.exchanges[t].map(e => ({ at: t, e })));
       assert.deepEqual(h.map(s => s.at), ex.map(x => x.at));
       h.forEach((s, k) => {
-        assert.equal(s.block, false);
+        assert.equal(s.block, false);   // リールは止める
+        assert.equal(s.lock, true);     // 攻防を見せ終わるまで次の停止は押せない
         assert.equal(s.who, ex[k].e.who === 'me' ? 'me' : 'enemy');
         assert.deepEqual(s.hits, ex[k].e.hits);
         assert.equal(s.to.me, ex[k].e.hp.me); assert.equal(s.to.enemy, ex[k].e.hp.en);

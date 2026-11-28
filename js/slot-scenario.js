@@ -310,7 +310,8 @@
         if (ex.who === 'me') cur.en -= d; else cur.me -= d;
         var big = ex.kind === 'crit' || ex.kind === 'combo';
         return { type: 'hp', who: ex.who === 'me' ? 'me' : 'enemy', kind: ex.kind, hits: (ex.hits || []).slice(), from: from, to: hpView(cur, bt),
-                 enemy: e, color: ex.who === 'me' ? (big ? H : Math.min(H, 3)) : 0, sound: big && ex.who === 'me' ? 'gako' : 'battle_hit' };
+                 enemy: e, color: ex.who === 'me' ? (big ? H : Math.min(H, 3)) : 0, sound: big && ex.who === 'me' ? 'gako' : 'battle_hit',
+                 lock: true };   // バトルは大きい演出: 停止の後、この攻防を見せ終わるまで次の停止ボタンを押せない（リールは止める）
       });
     });
     var ko = (bt.after || [])[0];
