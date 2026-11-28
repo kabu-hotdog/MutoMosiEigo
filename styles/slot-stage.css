@@ -444,3 +444,10 @@
 /* ステージ移動の間は液晶の文字をうすく（移動の名前と重ならない） */
 .lcd.stg-moving .lcd-ava,.lcd.stg-moving .lcd-msg,.lcd.stg-moving .lcd-sub,.lcd.stg-moving .lcd-ceil{opacity:.12;transition:opacity calc(150ms / var(--slot-speed,1))}
 .stgchg-t b{background:rgba(0,0,0,.35);border-radius:8px;padding:0 10px}
+
+/* 上乗せを 7-7-7 で見せる */
+.seven-uw{position:absolute;left:0;right:0;top:4%;display:flex;flex-direction:column;align-items:center;pointer-events:none;will-change:transform;animation:pop calc(350ms / var(--slot-speed,1))}
+.seven-uw .s7{font-family:Georgia,serif;font-weight:900;font-size:2.2rem;letter-spacing:.2em;color:#f22;text-shadow:0 0 10px #fff,0 0 18px #f33,0 3px 0 #600}
+.seven-uw .t{font-weight:900;font-size:1.5rem;color:#fff;text-shadow:0 2px 3px #000,0 0 12px var(--hg)}
+.seven-uw .n{font-weight:900;font-style:italic;font-size:3.2rem;line-height:1;color:var(--hc);-webkit-text-stroke:2px #000;text-shadow:0 0 18px var(--hg)}
+.seven-uw .n small{font-size:.5em}

@@ -176,6 +176,14 @@
     d.classList.add('out'); gone(d, 300);
   });
 
+  // ── 上乗せを 7-7-7 で見せる: 揃ったラインが光り「7揃い！ +NG」 ──
+  S.register('sevenLineUwanose', async function (s, x) {
+    var d = x.mk(cab(), 'seven-uw c' + Math.max(3, s.color | 0), '<div class="s7">7 7 7</div><div class="t">7揃い！</div><div class="n">+' + (s.amount | 0) + '<small>G</small></div>');
+    shake(true); burst(cab(), Math.max(4, s.color | 0)); confetti(cab(), 30, (s.color | 0) >= 5);
+    await x.sleep(1500);
+    d.classList.add('out'); gone(d, 300);
+  });
+
   // ── リプレイ: 払い出しはなく次のゲームが無料。そろったラインに「REPLAY」（メダルへは飛ばさない） ──
   S.register('replayPop', function (s, x) {
     var ln = s.line != null && s.line >= 0 ? document.querySelectorAll('#paylines line')[s.line] : null;

@@ -237,3 +237,32 @@ test('リーチ目:当選を告知するゲームの約10%（外れでは出さ�
   const noAt = S.build({ mode: 'normal', heat: 2, cue: { heat: 2 }, events: [], premium: true }, rng);
   assert.ok(!noAt.premium);
 });
+
+test('上乗せの 7揃い: 決定フェーズ・AT の上乗せ＋ハズレのゲームだけ、G 数ごとに 20/30/40/60%。玉・ドラム・+NG の帯の代わり', () => {
+  const rng = seeded(81);
+  const rate = { 10: [0, 0], 20: [0, 0], 30: [0, 0], 50: [0, 0], 100: [0, 0] };
+  for (let i = 0; i < 20000; i++) {
+    const g = [10, 20, 30, 50, 100][i % 5], mode = i % 2 ? 'decide' : 'at', heat = i % 6;
+    const ctx = { mode, heat, koyaku: 'miss', cue: { heat }, events: [{ type: 'uwanose', games: g, phase: mode }] };
+    const sc = S.build(ctx, rng);
+    check(sc, ctx);
+    rate[g][0]++;
+    if (sc.sevenLine) {
+      rate[g][1]++;
+      const st = sc.stop3.find(s => s.type === 'sevenLineUwanose');
+      assert.ok(st && st.amount === g && st.announce);
+      const types = steps(sc).map(s => s.type);
+      assert.ok(!types.includes('orb') && !types.includes('uwanose'), types.join(','));
+      if (mode === 'decide') assert.equal(sc.after.filter(s => s.type === 'counter').reduce((a, s) => a + s.add, 0), g);
+    } else assert.ok(!sc.stop3.some(s => s.type === 'sevenLineUwanose'));
+  }
+  const r = k => rate[k][1] / rate[k][0];
+  assert.ok(Math.abs(r(10) - 0.2) < 0.03 && Math.abs(r(20) - 0.3) < 0.03 && Math.abs(r(30) - 0.4) < 0.03 && Math.abs(r(50) - 0.6) < 0.03 && Math.abs(r(100) - 0.6) < 0.03, JSON.stringify(rate));
+  // ハズレ以外・上乗せなし・通常時/チャレンジには出ない
+  for (let i = 0; i < 3000; i++) {
+    const k = ['replay', 'bell', 'cherry', 'watermelon', 'chance'][i % 5];
+    assert.ok(!S.build({ mode: i % 2 ? 'decide' : 'at', heat: 3, koyaku: k, cue: { heat: 3 }, events: [{ type: 'uwanose', games: 100, phase: 'at' }] }, rng).sevenLine);
+    assert.ok(!S.build({ mode: 'decide', heat: 3, koyaku: 'miss', cue: { heat: 3 }, events: [] }, rng).sevenLine);
+    assert.ok(!S.build({ mode: ['normal', 'cz', 'challenge', 'hikimodoshi'][i % 4], heat: 3, koyaku: 'miss', cue: { heat: 3 }, events: [{ type: 'uwanose', games: 100, phase: 'at' }] }, rng).sevenLine);
+  }
+});

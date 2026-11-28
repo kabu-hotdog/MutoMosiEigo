@@ -288,6 +288,9 @@
   // リーチ目（確定目）: シナリオが選んだゲームだけ、役は同じで「特別な並び」が見える停止形にする（押し順ベル・7 の演出は除く）
   function useReach(g, sc, res) {
     var cue = res.cue || {}, r = null;
+    // 上乗せを 7-7-7 で見せるゲーム（ハズレだけ・押し順ベルではない）: 7-7-7 の形（判定は seven・払い出しなし）
+    if (sc.sevenLine && !g.bell && !res.pendingStop && res.koyaku === 'miss') g.stops = Reels.stopsFor('miss', rng, { sevens: 3, sevenLine: true });
+    else if (sc.sevenLine) sc.stop3 = sc.stop3.filter(function (x) { return x.type !== 'sevenLineUwanose'; });
     if (sc.reach && !g.bell && !res.pendingStop && !cue.sevenLine && !(cue.sevens | 0) && Reels.reachStops) r = Reels.reachStops(res.koyaku, rng);
     if (r) g.stops = r.stops;
     sc.stop3 = sc.stop3.filter(function (x) { if (x.type !== 'reachMe') return true; x.line = r ? r.line : null; return !!r; });

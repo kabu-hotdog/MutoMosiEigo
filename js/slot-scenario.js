@@ -54,7 +54,9 @@
     // 第3弾: ボタン色変化・図柄変化・リーチ目・乱入・プレミア
     'btnTint', 'symGold', 'reachMe', 'intrude', 'premium',
     // 継続後のボーナスタイム
-    'bonusStart', 'bonusSeven', 'bonusEnd'
+    'bonusStart', 'bonusSeven', 'bonusEnd',
+    // 上乗せを 7-7-7 で見せる
+    'sevenLineUwanose'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -116,6 +118,7 @@
     this.announce = null; this.theme = null;
     this.reach = false;   // リーチ目（確定目）の停止形にする（画面が Reels.reachStops で選ぶ）
     this.premium = false; // プレミア演出あり
+    this.sevenLine = false; // 上乗せを 7-7-7 で見せる（画面が stopsFor('miss', { sevenLine }) で止める）
     this.timing = null;   // 告知のタイミングの抽選結果（stop3 / nextLever / battle）。announce は実際に告知を見せる所
   }
   function add(out, timing, step) { out[timing].push(step); return step; }
@@ -463,9 +466,30 @@
     else if (cue.reveal === 'cz_lose') add(out, 'after', { type: 'fail', kind: 'cz', text: 'CZ失敗……', sound: 'at_end' });
   }
 
+  // 上乗せの一部は 7-7-7 で見せる（AT 中・ハズレのゲームだけ。G 数が大きいほど多い）。リールは画面が stopsFor(sevenLine) で止める
+  var SEVEN_UW = [[50, 0.6], [30, 0.4], [20, 0.3], [10, 0.2]];
+  function sevenLineUw(out, ctx, ups, rng) {
+    if (!ups.length || ctx.koyaku !== 'miss') return false;
+    var total = ups.reduce(function (a, e) { return a + (e.games | 0); }, 0), p = 0;
+    for (var i = 0; i < SEVEN_UW.length; i++) if (total >= SEVEN_UW[i][0]) { p = SEVEN_UW[i][1]; break; }
+    if (!(rng() < p)) return false;
+    out.sevenLine = true;
+    var look = uwanoseLook(total, ctx.kiwami);
+    add(out, 'stop3', { type: 'sevenLineUwanose', amount: total, color: look.color, sound: total >= 50 ? 'kyuin' : 'gako', announce: true });
+    return true;
+  }
+
   function sceneDecide(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
+    var ups0 = allEv(ctx.events, 'uwanose');
+    if (sevenLineUw(out, ctx, ups0, rng)) {
+      // 7 揃いの上乗せ: 玉・ドラムの代わりに、第3停止で「7揃い！ +NG」→ 全停止後に数える
+      ups0.forEach(function (e) { add(out, 'after', { type: 'counter', target: 'decide', add: e.games | 0 }); });
+      intrude(out, ctx, rng);
+      decideEnd(out, ctx);
+      return;
+    }
     // 上乗せチャンスの玉: 低い色で出て、停止ごとに色が上がる（熱さまで。たまに途中止まり）
     var peak = H;
     if (H >= 2 && rng() < 0.15) peak = H - 1;
@@ -495,6 +519,9 @@
     } else {
       add(out, 'stop3', { type: 'orb', phase: 'break', empty: true, color: c, text: '…', sound: null });
     }
+    decideEnd(out, ctx);
+  }
+  function decideEnd(out, ctx) {
     // 延長（決定フェーズの最後・1回だけ）: 「延長！ +5G」
     var ext = findEv(ctx.events, 'decide_extend');
     if (ext || ctx.cue.reveal === 'extend') {
@@ -509,7 +536,8 @@
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
     atTeaser(out, ctx, rng);
     var ups = allEv(ctx.events, 'uwanose');
-    for (var u = 0; u < ups.length; u++) {
+    var seven = sevenLineUw(out, ctx, ups, rng);
+    for (var u = 0; u < ups.length && !seven; u++) {
       var g = ups[u].games | 0, look = uwanoseLook(g, ctx.kiwami);
       add(out, 'after', { type: 'uwanose', amount: g, size: look.size, color: look.color, shake: look.shake, kiwami: !!ctx.kiwami,
                           late: false, phase: 'at', cutin: true, sound: g >= 50 ? 'uwanose_big' : 'uwanose_small', announce: true });
