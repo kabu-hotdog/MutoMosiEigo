@@ -432,6 +432,7 @@
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
+      if (!cue.battle) Stage.endBattle();               // バトルが終わったら HP バーを片付ける（バトル中はゲームをまたいで残す）
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
       if (pendingNext) {
         await revealPending();
@@ -439,7 +440,8 @@
       }
       var hide = sc.announce === 'nextLever' && sc.next.length > 0; // このゲームの当たりを次のレバーまで隠す
       // ゲーム中の液晶: 回す前の state にこのゲームのステージ・バトルを重ねる
-      View.render(Object.assign({}, before, { stage: cue.stage || before.stage }), viewOpts(cue));
+      // バトル中は見えているステージのまま（決着のゲームは cue.stage が決着後の昼になるので、それを使うと決着が分かってしまう）
+      View.render(Object.assign({}, before, { stage: cue.battle ? (before.stage || cue.stage) : (cue.stage || before.stage) }), viewOpts(cue));
       if (res.navi) {
         View.navi(res.navi, []);                     // ナビはリールの上の ①②③ だけ（液晶には重ねて出さない）
       } else if (res.settledPayout != null) {

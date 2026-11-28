@@ -230,12 +230,12 @@
   function hpBars(hp, e) {
     var w = L.lcd.querySelector('.hpw');
     if (!w) {
-      w = mk(L.lcd, 'hpw keep',
+      w = mk(L.lcd, 'hpw',            // ゲームをまたいで残す（reset では消さない。バトルが終わったら endBattle）
         '<div class="hpr foe"><span class="nm"></span><div class="hpbar"><i></i><b></b></div></div>' +
         '<div class="hpr me"><span class="nm"></span><div class="hpbar"><i></i><b></b></div></div>');
     }
     var ek = Math.max(1, Math.min(3, e | 0 || 1));
-    w.className = 'hpw keep e' + ek;
+    w.className = 'hpw e' + ek;
     w.querySelector('.foe .nm').textContent = cfg.enemy(ek);
     w.querySelector('.me .nm').textContent = cfg.avatar();
     if (hp) setBars(w, hp);
@@ -509,10 +509,12 @@
   // 付け足しの見た目（筐体ランプなど）: on('step', fn(step)) = ステップの再生ごと、on('reset', fn) = ゲームごとの片付け
   var hooks = { step: [], reset: [] };
   function on(evt, fn) { if (hooks[evt]) hooks[evt].push(fn); }
+  // バトルが終わった（このゲームはバトルではない）: HP バーを片付ける
+  function endBattle() { init(); Array.prototype.forEach.call(L.lcd.querySelectorAll('.hpw'), function (n) { n.remove(); }); }
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {
-    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register, on: on, hpDone: hpDone,
+    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register, on: on, hpDone: hpDone, endBattle: endBattle,
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,
