@@ -537,7 +537,9 @@ test('HP バトル: 決着の KO は全停止後の battle finish（PUSH の後�
     assert.equal(fin.length, 1);
     assert.equal(fin[0].result, win ? 'win' : 'lose');
     if (win) { assert.equal(fin[0].to.enemy, 0); assert.ok(fin[0].to.me > 0); } else { assert.equal(fin[0].to.me, 0); assert.ok(fin[0].to.enemy > 0); }
-    assert.equal(fin[0].hits.reduce((a, x) => a + x, 0), win ? fin[0].from.enemy : fin[0].from.me);
+    // 決着の一撃: 減った HP（dealt）= 残り HP。乱数のダメージ（hits）はそれ以上でよい（オーバーキルを見せる）
+    assert.equal(fin[0].dealt, win ? fin[0].from.enemy : fin[0].from.me);
+    assert.ok(fin[0].hits.reduce((a, x) => a + x, 0) >= fin[0].dealt);
     const pi = last.after.findIndex(s => s.type === 'push' && s.decisive);
     if (pi >= 0) assert.ok(last.after.indexOf(fin[0]) > pi);
   }

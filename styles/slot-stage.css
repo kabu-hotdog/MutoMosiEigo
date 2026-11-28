@@ -425,3 +425,8 @@
 .stepup,.cutin .ch,.cutin .band,.telop span,.rainbow-ov .rt,.roul7,.uwanose .uw-num,.hp-act,.dmg{will-change:transform}
 .stg-warm{position:absolute;inset:0;opacity:.01;pointer-events:none;overflow:hidden;z-index:0}
 .stg-warm *{animation:none!important;transition:none!important}
+
+/* HP バトル: 敵の攻撃のすり抜け（phantom） */
+.phantom{position:absolute;left:60%;top:30%;font-size:56px;line-height:1;opacity:.45;filter:grayscale(.6) blur(.5px);will-change:transform,opacity;animation:phantom calc(900ms / var(--slot-speed,1)) ease-in forwards}
+@keyframes phantom{0%{transform:translateX(0);opacity:.55}60%{opacity:.35}100%{transform:translateX(-260px);opacity:0}}
+.dmg.phantom{color:#cfe;font-style:italic;opacity:.85;text-shadow:0 0 10px #9cf,0 2px 2px #000}

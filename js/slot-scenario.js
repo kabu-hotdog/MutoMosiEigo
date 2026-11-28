@@ -291,7 +291,8 @@
   // 決着ゲームか: cue.battleFinal（battleTurn がない古い応答は battle === 4）
   function isFinal(cue) { return cue.battleTurn ? !!cue.battleFinal : (cue.battleFinal != null ? !!cue.battleFinal : cue.battle === 4); }
   function hpView(cur, bt) { return { me: cur.me, meMax: bt.hp.meMax, enemy: cur.en, enemyMax: bt.hp.enMax }; }
-  function hitsSum(ex) { return (ex.hits || []).reduce(function (a, b) { return a + (b | 0); }, 0); }
+  // 実際に減った HP（dealt があればそれ。決着の一撃はオーバーキルがあるので hits の合計より小さいことがある）
+  function hitsSum(ex) { return ex.dealt != null ? ex.dealt | 0 : (ex.hits || []).reduce(function (a, b) { return a + (b | 0); }, 0); }
   // cue.battleTurn → { start: このゲームの前の HP, stops: { stop1: [step], ... }, ko: { from, to, hits, kind, who } | null }
   function battlePlan(ctx) {
     var bt = ctx.cue.battleTurn, H = ctx.heat, e = ctx.enemy;
@@ -316,7 +317,7 @@
     if (ko) {
       var from = hpView(cur, bt), d = hitsSum(ko);
       if (ko.who === 'me') cur.en -= d; else cur.me -= d;
-      plan.ko = { from: from, to: hpView(cur, bt), hits: (ko.hits || []).slice(), kind: ko.kind, who: ko.who };
+      plan.ko = { from: from, to: hpView(cur, bt), hits: (ko.hits || []).slice(), kind: ko.kind, who: ko.who, dealt: d };
     }
     return plan;
   }
@@ -327,6 +328,7 @@
       if (s.type !== 'battle' || s.phase !== 'finish') return;
       s.from = plan.ko.from; s.to = plan.ko.to; s.hits = plan.ko.hits; s.kind = plan.ko.kind;
       s.dmg = plan.ko.hits.reduce(function (a, b) { return a + b; }, 0);
+      s.dealt = plan.ko.dealt;   // 実際に減った HP（= 残り HP。hits はオーバーキルのことがある）
     });
   }
 
