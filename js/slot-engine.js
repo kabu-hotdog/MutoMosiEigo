@@ -256,10 +256,9 @@
       if (st.sinceHit >= model.ceiling) {
         startAT(model, st, events, false, true);           // 天井は前兆を経ずに AT
       } else {
-        // 液晶ステージ: 30G ごとに day → evening → night → day。天井の 80% を超えたら night 固定
+        // 液晶ステージ: 天井の 80% を超えたら night 固定。それ以外の移り変わりは下（6.）で fxRng で引く
         if (st.sinceHit > model.ceiling * 0.8) st.stage = 'night';
         else if (STAGES.indexOf(st.stage) < 0) st.stage = 'day';
-        else if (st.sinceHit % 30 === 0) st.stage = STAGES[(STAGES.indexOf(st.stage) + 1) % STAGES.length];
         if (dest) startZencho(model, st, dest, rng, force);
       }
       truth = (!!dest && dest !== 'fake') || inAT(st.mode);
@@ -410,6 +409,24 @@
     var scene = mode === 'zencho' ? 'normal' : mode;   // 'hikimodoshi' は HEAT.hikimodoshi
     cue.heat = scene === 'decide' ? decideHeat(decideG, fxRng) : heatOf(SPEC.HEAT[scene], truth, fxRng);
     if (push) cue.push = cue.heat;                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
+
+    // 6. 液晶ステージの移り変わり（見た目だけの示唆。結果が全部決まった後に fxRng で引く）。
+    // 通常時・前兆中（前兆ステージに入る前）に、本物の前兆（行き先 AT/CZ）やこのゲームの当選なら上がりやすく、
+    // そうでなければ昼に戻りやすい → 夕・夜ほど本物の前兆が多い。天井の 80% 超（夜固定）・決着のゲームでは動かさない
+    cue.stageChange = null;
+    if ((mode === 'normal' || mode === 'zencho') && (st.mode === 'normal' || st.mode === 'zencho') && !cue.reveal &&
+        STAGES.indexOf(st.stage) >= 0) {
+      if (st.sinceHit > model.ceiling * 0.8) {
+        // 深いハマり: 夜で固定（前兆中も、前兆ステージに入るまでは夜）
+        if (state.stage !== 'night') cue.stageChange = 'up';
+        st.stage = 'night';
+      } else {
+        var real = st.mode === 'zencho' && (st.zencho.dest === 'at' || st.zencho.dest === 'cz');
+        var T = SPEC.STAGE_MOVE[real ? 'hit' : 'miss'], si = STAGES.indexOf(st.stage), sr = fxRng();
+        if (sr < T.up) { if (si < STAGES.length - 1) { st.stage = STAGES[si + 1]; cue.stageChange = 'up'; } }
+        else if (sr < T.up + T.down && si > 0) { st.stage = 'day'; cue.stageChange = 'down'; }
+      }
+    }
 
     cue.stage = st.stage;
     return { koyaku: koyaku, payout: payout, pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };

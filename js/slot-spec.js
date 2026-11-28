@@ -9,6 +9,9 @@
   var PAYOUT = { replay: 3, bell: 8, bellMiss: 1, cherry: 2, watermelon: 6, chance: 1, miss: 0 }; // bellMiss = 押し順ベルを外したとき
   var BET = 3;
   var CHALLENGE_GAMES = 10; // 継続チャレンジのゲーム数（残りは常にここから数える）
+  // 液晶ステージ（昼→夕→夜）の移り変わり（1ゲームあたり。見た目だけ）。hit = 本物の前兆（行き先 AT/CZ）中、miss = それ以外。
+  // up = 1段上がる、down = 昼に戻る
+  var STAGE_MOVE = { hit: { up: 0.12, down: 0.01 }, miss: { up: 0.03, down: 0.04 } };
   var MODELS = {
     A: {
       id: 'A', name: '荒い',
@@ -107,5 +110,5 @@
   };
   return { PAYOUT: PAYOUT, BET: BET, MODELS: MODELS, MACHINES: MACHINES, SETTING_WEIGHTS: SETTING_WEIGHTS,
            FEED_MIN_GAIN: FEED_MIN_GAIN, FEED_MIN_SETS: FEED_MIN_SETS, HEAT: HEAT,
-           CHALLENGE_GAMES: CHALLENGE_GAMES };
+           CHALLENGE_GAMES: CHALLENGE_GAMES, STAGE_MOVE: STAGE_MOVE };
 });

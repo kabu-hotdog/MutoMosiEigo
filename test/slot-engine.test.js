@@ -413,7 +413,9 @@ test('熱さの乱数（fxRng）を変えても結果は同じ', () => {
       const lv = E.lever(B, 6, st, rng, undefined, fx);
       const r = lv.result; st = r.state;
       if (r.pendingStop) st = E.settleStop(B, 6, st, r.navi || null, rng).state;
-      log.push(r.koyaku + r.payout + JSON.stringify(r.events) + JSON.stringify(E.publicState(st)) + (r.cue.reveal || ''));
+      // 液晶ステージ（stage）は fxRng で引く見た目の示唆なので比べない（結果と秘密でない状態はすべて比べる）
+      const pub = E.publicState(st); delete pub.stage;
+      log.push(r.koyaku + r.payout + JSON.stringify(r.events) + JSON.stringify(pub) + (r.cue.reveal || ''));
     }
     return log;
   };
@@ -660,4 +662,64 @@ test('再チャレンジ・延長: publicState に秘密を出さない・fromDa
   assert.ok(!q.includes('forceRetry') && !q.includes('forceExtend'));
   const d = E.fromData(st);
   assert.equal(d.forceRetry, true); assert.equal(d.forceExtend, true); assert.equal(d.challenge.retry, true);
+});
+
+// ---- ステージ（見た目だけの示唆。fxRng で引く）----
+function stageRun(M, setting, n, seedRng, fxRng, onGame) {
+  let st = E.initialState();
+  for (let i = 0; i < n; i++) {
+    const before = st;
+    const { result: r } = E.lever(M, setting, st, seedRng, undefined, fxRng);
+    st = r.state;
+    if (st.pending) st = E.settleStop(M, setting, st, null, seedRng).state;
+    onGame(before, r, st);
+  }
+}
+
+test('ステージ: 変化は 1 段上がる・day に戻る・そのまま のどれか。cue.stageChange と一致', () => {
+  const ORDER = ['day', 'evening', 'night'];
+  let ups = 0, downs = 0;
+  stageRun(A, 1, 60000, Math.random, Math.random, (b, r, st) => {
+    const fromN = b.mode === 'normal' || b.mode === 'zencho', toN = st.mode === 'normal' || st.mode === 'zencho';
+    if (!fromN || !toN || r.cue.reveal || b.stage === 'zencho' || st.stage === 'zencho') return;
+    if (st.sinceHit > A.ceiling * 0.8) { assert.equal(st.stage, 'night'); return; }
+    const i = ORDER.indexOf(b.stage), j = ORDER.indexOf(st.stage);
+    assert.ok(j === i || j === i + 1 || j === 0, b.stage + '→' + st.stage);
+    if (j === i) assert.equal(r.cue.stageChange, null);
+    else if (j === i + 1) { assert.equal(r.cue.stageChange, 'up'); ups++; }
+    else { assert.equal(r.cue.stageChange, 'down'); downs++; }
+    assert.equal(r.cue.stage, st.stage);
+  });
+  assert.ok(ups > 100 && downs > 100);
+});
+
+test('ステージ: 夜ほど本物の前兆（行き先 AT/CZ）が多い', () => {
+  const cnt = { day: [0, 0], evening: [0, 0], night: [0, 0] };
+  stageRun(A, 1, 300000, Math.random, Math.random, (b, r, st) => {
+    if (!(st.mode === 'normal' || st.mode === 'zencho') || !cnt[st.stage] || st.sinceHit > A.ceiling * 0.8) return;
+    const real = st.mode === 'zencho' && (st.zencho.dest === 'at' || st.zencho.dest === 'cz');
+    cnt[st.stage][0]++; if (real) cnt[st.stage][1]++;
+  });
+  const p = k => cnt[k][1] / cnt[k][0];
+  assert.ok(p('night') > 1.5 * p('day'), `night ${p('night')} day ${p('day')}`);
+  assert.ok(p('evening') > p('day'), `evening ${p('evening')} day ${p('day')}`);
+});
+
+test('ステージ: 天井の 80% を超えたら夜で固定', () => {
+  for (let i = 0; i < 300; i++) {
+    const st = Object.assign(E.initialState(), { sinceHit: Math.floor(A.ceiling * 0.8) + 1, stage: 'day' });
+    const r = E.spin(A, 1, st, hi, 'miss', Math.random);
+    assert.equal(r.state.stage, 'night');
+  }
+});
+
+test('ステージ: 結果（小役・state）は fxRng によらない', () => {
+  const seq = () => { let a = 12345; return () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }; };
+  const outs = [];
+  for (const fx of [() => 0, () => 0.999, Math.random]) {
+    const rng = seq(); const ks = [];
+    stageRun(A, 1, 3000, rng, fx, (b, r, st) => ks.push(r.koyaku + st.mode + st.sinceHit));
+    outs.push(ks.join());
+  }
+  assert.equal(outs[0], outs[1]); assert.equal(outs[1], outs[2]);
 });

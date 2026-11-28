@@ -58,7 +58,8 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
 - **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
-- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
+- **液晶ステージ（昼・夕・夜）は示唆**: 通常時・前兆中（前兆ステージ前）に毎ゲーム fxRng で 1段上がる / 昼に戻る を引く（`SPEC.STAGE_MOVE`: 本物の前兆＝行き先 AT/CZ 中は up 12%・down 1%、それ以外は up 3%・down 4%）。夜ほど本物の前兆が多い（設定1で 本物の前兆の割合 A 昼4%・夕11%・夜20%、B 昼10%・夕24%・夜42%）。天井の 80% 超は夜固定、AT 開始・CZ 終了・ガセ前兆の決着で昼に戻る。結果には影響しない（fxRng）。
+- **cue**: `{ stage, stageChange('up'|'down'|null・ステージが変わったゲーム), battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
 - **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
 - force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ `hiki`（次の AT 終了を成功確定の引き戻しゾーンに）/ `retry`（次の継続チャレンジ失敗を再チャレンジに）/ `extend`（次の決定フェーズを延長）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
 
