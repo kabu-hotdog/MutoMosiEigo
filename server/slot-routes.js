@@ -115,8 +115,10 @@ async function applyEvents(client, today, machineId, uid, koyaku, events, countG
   return stats;
 }
 
-function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
-  // ホール: 台データ・自分の状態・所持メダル・速報・ランキング。1日1回のメダルボーナスもここで付ける
+function mount(app, { pool, auth, getFlags, bonusDay, isAdmin, ready }) {
+  // 起動直後（初回デプロイ）はテーブル作成が裏で走っているので、スロットの API はそれを待ってから動く
+  if (ready) app.use('/api/slot', async (req, res, next) => { await ready(); next(); });
+  // ホール:台データ・自分の状態・所持メダル・速報・ランキング。1日1回のメダルボーナスもここで付ける
   app.get('/api/slot/hall', auth, async (req, res) => {
     if ((await getFlags()).siteLocked) return res.status(423).json({ error: 'サイトがロック中です' });
     const uid = req.user.id, today = bonusDay();

@@ -1865,7 +1865,7 @@ app.get('/api/roadmaps', (req, res) => {
 });
 
 // スロット（server/slot-routes.js）
-slot.mount(app, { pool, auth, getFlags, bonusDay, isAdmin: u => u.email === 'kabu6113450@gmail.com' });
+slot.mount(app, { pool, auth, getFlags, bonusDay, isAdmin: u => u.email === 'kabu6113450@gmail.com', ready: () => ensureInit() });
 app.use(express.static('.'));
 
 // ── 起動 ──────────────────────────────────────────────────────
