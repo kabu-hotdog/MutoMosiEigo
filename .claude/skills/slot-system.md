@@ -14,7 +14,7 @@
 ```
 normal ─(AT/CZ当選・ガセ)→ zencho(前兆 8〜32G・最後の4Gはバトルのことも) ─決着→ cz(A 10G / B 6G) or decide or normal(ガセ)
 cz ─成功→ decide ／ 失敗→ normal
-decide(決定フェーズ10G・AT のG数を積む・最後に延長 25%/極40% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個) ─継続→ decide(atSets+1)
+decide(決定フェーズ10G・AT のG数を積む・最後に延長 25%/極40% で +5G 1回) → at(AT本編・ナビ) → challenge(継続チャレンジ 残り常に10G・7を7個。7個で継続確定→残りはボーナスタイム: 超えた7×A10G/B5G を次の decide に上乗せ) ─10G後→ decide(atSets+1)
                                                        失敗 ─再チャレンジ(約15%・1回だけ・開始時に決定)→ challenge(メーター0・10G)
                                                        └失敗→ hikimodoshi
 hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約20%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
@@ -26,7 +26,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 
 ## 小役・押し順ベル・5ライン
 - 5ライン（中・上・下・斜め↘・斜め↗）。チェリーは左リール3段のどこか。
-- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.58・B 1/1.78、極なら `atBellKiwami` = A 1/1.29・B 1/1.42 でその分ハズレが減る。AT 純増 A 約2.6・B 約2.2枚/G、極 A 約3.7・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
+- 押し順ベル（通常時・前兆・CZ は `bell` = A 約1/2.2・B 1/2。AT 中＝decide/at/challenge は `atBell` = A 1/1.6・B 1/1.8、極なら `atBellKiwami` = A 1/1.3・B 1/1.42 でその分ハズレが減る。AT 純増 A 約2.5・B 約2.2枚/G、極 A 約3.7・B 約3.4枚/G。引き戻しゾーンは通常時と同じ `bell`）: 正解の順列は6通りから抽選。正解8枚・外れ1枚。
   ナビは decide/at/challenge だけ。通常時・前兆・CZ は自力（1/6）。
 - 2段階 API: spin で抽選（払い出し保留・`pendingStop: true`）→ 3本止めた後に stop で精算。
   stop を呼ばずに次の spin が来たら（ページを閉じた等）、Engine.lever が「外れ（1枚）」で精算してから回す（`settledPayout` / `settledEvents`）。
@@ -57,7 +57,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
   - 1 トランザクション（users FOR UPDATE → slot_state FOR UPDATE → 設定確保 → lever → 保存）。0.4秒未満の連続は 429（DB の時計）。メダル不足は精算前のメダルで判定（400 no_medals）。
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
-- **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
+- **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ（ボーナスタイム中は `{left, got, bonus:true}`）。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
 - **液晶ステージ（昼・夕・夜）は示唆**: 通常時・前兆中（前兆ステージ前）に毎ゲーム fxRng で 1段上がる / 昼に戻る を引く（`SPEC.STAGE_MOVE`: 本物の前兆＝行き先 AT/CZ 中は up 12%・down 1%、それ以外は up 3%・down 4%）。夜ほど本物の前兆が多い（設定1で 本物の前兆の割合 A 昼4%・夕11%・夜20%、B 昼10%・夕24%・夜42%）。天井の 80% 超は夜固定、AT 開始・CZ 終了・ガセ前兆の決着で昼に戻る。結果には影響しない（fxRng）。
 - **cue**: `{ stage, stageChange('up'|'down'|null・ステージが変わったゲーム), battle(前兆バトルの何ゲーム目か 1..n・長さ n=3〜6 は決着まで出さない), battleFinal(決着ゲームだけ true), battleTurn({exchanges:{stop1,stop2,stop3}, after, hp:{me,meMax,en,enMax}}・SlotBattle の展開), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
 - **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}

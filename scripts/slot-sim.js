@@ -27,7 +27,7 @@ function simulate(model, setting, games, seed) {
   let st = E.initialState();
   let inn = 0, out = 0, baseG = 0, atStarts = 0, czStarts = 0, czWins = 0;
   let ends = 0, gainSum = 0, setSum = 0, kiwamiEnds = 0, endings = 0, atG = 0, atNet = 0, kwG = 0, kwNet = 0;
-  let hikiStarts = 0, hikiWins = 0, decideEnds = 0, extends_ = 0, retries = 0;
+  let hikiStarts = 0, hikiWins = 0, decideEnds = 0, extends_ = 0, retries = 0, challenges = 0, bonusN = 0, bonusG = 0;
   const count = evs => {
     for (const e of evs) {
       if (e.type === 'at_start') atStarts++;
@@ -36,7 +36,9 @@ function simulate(model, setting, games, seed) {
       else if (e.type === 'hiki_win') hikiWins++;
       else if (e.type === 'decide_end') decideEnds++;
       else if (e.type === 'decide_extend') extends_++;
-      else if (e.type === 'challenge_retry') retries++;
+      else if (e.type === 'challenge_retry') { retries++; challenges++; }
+      else if (e.type === 'challenge_start') challenges++;
+      else if (e.type === 'challenge_bonus_end') { bonusN++; bonusG += e.games; }
       else if (e.type === 'at_end') { ends++; gainSum += e.gain; setSum += e.sets; if (e.kiwami) kiwamiEnds++; if (e.ending) endings++; }
     }
   };
@@ -76,6 +78,8 @@ function simulate(model, setting, games, seed) {
     hiki: hikiWins / hikiStarts,           // 引き戻し成功率
     extend: extends_ / decideEnds,         // 決定フェーズの延長率
     retry: retries / (retries + hikiStarts), // 継続チャレンジ失敗のうち再チャレンジした割合（エンディングを除く）
+    bonus: bonusN / challenges,            // ボーナスタイムが起きた継続チャレンジの割合
+    bonusG: bonusN ? bonusG / bonusN : 0,  // ボーナスタイム 1 回の平均上乗せ G
   };
 }
 
@@ -97,7 +101,8 @@ function format(key, name, setting, r, msgs) {
   return `${key}(${name}) 設定${setting}  機械割 ${r.rate.toFixed(1)}%  初当たり 1/${r.hit.toFixed(0)}  ` +
     `CZ 1/${r.czRate.toFixed(0)} 成功${(r.czSuccess * 100).toFixed(0)}%  平均獲得 ${r.gain.toFixed(0)}枚  ` +
     `平均 ${r.sets.toFixed(2)}ループ  純増${r.atNet.toFixed(2)}/G（極${r.kiwamiNet.toFixed(2)}）  ` +
-    `引戻${(r.hiki * 100).toFixed(1)}%（ゾーン${r.hikiZone.toFixed(2)}回/AT）  延長${(r.extend * 100).toFixed(1)}%  再挑戦${(r.retry * 100).toFixed(1)}%  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
+    `引戻${(r.hiki * 100).toFixed(1)}%（ゾーン${r.hikiZone.toFixed(2)}回/AT）  延長${(r.extend * 100).toFixed(1)}%  再挑戦${(r.retry * 100).toFixed(1)}%  ` +
+    `ボーナス1/${(1 / r.bonus).toFixed(1)}（平均+${r.bonusG.toFixed(0)}G）  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
     (msgs.length ? '  ✗ ' + msgs.join(' / ') : '');
 }
 

@@ -19,8 +19,23 @@
     return a;
   }
 
+  // ボーナスタイム（7 を集めきった後の残りゲーム）の 1G の 7 の個数: 0〜3 を 20/40/30/10（平均 1.3 個）
+  // 起きるのはまれ（早期の継続だけ）だが、起きたらたくさん上乗せされるように多めに出す
+  function bonusSevens(rng) {
+    var r = rng() * 100;
+    return r < 20 ? 0 : r < 60 ? 1 : r < 90 ? 2 : 3;
+  }
+  // 継続の台本を 10G 分にする（reach = 7 個そろうゲーム目。その後はボーナスタイムの 7）
+  function withBonus(g, rng) {
+    var reach = g.length;
+    while (g.length < 10) g.push(bonusSevens(rng));
+    return { script: g, reach: reach };
+  }
+
   // 継続チャレンジ（10G で 7 を 7 個集める）の台本。
-  // win=true: 継続。早期40／逆転25／終盤35。win=false: 終了。
+  // win=true: 継続。早期22／逆転25／終盤53。台本は 10G 分で、reach ゲーム目で初めて 7 個以上になる。
+  //   reach より後はボーナスタイム（集めた 7 が 7 個を超えた分は AT のゲーム数に上乗せ）。逆転・終盤は reach = 10。
+  // win=false: 終了。
   function sevenScript(win, rng, opts) {
     var s, sum, g, r, kind;
     opts = opts || {};
@@ -31,21 +46,21 @@
       return { script: g, reversal: false };
     }
     r = rng() * 100;
-    kind = opts.forceReversal ? 'reversal' : r < 40 ? 'early' : r < 65 ? 'reversal' : 'late';
+    kind = opts.forceReversal ? 'reversal' : r < 22 ? 'early' : r < 47 ? 'reversal' : 'late';
     if (kind === 'reversal') {
       g = spread(9, 4, rng);
       g.push(3);
-      return { script: g, reversal: true };
+      return { script: g, reversal: true, reach: 10 };
     }
     if (kind === 'late') {
       s = ri(rng, 5, 6);
       g = spread(9, s, rng);
       g.push(7 - s);
-      return { script: g, reversal: false };
+      return { script: g, reversal: false, reach: 10 };
     }
-    // 早期: 2〜9G 目で 7 に届く。最後のゲーム以外では 7 に届かない
+    // 早期: 3〜9G 目で 7 に届く。その後はボーナスタイム
     g = []; sum = 0;
-    var reach = ri(rng, 2, 9), i;
+    var reach = ri(rng, 3, 9), i;
     for (i = 0; i < reach; i++) {
       var left = reach - 1 - i; // この後に残るゲーム数
       var lo = Math.max(0, 7 - sum - 3 * left); // 残りで間に合うための最小
@@ -59,7 +74,8 @@
     }
     // 取りこぼし（届いていない）の保険: 届くまで足す
     while (sum < 7) { v = Math.min(3, 7 - sum); g.push(v); sum += v; }
-    return { script: g, reversal: false };
+    var wb = withBonus(g, rng);
+    return { script: wb.script, reversal: false, reach: wb.reach };
   }
 
   // 前兆の台本。dest = 'at' | 'cz' | 'fake'

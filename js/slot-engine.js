@@ -154,6 +154,18 @@
     st.pending = pending;
   }
 
+  // 継続チャレンジの継続（ボーナスタイムの終わり、または最後のゲームで 7 個そろった）→ 決定フェーズ。
+  // 7 個を超えた分 × sevenOverflowGames を決定フェーズの初期 G 数に足す
+  function finishChallenge(model, st, events) {
+    var c = st.challenge;
+    var extra = Math.max(0, c.got - 7), games = extra * (model.sevenOverflowGames | 0);
+    if (c.bonus || extra > 0) events.push({ type: 'challenge_bonus_end', extra: extra, games: games });
+    st.challenge = null;
+    st.atSets += 1;
+    startDecide(model, st);
+    st.decide.total += games;
+  }
+
   // 継続チャレンジを始める（AT 本編の終わり・再チャレンジ）。継続の抽選・7 の台本・再チャレンジの有無をここで決める。
   // 残りゲーム数は台本の長さによらず常に CHALLENGE_GAMES（短い台本＝継続、と画面から分からないように）。
   // retried = 再チャレンジの回（もう再チャレンジしない）
@@ -366,12 +378,17 @@
       }
     } else if (mode === 'challenge') {
       var c = st.challenge;
-      var n = c.script[playedOf(c)] | 0;                 // 台本より後のゲームは 0 個（継続の台本は 7 個そろった時点で終わる）
+      var n = c.script[playedOf(c)] | 0;                 // 台本より後のゲームは 0 個
+      var OG = model.sevenOverflowGames | 0;
       c.got += n; c.left -= 1;
       cue.sevens = n;
       truth = !!c.win;
       events.push({ type: 'seven', count: n, got: c.got });
-      if (c.got >= 7 || c.left <= 0) {
+      if (c.bonus) {
+        // ボーナスタイム（継続は確定済み）: 集めた 7 は 1 個につき sevenOverflowGames G を次の決定フェーズに上乗せ
+        if (n > 0) events.push({ type: 'seven_bonus', count: n, games: n * OG });
+        if (c.left <= 0) finishChallenge(model, st, events);
+      } else if (c.got >= 7 || c.left <= 0) {
         push = true;
         // 決着ゲームの熱さは「このゲームの後も AT が続くか」（継続 or 再チャレンジ）が真実
         truth = !!c.win || !!c.retry;
@@ -385,9 +402,11 @@
           }
           events.push({ type: 'continue', reversal: !!c.reversal, kiwami: st.kiwami });
           cue.reveal = 'continue';
-          st.challenge = null;
-          st.atSets += 1;
-          startDecide(model, st);
+          // 7 個目のゲームで超えた分もボーナス
+          if (c.got > 7) events.push({ type: 'seven_bonus', count: c.got - 7, games: (c.got - 7) * OG });
+          // 10G 残っていればボーナスタイムへ（7 を集め続ける）。逆転継続など最後のゲームならすぐ決定フェーズ
+          if (c.left > 0) c.bonus = true;
+          else finishChallenge(model, st, events);
         } else if (c.retry && !c.retried) {
           // 再チャレンジ: メーターを 0 に戻して新しい継続チャレンジ（継続の抽選・7 の台本も新しく。極・セット数はそのまま）
           cue.reveal = 'retry';
@@ -507,7 +526,8 @@
     delete p.forceExtend;
     if (p.hiki) p.hiki = { left: p.hiki.left };            // 引き戻しの成否（win / winLeft）を消す
     if (p.cz) p.cz = { left: p.cz.left };                  // CZ の成否（win / winLeft）を消す
-    if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
+    if (p.challenge) p.challenge = p.challenge.bonus ? { left: p.challenge.left, got: p.challenge.got, bonus: true }
+      : { left: p.challenge.left, got: p.challenge.got };
     if (p.pending) p.pending = p.pending.navi ? { order: p.pending.order, navi: true } : { navi: false };
     return p;
   }

@@ -357,13 +357,14 @@ test('継続チャレンジ: 開始ゲームに bg（1〜5）、最終ゲーム�
     assert.equal(r.state.mode, 'challenge');
     assert.ok([1, 2, 3, 4, 5].includes(r.cue.bg), 'bg ' + r.cue.bg);
     if (!r.state.challenge.win) assert.notEqual(r.cue.bg, 5);
-    st = r.state; let last;
+    st = r.state; let last, decided = false;
     while (st.mode === 'challenge') {
       last = E.spin(A, 6, st, Math.random, 'miss'); st = last.state;
-      if (st.mode === 'challenge' && last.cue.reveal !== 'retry') assert.equal(last.cue.push, undefined);
-      if (last.cue.reveal === 'retry') assert.equal(last.cue.push, last.cue.heat); // 再チャレンジの決着ゲームも push
+      // 決着ゲーム（継続確定・再チャレンジ・終了）だけ push。ボーナスタイムのゲームには出ない
+      if (last.cue.reveal) { assert.equal(last.cue.push, last.cue.heat); decided = true; }
+      else assert.equal(last.cue.push, undefined);
     }
-    assert.equal(last.cue.push, last.cue.heat);
+    assert.ok(decided);
   }
 });
 
@@ -791,4 +792,65 @@ test('HPバトル: 結果は fxRng によらない（バトルの長さ・展開
       log.push(r.koyaku + st.mode + JSON.stringify(r.events)); }
     return log.join(); };
   assert.equal(run(() => 0.001), run(() => 0.999));
+});
+
+// ---- 継続チャレンジのボーナスタイム ----
+const bonusState = (M, script, extra) => Object.assign(E.initialState(), { mode: 'challenge', atSets: 2, atGain: 100,
+  challenge: Object.assign({ left: 10, total: 10, script, got: 0, win: true, reversal: false }, extra || {}) });
+
+test('ボーナスタイム: 7個そろった時点で継続確定、残りは 10G まで集め続け、超えた 7 × sevenOverflowGames を次の決定フェーズに上乗せ', () => {
+  for (const [M, G] of [[A, 10], [B, 5]]) {
+    assert.equal(M.sevenOverflowGames, G);
+    let st = bonusState(M, [3, 3, 1, 2, 0, 1, 0, 0, 2, 0]);   // 3G目で7個 → ボーナスで +5 個
+    const evs = []; let reachR = null, last;
+    for (let g = 0; g < 10; g++) {
+      last = E.spin(M, 1, st, hi, 'miss'); st = last.state; evs.push(...last.events);
+      if (g === 2) reachR = last;
+      if (g < 9) assert.equal(st.mode, 'challenge', 'g' + g);
+    }
+    assert.equal(reachR.cue.reveal, 'continue'); assert.equal(reachR.cue.push, reachR.cue.heat);
+    assert.ok(reachR.events.some(e => e.type === 'continue'));
+    assert.equal(evs.filter(e => e.type === 'continue').length, 1);
+    assert.deepEqual(evs.filter(e => e.type === 'seven_bonus').map(e => [e.count, e.games]), [[2, 2 * G], [1, G], [2, 2 * G]]);
+    const end = evs.find(e => e.type === 'challenge_bonus_end');
+    assert.deepEqual([end.extra, end.games], [5, 5 * G]);
+    assert.equal(st.mode, 'decide'); assert.equal(st.atSets, 3);
+    assert.equal(st.decide.total, M.decideBase + 5 * G);
+    assert.equal(last.cue.push, undefined, 'ボーナスタイムの最後に PUSH はない');
+  }
+});
+
+test('ボーナスタイム: 7個目のゲームで超えた分も上乗せ（seven_bonus）。publicState は {left, got, bonus:true}', () => {
+  const r1 = E.spin(A, 1, bonusState(A, [3, 3, 3, 0, 0, 0, 0, 0, 0, 0], { left: 8, got: 6 }), hi, 'miss');
+  // played = 2 → script[2] = 3 → got 9
+  assert.equal(r1.state.challenge.got, 9);
+  assert.ok(r1.events.some(e => e.type === 'seven_bonus' && e.count === 2 && e.games === 20));
+  assert.deepEqual(E.publicState(r1.state).challenge, { left: 7, got: 9, bonus: true });
+  const j = JSON.stringify(E.publicState(r1.state));
+  for (const k of ['script', 'win', 'retry', 'reversal']) assert.ok(!j.includes('"' + k + '"'), k);
+});
+
+test('ボーナスタイム: 逆転継続（最後のゲームで7個）はボーナスなしですぐ決定フェーズ', () => {
+  const st = bonusState(A, [1, 0, 1, 0, 1, 0, 1, 0, 0, 3], { left: 1, got: 4, reversal: true });
+  const r = E.spin(A, 1, st, hi, 'miss');
+  assert.equal(r.state.mode, 'decide'); assert.equal(r.cue.reveal, 'continue'); assert.equal(r.cue.sevenLine, true);
+  assert.equal(r.state.decide.total, A.decideBase);
+  assert.ok(!r.events.some(e => e.type === 'seven_bonus'));
+});
+
+test('ボーナスタイム: まれ（A 約1/8・B 約1/12 のチャレンジ）で、起きると大きい（平均 A 約60G・B 約25〜30G）', () => {
+  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.08, 0.17, 45, 80], [B, 0.05, 0.12, 20, 40]]) {
+    let ch = 0, bonus = 0, sumG = 0, big = 0;
+    for (let i = 0; i < 40000; i++) {
+      let st = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state;
+      ch++;
+      const evs = [];
+      while (st.mode === 'challenge') { const r = E.spin(M, 1, st, Math.random, 'miss'); st = r.state; evs.push(...r.events); }
+      const end = evs.find(e => e.type === 'challenge_bonus_end');
+      if (end) { bonus++; sumG += end.games; if (end.games >= 150) big++; }
+    }
+    assert.ok(bonus / ch > fLo && bonus / ch < fHi, M.id + ' freq ' + bonus / ch);
+    assert.ok(sumG / bonus > gLo && sumG / bonus < gHi, M.id + ' mean ' + sumG / bonus);
+    if (M === A) assert.ok(big > 0, 'A でたまに 150G 以上');
+  }
 });
