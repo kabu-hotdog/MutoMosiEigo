@@ -2,95 +2,149 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const SPEC = require('../js/slot-spec');
 const E = require('../js/slot-engine');
-
 const A = SPEC.MODELS.A;
-const always = v => () => v;
-// 決まった順に値を返し、尽きたら 0.999 を返す
-const seq = vals => { let i = 0; return () => (i < vals.length ? vals[i++] : 0.999); };
+const hi = () => 0.999;
 
-test('initialState は通常時・ハマり0', () => {
-  assert.deepEqual(E.initialState(), { mode: 'normal', atGamesLeft: 0, atSet: 0, atGain: 0, sinceHit: 0 });
+function run(state, n, force, rng = Math.random) {
+  let st = state; const evs = []; const cues = [];
+  for (let i = 0; i < n; i++) {
+    const r = E.lever(A, 3, st, rng, i === 0 ? force : undefined);
+    st = r.result.state; evs.push(...(r.settled ? r.settled.events : []), ...r.result.events); cues.push(r.result.cue);
+    if (r.result.pendingStop) { const s = E.settleStop(A, 3, st, r.result.navi || [0, 1, 2], rng); st = s.state; evs.push(...s.events); }
+  }
+  return { st, evs, cues };
+}
+
+test('initialState は normal・pending なし', () => {
+  const s = E.initialState();
+  assert.equal(s.mode, 'normal'); assert.equal(s.pending, null); assert.equal(s.kiwami, false);
 });
 
-test('通常時のハズレ: 払い出し0、ハマり+1、イベントなし', () => {
-  const r = E.spin(A, 1, E.initialState(), always(0.999));
-  assert.equal(r.koyaku, 'miss');
-  assert.equal(r.payout, 0);
-  assert.equal(r.state.sinceHit, 1);
-  assert.deepEqual(r.events, []);
+test('押し順ベル: 正解8枚・外れ1枚・order null は外れ', () => {
+  const r = E.spin(A, 1, E.initialState(), hi, 'bell');
+  assert.equal(r.koyaku, 'bell'); assert.equal(r.pendingStop, true); assert.equal(r.payout, 0);
+  assert.equal(r.navi, null, '通常時はナビなし');
+  const ord = r.state.pending.order;
+  assert.equal(E.settleStop(A, 1, r.state, ord).payout, 8);
+  const wrong = [ord[1], ord[0], ord[2]];
+  assert.equal(E.settleStop(A, 1, r.state, wrong).payout, 1);
+  assert.equal(E.settleStop(A, 1, r.state, null).payout, 1);
+  assert.throws(() => E.settleStop(A, 1, E.initialState(), [0, 1, 2]));
 });
 
-test('force=at で AT 当選し、1セット目が始まる', () => {
-  const r = E.spin(A, 1, E.initialState(), always(0.999), 'at');
-  assert.deepEqual(r.events.map(e => e.type), ['at_win']);
-  assert.equal(r.state.mode, 'at');
-  assert.equal(r.state.atGamesLeft, A.setGames);
-  assert.equal(r.state.atSet, 1);
-  assert.equal(r.state.sinceHit, 0);
+test('lever は未精算のベルを1枚で精算してから回す', () => {
+  const r1 = E.spin(A, 1, E.initialState(), hi, 'bell');
+  const r2 = E.lever(A, 1, r1.state, hi);
+  assert.equal(r2.settled.payout, 1);
+  assert.equal(r2.result.state.pending, null);
 });
 
-test('天井で AT 確定', () => {
-  const st = { ...E.initialState(), sinceHit: A.ceiling - 1 };
-  const r = E.spin(A, 1, st, always(0.999));
-  assert.deepEqual(r.events.map(e => e.type), ['ceiling', 'at_win']);
-  assert.equal(r.state.mode, 'at');
+test('force=zencho_at: 前兆 → 決着で AT 開始 → 決定フェーズ', () => {
+  const { st, evs, cues } = run(E.initialState(), 40, 'zencho_at');
+  assert.ok(evs.some(e => e.type === 'at_start'));
+  assert.ok(cues.some(c => c.reveal === 'at'));
+  assert.ok(['decide', 'at', 'challenge', 'normal'].includes(st.mode));
 });
 
-test('AT 中: 残りゲームが減り、純増が積み上がる', () => {
-  const st = { mode: 'at', atGamesLeft: 10, atSet: 1, atGain: 0, sinceHit: 0 };
-  const r = E.spin(A, 1, st, seq([0.5, 0.0])); // 小役=ハズレ枠 → ナビでベル
-  assert.equal(r.koyaku, 'bell');
-  assert.equal(r.state.atGamesLeft, 9);
-  assert.equal(r.state.atGain, SPEC.PAYOUT.bell - SPEC.BET);
+test('force=zencho_fake: 前兆の決着は fake で normal に戻る', () => {
+  const { evs, cues } = run(E.initialState(), 40, 'zencho_fake', hi);
+  assert.ok(cues.some(c => c.reveal === 'fake'));
+  assert.ok(!evs.some(e => e.type === 'at_start'));
 });
 
-test('AT のセット終わり: 継続抽選に当たると次のセット', () => {
-  const st = { mode: 'at', atGamesLeft: 1, atSet: 1, atGain: 40, sinceHit: 0 };
-  const r = E.spin(A, 1, st, always(0)); // 小役=リプレイ、継続抽選=当たり
-  assert.equal(r.koyaku, 'replay');
-  assert.deepEqual(r.events, [{ type: 'set_continue', set: 2 }]);
-  assert.equal(r.state.atSet, 2);
-  assert.equal(r.state.atGamesLeft, A.setGames);
-  assert.equal(r.state.atGain, 40);
+test('force=cz: 前兆 → CZ 開始', () => {
+  const { evs } = run(E.initialState(), 40, 'cz', hi);
+  assert.ok(evs.some(e => e.type === 'cz_start'));
 });
 
-test('AT のセット終わり: 継続抽選に外れると AT 終了', () => {
-  const st = { mode: 'at', atGamesLeft: 1, atSet: 3, atGain: 100, sinceHit: 0 };
-  const r = E.spin(A, 1, st, always(0.999)); // ハズレ → ナビ外れ → 継続外れ
-  assert.equal(r.koyaku, 'miss');
-  assert.deepEqual(r.events, [{ type: 'at_end', sets: 3, gain: 97 }]);
-  assert.deepEqual(r.state, E.initialState());
+test('天井で前兆なしに AT 開始', () => {
+  const st = Object.assign(E.initialState(), { sinceHit: A.ceiling - 1 });
+  const r = E.spin(A, 1, st, hi);
+  assert.ok(r.events.some(e => e.type === 'at_start' && e.ceiling));
+  assert.equal(r.state.mode, 'decide');
 });
 
-test('AT 中のチャンス目は必ず上乗せ', () => {
-  const st = { mode: 'at', atGamesLeft: 10, atSet: 1, atGain: 0, sinceHit: 0 };
-  const r = E.spin(A, 1, st, always(0.999), 'chance');
-  assert.deepEqual(r.events, [{ type: 'uwanose', games: 50 }]);
-  assert.equal(r.state.atGamesLeft, 10 - 1 + 50);
+test('決定フェーズ10G → AT本編（G数 = 合計）', () => {
+  const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 1, total: 55 }, atSets: 1 });
+  const r = E.spin(A, 1, st, hi, 'miss');
+  assert.equal(r.state.mode, 'at'); assert.equal(r.state.atLeft, 55);
+  assert.ok(r.events.some(e => e.type === 'decide_end' && e.games === 55));
 });
 
-test('spin は渡した state を書き換えない', () => {
-  const st = E.initialState();
-  E.spin(A, 1, st, always(0.999), 'at');
-  assert.deepEqual(st, E.initialState());
+test('AT 中の押し順ベルはナビが出る', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1 });
+  const r = E.spin(A, 1, st, hi, 'bell');
+  assert.deepEqual(r.navi, r.state.pending.order);
 });
 
-test('pickSettings: 8台とも 1..6、最低1台は設定4以上', () => {
-  const s = E.pickSettings(8, always(0)); // 重み抽選は全部設定1 → 保証で1台引き上げ
-  assert.equal(s.length, 8);
-  assert.ok(s.every(v => v >= 1 && v <= 6));
-  assert.ok(s.some(v => v >= 4));
-  for (let i = 0; i < 200; i++) {
-    const t = E.pickSettings(8, Math.random);
-    assert.ok(t.every(v => Number.isInteger(v) && v >= 1 && v <= 6));
-    assert.ok(t.some(v => v >= 4));
+test('AT 本編が尽きたら継続チャレンジ。force=reversal は逆転継続', () => {
+  let st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 });
+  let r = E.spin(A, 1, st, hi, 'reversal');
+  assert.equal(r.state.mode, 'challenge');
+  st = r.state; let last;
+  while (st.mode === 'challenge') { last = E.spin(A, 1, st, hi, 'miss'); st = last.state; }
+  assert.equal(last.cue.sevenLine, true);
+  assert.equal(last.cue.reveal, 'continue');
+  assert.equal(st.mode, 'decide');
+  assert.equal(st.atSets, 2);
+});
+
+test('継続チャレンジ: 残り1Gの時点で got>=4', () => {
+  for (let i = 0; i < 300; i++) {
+    let st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 });
+    st = E.spin(A, 1, st, Math.random, 'miss').state;
+    while (st.mode === 'challenge') {
+      if (st.challenge.left === 1) assert.ok(st.challenge.got >= 4);
+      st = E.spin(A, 1, st, Math.random, 'miss').state;
+      if (st.pending) st = E.settleStop(A, 1, st, null).state;
+    }
   }
 });
 
-test('fromRow / toRow は DB の行とエンジンの state を相互変換する', () => {
-  const st = { mode: 'at', atGamesLeft: 5, atSet: 2, atGain: 30, sinceHit: 0 };
-  const row = E.toRow(st);
-  assert.deepEqual(row, { mode: 'at', at_games_left: 5, at_set: 2, at_gain: 30, since_hit: 0 });
-  assert.deepEqual(E.fromRow(row), st);
-  assert.deepEqual(E.fromRow(null), E.initialState());
+test('エンディング: 差枚が endingGain に届いたら AT 終了', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 2 });
+  const r = E.spin(A, 1, st, hi, 'watermelon'); // +6-3 = +3 → 到達
+  assert.ok(r.events.some(e => e.type === 'ending'));
+  const end = r.events.find(e => e.type === 'at_end');
+  assert.ok(end && end.ending === true && end.gain >= A.endingGain);
+  assert.equal(r.state.mode, 'normal');
+});
+
+test('AT 終了の event に設定示唆が付く', () => {
+  const st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+    challenge: { left: 1, script: [0], got: 4, win: false, reversal: false } });
+  const r = E.spin(A, 1, st, hi, 'miss');
+  const end = r.events.find(e => e.type === 'at_end');
+  assert.ok(end);
+  assert.ok(['default', 'odd', 'even', 'ge2', 'gold', 'rainbow'].includes(end.endScreen));
+  assert.equal(end.trophy, null); // 設定1
+});
+
+test('publicState は秘密を消す', () => {
+  const st = Object.assign(E.initialState(), { mode: 'zencho',
+    zencho: { left: 5, total: 10, dest: 'at', stageAt: 4, battle: true, freeze: true },
+    pending: { order: [2, 0, 1], navi: false } });
+  const p = E.publicState(st);
+  assert.equal(p.zencho.dest, undefined); assert.equal(p.zencho.freeze, undefined);
+  assert.equal(p.pending.order, undefined);
+  const st2 = Object.assign(E.initialState(), { mode: 'challenge',
+    challenge: { left: 3, script: [1, 2, 3], got: 4, win: true, reversal: false } });
+  assert.deepEqual(E.publicState(st2).challenge, { left: 3, got: 4 });
+});
+
+test('spin は渡した state を書き換えない', () => {
+  const st = E.initialState(); const copy = JSON.parse(JSON.stringify(st));
+  E.spin(A, 1, st, Math.random, 'zencho_at');
+  assert.deepEqual(st, copy);
+});
+
+test('fromData は壊れた値でも initialState を返す', () => {
+  assert.deepEqual(E.fromData(null), E.initialState());
+  assert.deepEqual(E.fromData({ mode: 'bogus' }).mode, 'normal');
+  assert.equal(E.fromData({ mode: 'at', atLeft: 5 }).atLeft, 5);
+});
+
+test('長時間回しても例外なく、mode は既知の値', () => {
+  const { st } = run(E.initialState(), 20000, undefined);
+  assert.ok(['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'].includes(st.mode));
 });

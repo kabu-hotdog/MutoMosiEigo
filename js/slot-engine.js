@@ -1,19 +1,32 @@
-// スロットの抽選ロジック（純粋関数・DB も DOM も触らない）。
+// スロットの抽選ロジック v2（純粋関数・DB も DOM も触らない）。
 // サーバー(server/slot-routes.js)・ブラウザのデモモード(js/slot.js)・scripts/slot-sim.js が共用する。
 // rng は [0,1) を返す関数。サーバーは crypto、シミュレーションは種付き乱数を渡す。
+// 状態: normal → zencho(前兆) → cz / decide(決定フェーズ) → at(本編) → challenge(継続チャレンジ) → decide …
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./slot-spec'));
-  else root.SlotEngine = factory(root.SlotSpec);
-})(typeof self !== 'undefined' ? self : this, function (SPEC) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./slot-spec'), require('./slot-script'), require('./slot-suggest'));
+  } else {
+    root.SlotEngine = factory(root.SlotSpec, root.SlotScript, root.SlotSuggest);
+  }
+})(typeof self !== 'undefined' ? self : this, function (SPEC, Script, Suggest) {
   var RARE = ['cherry', 'watermelon', 'chance'];
+  var MODES = ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge'];
+  var AT_MODES = ['decide', 'at', 'challenge'];
+  var STAGES = ['day', 'evening', 'night'];
+  var ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  var KOYAKU = ['replay', 'bell', 'cherry', 'watermelon', 'chance', 'miss'];
 
   function initialState() {
-    return { mode: 'normal', atGamesLeft: 0, atSet: 0, atGain: 0, sinceHit: 0 };
+    return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
+             atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null };
   }
+
+  function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
   function drawKoyaku(m, s, rng, force) {
-    if (force && force !== 'at' && Object.prototype.hasOwnProperty.call(SPEC.PAYOUT, force)) return force;
+    if (force && KOYAKU.indexOf(force) >= 0) return force;
     var r = rng();
     var table = [['replay', m.replay], ['bell', m.bell], ['cherry', m.cherry[s]],
                  ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
@@ -24,45 +37,229 @@
     return 'miss';
   }
 
+  // 上乗せの G 数を引く。[G, 重み] の表。0G（なし）は最後に並べる（rng が大きいほど「なし」）
+  function drawUwanose(table, rng) {
+    var items = table.filter(function (x) { return x[0] !== 0; }).concat(table.filter(function (x) { return x[0] === 0; }));
+    var t = 0, i;
+    for (i = 0; i < items.length; i++) t += items[i][1];
+    var r = rng() * t;
+    for (i = 0; i < items.length; i++) { r -= items[i][1]; if (r < 0) return items[i][0]; }
+    return items[items.length - 1][0];
+  }
+
+  function startDecide(model, st) {
+    st.mode = 'decide';
+    st.decide = { left: model.decideGames, total: model.decideBase * (st.kiwami ? 2 : 1) };
+  }
+
+  // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
+  function startAT(model, st, events, freeze, ceiling) {
+    st.sinceHit = 0; st.atGain = 0; st.atSets = 0;
+    st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0;
+    if (freeze && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'freeze' });
+    st.kiwami = !!(st.kiwami || freeze);
+    startDecide(model, st);
+    st.atSets = 1;
+    events.push({ type: 'at_start', kiwami: st.kiwami, freeze: !!freeze, ceiling: !!ceiling });
+  }
+
+  // AT 終了。state を normal に戻す（pending はそのゲームのベル精算のため残す）
+  function endAT(setting, st, events, rng, ending) {
+    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, ending: !!ending,
+                  endScreen: Suggest.endScreen(setting, rng), trophy: Suggest.trophy(setting, rng) });
+    var pending = st.pending;
+    var fresh = initialState();
+    for (var k in fresh) st[k] = fresh[k];
+    st.pending = pending;
+  }
+
+  // 前兆に入る
+  function startZencho(model, st, dest, rng, force) {
+    var z = Script.zenchoScript(dest, rng);
+    if (dest === 'at') z.freeze = force === 'kiwami' || rng() < model.freezeOnAt;
+    st.mode = 'zencho';
+    st.zencho = z;
+  }
+
   // 1ゲーム回す。model = SPEC.MODELS[x]、setting = 1..6。state は書き換えず新しい state を返す。
-  // force: 'at'（通常時に AT 当選）または小役名。演出確認用で、サーバーは管理者にだけ許す。
-  // 戻り値 events: {type:'ceiling'} {type:'at_win'} {type:'uwanose',games} {type:'set_continue',set} {type:'at_end',sets,gain}
+  // force（演出確認用・サーバーは管理者にだけ許す）: 小役名 / 'at' / 'cz' / 'zencho_at' / 'zencho_fake' / 'kiwami' / 'reversal'
   function spin(model, setting, state, rng, force) {
     var s = setting - 1;
-    var st = Object.assign({}, state);
+    var st = clone(state);
     var events = [];
+    var cue = { stage: st.stage, battle: null, sevens: 0, sevenLine: false, reveal: null };
+    var mode = st.mode;
     var koyaku = drawKoyaku(model, s, rng, force);
+    var rare = RARE.indexOf(koyaku) >= 0;
+    var payout = 0, pendingStop = false, navi = null;
 
-    if (st.mode !== 'at') {
-      var win = force === 'at' || rng() < model.atDirect[s];
-      if (!win && RARE.indexOf(koyaku) >= 0) win = rng() < model.atOnRare[koyaku];
+    // 1. 小役（押し順ベルは /stop で精算）
+    if (koyaku === 'bell') {
+      var order = ORDERS[Math.floor(rng() * ORDERS.length)].slice();
+      var nv = inAT(mode);
+      st.pending = { order: order, navi: nv };
+      pendingStop = true;
+      if (nv) navi = order.slice();
+    } else {
+      payout = SPEC.PAYOUT[koyaku];
+    }
+
+    // 3. AT 中の差枚（このゲーム開始時の mode で判定。ベルの払い出しは settleStop 側で足す）
+    if (inAT(mode)) st.atGain += payout - SPEC.BET;
+
+    // 2. mode ごとの処理
+    if (mode === 'normal') {
       st.sinceHit += 1;
-      if (!win && st.sinceHit >= model.ceiling) { win = true; events.push({ type: 'ceiling' }); }
-      if (win) {
-        events.push({ type: 'at_win' });
-        Object.assign(st, { mode: 'at', atGamesLeft: model.setGames, atSet: 1, atGain: 0, sinceHit: 0 });
+      var FORCED = { at: 'at', zencho_at: 'at', kiwami: 'at', cz: 'cz', zencho_fake: 'fake' };
+      var dest = Object.prototype.hasOwnProperty.call(FORCED, force) ? FORCED[force] : null;
+      if (!dest && rng() < model.atDirect[s]) dest = 'at';
+      if (!dest && rng() < model.czRate[s]) dest = 'cz';
+      if (!dest && rare) {
+        if (rng() < model.atOnRare[koyaku]) dest = 'at';
+        else if (rng() < model.czOnRare[koyaku]) dest = 'cz';
       }
-      return { koyaku: koyaku, payout: SPEC.PAYOUT[koyaku], state: st, events: events };
+      if (!dest && rng() < model.fakeZencho) dest = 'fake';
+      if (st.sinceHit >= model.ceiling) {
+        startAT(model, st, events, false, true);           // 天井は前兆を経ずに AT
+      } else {
+        // 液晶ステージ: 30G ごとに day → evening → night → day。天井の 80% を超えたら night 固定
+        if (st.sinceHit > model.ceiling * 0.8) st.stage = 'night';
+        else if (STAGES.indexOf(st.stage) < 0) st.stage = 'day';
+        else if (st.sinceHit % 30 === 0) st.stage = STAGES[(STAGES.indexOf(st.stage) + 1) % STAGES.length];
+        if (dest) startZencho(model, st, dest, rng, force);
+      }
+    } else if (mode === 'zencho') {
+      var z = st.zencho;
+      st.sinceHit += 1;
+      z.left -= 1;
+      if (z.left <= z.stageAt) st.stage = 'zencho';
+      if (z.battle && z.left < 4) cue.battle = 4 - Math.max(0, z.left);
+      if (z.left <= 0) {
+        if (z.dest === 'at') {
+          cue.reveal = 'at';
+          startAT(model, st, events, z.freeze, false);
+        } else if (st.sinceHit >= model.ceiling) {
+          // 前兆中に天井へ届いていたら、決着で天井 AT
+          cue.reveal = 'at';
+          startAT(model, st, events, false, true);
+        } else if (z.dest === 'cz') {
+          cue.reveal = 'cz';
+          st.zencho = null; st.stage = 'day';
+          st.mode = 'cz'; st.cz = { left: model.czGames };
+          events.push({ type: 'cz_start' });
+        } else {
+          cue.reveal = 'fake';
+          st.zencho = null; st.mode = 'normal'; st.stage = 'day';
+        }
+      }
+    } else if (mode === 'cz') {
+      st.cz.left -= 1;
+      var won = force === 'at' || rng() < (rare ? model.czWinRare[koyaku] : model.czWin);
+      if (won) {
+        cue.reveal = 'cz_win';
+        startAT(model, st, events, false, false);
+      } else if (st.cz.left <= 0) {
+        cue.reveal = 'cz_lose';
+        st.cz = null; st.mode = 'normal'; st.stage = 'day';
+      }
+    } else if (mode === 'decide') {
+      st.decide.left -= 1;
+      var g = drawUwanose(st.kiwami ? model.uwanoseTableKiwami : model.uwanoseTable, rng);
+      if (g) { st.decide.total += g; events.push({ type: 'uwanose', games: g, phase: 'decide' }); }
+      if (st.decide.left <= 0) {
+        st.atLeft = st.decide.total;
+        events.push({ type: 'decide_end', games: st.decide.total });
+        st.decide = null; st.mode = 'at';
+      }
+    } else if (mode === 'at') {
+      st.atLeft -= 1;
+      var u = model.atUwanose[koyaku];
+      if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); }
+      if (koyaku === 'chance' && !st.kiwami && rng() < model.kiwamiOnChance[s]) {
+        st.kiwami = true;
+        events.push({ type: 'kiwami_up', reason: 'chance' });
+      }
+      if (st.atLeft <= 0) {
+        st.atLeft = 0;
+        var win = force === 'reversal' || rng() < (st.kiwami ? model.contKiwami : model.cont)[s];
+        var sc = Script.sevenScript(win, rng, { forceReversal: force === 'reversal' });
+        st.challenge = { left: sc.script.length, script: sc.script, got: 0, win: win, reversal: sc.reversal };
+        st.mode = 'challenge';
+        events.push({ type: 'challenge_start' });
+      }
+    } else if (mode === 'challenge') {
+      var c = st.challenge;
+      var n = c.script[c.script.length - c.left] | 0;
+      c.got += n; c.left -= 1;
+      cue.sevens = n;
+      events.push({ type: 'seven', count: n, got: c.got });
+      if (c.got >= 7 || c.left <= 0) {
+        if (c.win) {
+          if (c.reversal) {
+            cue.sevenLine = true;
+            if (!st.kiwami && rng() < model.kiwamiOnReversal) {
+              st.kiwami = true;
+              events.push({ type: 'kiwami_up', reason: 'reversal' });
+            }
+          }
+          events.push({ type: 'continue', reversal: !!c.reversal, kiwami: st.kiwami });
+          cue.reveal = 'continue';
+          st.challenge = null;
+          st.atSets += 1;
+          startDecide(model, st);
+        } else {
+          cue.reveal = 'end';
+          endAT(setting, st, events, rng, false);
+        }
+      }
     }
 
-    // AT 中: ベル・ハズレ枠は atBell の割合でベルにする（押し順ナビ）。小役を強制した時はそのまま
-    if ((!force || force === 'at') && (koyaku === 'bell' || koyaku === 'miss')) koyaku = rng() < model.atBell ? 'bell' : 'miss';
-    var payout = SPEC.PAYOUT[koyaku];
-    st.atGain += payout - SPEC.BET;
-    st.atGamesLeft -= 1;
-    var u = model.uwanose[koyaku];
-    if (u && rng() < u[0]) { st.atGamesLeft += u[1]; events.push({ type: 'uwanose', games: u[1] }); }
-    if (st.atGamesLeft <= 0) {
-      if (rng() < model.cont[s]) {
-        st.atSet += 1;
-        st.atGamesLeft = model.setGames;
-        events.push({ type: 'set_continue', set: st.atSet });
-      } else {
-        events.push({ type: 'at_end', sets: st.atSet, gain: st.atGain });
-        st = initialState();
+    // 4. エンディング
+    if (inAT(st.mode) && st.atGain >= model.endingGain) {
+      events.push({ type: 'ending' });
+      cue.reveal = 'ending';
+      endAT(setting, st, events, rng, true);
+    }
+
+    cue.stage = st.stage;
+    return { koyaku: koyaku, payout: payout, pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };
+  }
+
+  // 押し順ベルの精算。order = 押した順 [i,j,k]（null は外れ扱い）。rng は示唆の抽選にだけ使う
+  function settleStop(model, setting, state, order, rng) {
+    if (!state || !state.pending) throw new Error('精算するベルがありません');
+    rng = rng || Math.random;
+    var st = clone(state);
+    var want = st.pending.order;
+    var correct = Array.isArray(order) && order.length === 3 &&
+      order[0] === want[0] && order[1] === want[1] && order[2] === want[2];
+    var payout = correct ? SPEC.PAYOUT.bell : SPEC.PAYOUT.bellMiss;
+    var events = [];
+    st.pending = null;
+    if (inAT(st.mode)) {
+      st.atGain += payout;
+      if (st.atGain >= model.endingGain) {
+        events.push({ type: 'ending' });
+        endAT(setting, st, events, rng, true);
       }
     }
-    return { koyaku: koyaku, payout: payout, state: st, events: events };
+    return { payout: payout, correct: correct, events: events, state: st };
+  }
+
+  // 未精算のベルがあれば外れで精算してから回す（サーバーとデモはこれを使う）
+  function lever(model, setting, state, rng, force) {
+    var settled = null, st = state;
+    if (st && st.pending) { settled = settleStop(model, setting, st, null, rng); st = settled.state; }
+    return { settled: settled, result: spin(model, setting, st, rng, force) };
+  }
+
+  // 画面に返す state（前兆の行き先・継続の結果などの秘密を消す）
+  function publicState(state) {
+    var p = clone(state);
+    if (p.zencho) { delete p.zencho.dest; delete p.zencho.freeze; }
+    if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
+    if (p.pending && !p.pending.navi) delete p.pending.order;
+    return p;
   }
 
   // その日の n 台分の設定を決める。最低1台は設定4以上にする（なければランダムな1台を 4〜6 に引き上げる）
@@ -80,15 +277,33 @@
     return out;
   }
 
-  // DB の slot_state 行（snake_case）⇔ エンジンの state（camelCase）
-  function fromRow(row) {
-    if (!row) return initialState();
-    return { mode: row.mode === 'at' ? 'at' : 'normal', atGamesLeft: row.at_games_left | 0, atSet: row.at_set | 0,
-             atGain: row.at_gain | 0, sinceHit: row.since_hit | 0 };
-  }
-  function toRow(st) {
-    return { mode: st.mode, at_games_left: st.atGamesLeft, at_set: st.atSet, at_gain: st.atGain, since_hit: st.sinceHit };
+  // DB に保存した state を読み戻す。壊れていれば initialState、足りないキーは補う
+  function fromData(data) {
+    var st = initialState();
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return st;
+    var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
+    var obj = function (v) { return v && typeof v === 'object' && !Array.isArray(v) ? clone(v) : null; };
+    st.mode = MODES.indexOf(data.mode) >= 0 ? data.mode : 'normal';
+    st.sinceHit = num(data.sinceHit);
+    st.stage = ['day', 'evening', 'night', 'zencho'].indexOf(data.stage) >= 0 ? data.stage : 'day';
+    st.zencho = obj(data.zencho); st.cz = obj(data.cz); st.decide = obj(data.decide); st.challenge = obj(data.challenge);
+    st.atLeft = num(data.atLeft); st.kiwami = data.kiwami === true;
+    st.atGain = num(data.atGain); st.atSets = num(data.atSets);
+    var pd = obj(data.pending);
+    st.pending = pd && Array.isArray(pd.order) && pd.order.length === 3 ? { order: pd.order, navi: pd.navi === true } : null;
+    // mode に必要な中身がなければ normal に戻す
+    var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge' }[st.mode];
+    if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }
+    if (st.mode === 'challenge' && !Array.isArray(st.challenge.script)) { st.mode = 'normal'; st.stage = 'day'; st.challenge = null; }
+    return st;
   }
 
-  return { spin: spin, initialState: initialState, pickSettings: pickSettings, fromRow: fromRow, toRow: toRow, RARE: RARE };
+  // slot_state の旧列用
+  function toLegacyRow(st) {
+    return { mode: inAT(st.mode) ? 'at' : 'normal', at_games_left: st.atLeft | 0, at_set: st.atSets | 0,
+             at_gain: st.atGain | 0, since_hit: st.sinceHit | 0 };
+  }
+
+  return { spin: spin, settleStop: settleStop, lever: lever, initialState: initialState, publicState: publicState,
+           pickSettings: pickSettings, fromData: fromData, toLegacyRow: toLegacyRow, RARE: RARE };
 });

@@ -12,7 +12,9 @@
     for (i = 0; i < n; i++) a.push(0);
     while (total > 0) {
       k = Math.floor(rng() * n);
-      if (a[k] < 3) { a[k]++; total--; }
+      // 満杯なら次の空きへずらす（rng が偏っても止まらないように）
+      for (var j = 0; j < n && a[k] >= 3; j++) k = (k + 1) % n;
+      a[k]++; total--;
     }
     return a;
   }
