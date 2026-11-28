@@ -167,21 +167,46 @@ test('確定演出（rainbow/blackout/freeze/kyuin/revive）は win のときだ
   assert.ok(counts.revive > 0, '復活が出ない');
 });
 
-test('告知のタイミング: 第3停止 60 / 後告知 25 / バトル 15（バトルがあるときだけ）', () => {
+test('告知のタイミング: 第3停止 35 / 後告知 50 / バトル 15（バトルがあるときだけ。ないときは 35:50 に正規化）', () => {
   const rng = seeded(3);
   const tally = (battle) => {
     const c = { stop3: 0, nextLever: 0, battle: 0 }, N = 20000;
     for (let i = 0; i < N; i++) {
       const cue = { heat: 3, battle, enemy: 1, reveal: 'at', push: 3 };
-      c[S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] }, rng).announce]++;
+      c[S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] }, rng).timing]++;
     }
     return { stop3: c.stop3 / N, nextLever: c.nextLever / N, battle: c.battle / N };
   };
   const b = tally(4);
-  assert.ok(Math.abs(b.stop3 - 0.60) < 0.02 && Math.abs(b.nextLever - 0.25) < 0.02 && Math.abs(b.battle - 0.15) < 0.02, JSON.stringify(b));
+  assert.ok(Math.abs(b.stop3 - 0.35) < 0.02 && Math.abs(b.nextLever - 0.50) < 0.02 && Math.abs(b.battle - 0.15) < 0.02, JSON.stringify(b));
   const nb = tally(null);
   assert.equal(nb.battle, 0);
-  assert.ok(Math.abs(nb.stop3 - 0.706) < 0.02, JSON.stringify(nb));
+  assert.ok(Math.abs(nb.stop3 - 0.412) < 0.02 && Math.abs(nb.nextLever - 0.588) < 0.02, JSON.stringify(nb));
+});
+
+test('バトルの勝ち: このゲームは勝利（KO・勝利！）まで、AT確定・CZ突入は次のレバー（2 段階）', () => {
+  const rng = seeded(31);
+  let two = 0, rev = 0;
+  for (let i = 0; i < 4000; i++) {
+    const heat = 2 + Math.floor(rng() * 4), cz = rng() < 0.4;
+    const cue = { heat, battle: 4, enemy: 2, reveal: cz ? 'cz' : 'at', push: heat };
+    const events = cz ? [{ type: 'cz_start' }] : [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }];
+    const sc = S.build({ mode: 'normal', stage: 'zencho', heat, koyaku: 'miss', cue, events }, rng);
+    assert.equal(sc.announce, 'nextLever');                         // どちらの形でも告知は次のレバー
+    assert.ok(!sc.after.some(s => s.type === 'rainbow'));
+    assert.ok(sc.next.some(s => s.type === 'rainbow' && (cz ? /CZ/ : /AT/).test(s.text)));
+    const fin = sc.after.filter(s => s.type === 'battle' && s.phase === 'finish').pop();
+    if (sc.timing === 'nextLever') { rev++; assert.equal(fin.result, 'lose'); assert.ok(sc.next.some(s => s.type === 'revive')); }
+    else {
+      two++;
+      assert.equal(fin.result, 'win'); assert.equal(fin.to.enemy, 0);
+      assert.ok(sc.after.some(s => s.type === 'telop' && s.text === '勝利！'));
+      assert.ok(!sc.next.some(s => s.type === 'revive'));
+      const pi = sc.after.findIndex(s => s.type === 'push' && s.decisive);
+      if (pi >= 0) assert.ok(sc.after.indexOf(fin) > pi);
+    }
+  }
+  assert.ok(two > 1500 && rev > 1500, two + ' ' + rev);
 });
 
 test('後告知: next に復活・確定があり、次のレバーで再生できる', () => {

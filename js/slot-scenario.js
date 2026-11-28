@@ -104,6 +104,7 @@
   function Out() {
     this.lever = []; this.stop1 = []; this.stop2 = []; this.stop3 = []; this.after = []; this.next = [];
     this.announce = null; this.theme = null; this.battleHp = null;
+    this.timing = null;   // 告知のタイミングの抽選結果（stop3 / nextLever / battle）。announce は実際に告知を見せる所
   }
   function add(out, timing, step) { out[timing].push(step); return step; }
 
@@ -336,8 +337,9 @@
     var atStart = findEv(ev, 'at_start');
     var timing;
     if (mode === 'cz' || mode === 'challenge') timing = 'stop3';                   // PUSH の後にその場で告知
-    else timing = pickW([['stop3', 60], ['nextLever', 25], ['battle', cue.battle ? 15 : 0]], rng);
+    else timing = pickW([['stop3', 35], ['nextLever', 50], ['battle', cue.battle ? 15 : 0]], rng);   // 次ゲームのレバーオン寄り
     out.announce = timing;
+    out.timing = timing;
     // フリーズ（極）: レバーが効かなくなる → 暗転 → 逆回転
     if (atStart && atStart.freeze) {
       out.lever.unshift({ type: 'freeze', ms: 3000, reverse: true, sound: 'freeze', announce: true });
@@ -352,6 +354,16 @@
     var revive = timing !== 'nextLever' && mode !== 'challenge' && !(atStart && atStart.freeze) && rng() < 0.12;
     var steps = revealSteps(text, style, rng);
 
+    // バトルの勝ち（stop3 / battle）: このゲームは勝利（KO・「勝利！」）まで、AT確定・CZ突入と mode の切り替えは次のレバー（2 段階）
+    if (cue.battle === 4 && timing !== 'nextLever' && !(atStart && atStart.freeze) && mode !== 'cz' && mode !== 'challenge') {
+      add(out, 'after', { type: 'battle', phase: 'finish', result: 'win', enemy: ctx.enemy, color: 0, sound: 'battle_hit',
+                          special: timing === 'battle' });
+      add(out, 'after', { type: 'telop', color: 5, text: '勝利！', sound: 'fanfare', announce: true });
+      out.announce = 'nextLever';
+      out.next.push({ type: 'leverSound', tone: 'silent', color: 3, sound: null, announce: true });
+      out.next = out.next.concat(revealSteps(text, style === 'kyuin' ? 'kyuin' : style === 'blackout' ? 'blackout' : 'plain', rng));
+      return;
+    }
     if (timing === 'nextLever') {
       // 後告知: この場は何事もなく（バトルなら負けたように）終わり、次のレバーで復活・告知
       if (cue.battle === 4) add(out, 'after', { type: 'battle', phase: 'finish', result: 'lose', enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
