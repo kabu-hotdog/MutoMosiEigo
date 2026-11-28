@@ -37,6 +37,26 @@ function check(sc, ctx) {
     if (s.type === 'stepup') assert.ok(s.level >= 1 && s.level <= 5);
     if (s.type === 'push' || s.type === 'czPush') assert.ok(['press', 'long', 'mash'].includes(s.kind));
   }
+  // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
+  for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
+    assert.equal(typeof s.block, 'boolean', s.type);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+  }
+  for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
+  for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
+  // 停止ごとの発展・リールを待たせる演出は赤以上だけ（reelHold は金以上）
+  // （決定フェーズの玉・上乗せは場面の本体なので除く。レア小役の違和感・告知も除く）
+  const chainStop = ctx.mode === 'decide' ? [] : ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t]).filter(s => s.type !== 'rareSign' && !s.announce);
+  if (chainStop.length) assert.ok(heat >= 3, 'heat ' + heat + ' で停止ごとの演出: ' + chainStop.map(s => s.type).join(','));
+  for (const s of steps(sc)) {
+    if (s.type === 'reelDelay' || s.type === 'reelDark') assert.ok(heat >= 3, s.type + ' heat ' + heat);
+    if (s.type === 'reelHold') assert.ok(heat >= 4, 'reelHold heat ' + heat);
+  }
+  // 弱い予告（停止ごとの発展なし）はレバーで軽いもの1つまで
+  if (!chainStop.length && ['normal', 'zencho'].includes(ctx.mode) && !(ctx.cue || {}).battle) {
+    const light = sc.lever.filter(s => ['telop', 'serif', 'flash', 'zenchoAura', 'cutin', 'stepup', 'tint'].includes(s.type) && !s.announce);
+    assert.ok(light.length <= 1, 'lever light ' + light.map(s => s.type).join(','));
+  }
   if (sc.announce === 'nextLever') assert.ok(sc.next.length > 0);
   else assert.equal(sc.next.length, 0);
   if (sc.announce) assert.ok(win);
@@ -267,11 +287,15 @@ function simulate(modelId, games, seed) {
     check(sc, ctx);
     const any = S.hasAny(sc);
     const win = S.winOf(r.cue, r.events);
+    const stopFx = ['stop1', 'stop2', 'stop3'].some(t => sc[t].some(x => x.type !== 'rareSign'));
+    const leverOnly = any && !stopFx && !sc.after.length && sc.lever.length > 0;
     if (hidden === 'normal') {
       bump('normal', any);
+      bump('normalMultiStop', stopFx);
+      bump('normalLeverOnly', leverOnly);
       if (!win && r.cue.heat === 0) bump('normalHeat0Loss', any);
     }
-    if (hidden === 'zencho') bump('zencho', any);
+    if (hidden === 'zencho') { bump('zencho', any); bump('zenchoMultiStop', stopFx && !r.cue.battle); }
     if (['cz', 'decide', 'at', 'challenge'].includes(hidden)) bump(hidden, any);
     st = r.pendingStop ? Engine.settleStop(model, 6, r.state, r.navi || null, rng).state : r.state;
   }
@@ -286,6 +310,9 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
     assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
     assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
+    // 停止ごとの発展は熱いゲームだけ（通常時 5〜8% が目安。上限はエンジンの heat>=3 の割合 約5〜6% で決まる）。ほとんどはレバーだけの軽い予告
+    assert.ok(r.normalMultiStop.rate >= 0.048 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
+    assert.ok(r.normalLeverOnly.rate > 2.5 * r.normalMultiStop.rate, m + ' leverOnly ' + JSON.stringify(r.normalLeverOnly));
     for (const k of ['cz', 'decide', 'at', 'challenge']) if (r[k]) assert.equal(r[k].rate, 1, m + ' ' + k);
   }
 });
@@ -298,6 +325,46 @@ test('context: spin の応答と回す前の state から ctx を作る', () => 
   assert.equal(ctx.push, 3);
   assert.deepEqual(ctx.challenge, { left: 4, got: 2 });
   assert.equal(ctx.kiwami, true);
+});
+
+test('PUSH は当たりのゲームでも出る（押した後に告知）。PUSH があればキュインは第3停止に来ない', () => {
+  const rng = seeded(13);
+  let winPush = 0;
+  for (let i = 0; i < 4000; i++) {
+    // 天井（前兆なし・cue.push なし）: 全停止後の PUSH が出ることがある
+    const sc = S.build({ mode: 'normal', stage: 'night', heat: 4, koyaku: 'miss', cue: { heat: 4 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: true }] }, rng);
+    const a = sc.after.map(s => s.type);
+    if (a.includes('push')) {
+      winPush++;
+      assert.ok(!sc.stop3.some(s => s.type === 'kyuin'));
+      if (sc.announce !== 'nextLever') assert.ok(a.indexOf('push') < a.indexOf('rainbow'), a.join(','));
+    }
+    // 前兆の決着（cue.push あり）の当たり: 決着の PUSH → 告知
+    const z = S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue: { heat: 3, reveal: 'at', push: 3 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] }, rng);
+    const za = z.after.map(s => s.type);
+    assert.ok(za.includes('push') && z.after.find(s => s.type === 'push').decisive);
+    assert.ok(!z.stop3.some(s => s.type === 'kyuin'));
+    if (z.announce !== 'nextLever') assert.ok(za.indexOf('push') < za.indexOf('rainbow'), za.join(','));
+  }
+  assert.ok(winPush > 200, String(winPush));
+});
+
+test('音と文字: gako は gako の音・継続は continue の音・虹の予告は告知前に行き先を書かない', () => {
+  const rng = seeded(14);
+  let gako = 0;
+  for (let i = 0; i < 3000; i++) {
+    const sc = S.build({ mode: 'normal', stage: 'day', heat: 2, koyaku: 'miss', cue: { heat: 2 }, events: [{ type: 'at_start', kiwami: false, freeze: false, ceiling: true }] }, rng);
+    for (const s of steps(sc)) if (s.type === 'kyuin') { assert.equal(s.sound, s.variant === 'gako' ? 'gako' : 'kyuin'); if (s.variant === 'gako') gako++; }
+    const cont = S.build({ mode: 'challenge', heat: 3, koyaku: 'miss', cue: { heat: 3, sevens: 2, reveal: 'continue', push: 3 }, events: [{ type: 'seven', count: 2, got: 7 }, { type: 'continue', reversal: false, kiwami: false }], challenge: { left: 5, got: 5 } }, rng);
+    assert.equal(cont.after.find(s => s.type === 'rainbow').sound, 'continue');
+    // 前兆中（まだ告知しない）の虹: 行き先を書かない
+    const pre = S.build({ mode: 'normal', stage: 'zencho', heat: 5, koyaku: 'miss', cue: { heat: 5, stage: 'zencho' }, events: [] }, rng);
+    for (const s of steps(pre)) if (s.text) assert.ok(!/確定|CZ|AT/.test(s.text), s.text);
+    // CZ に行く前兆の決着（告知するゲーム）: 「CZ確定！！」
+    const cz = S.build({ mode: 'normal', stage: 'zencho', heat: 5, koyaku: 'miss', cue: { heat: 5, reveal: 'cz', push: 5 }, events: [{ type: 'cz_start' }] }, rng);
+    for (const s of steps(cz)) if (s.text && !s.announce && s.color === 5) assert.equal(s.text, 'CZ確定！！');
+  }
+  assert.ok(gako > 0);
 });
 
 module.exports = { simulate };

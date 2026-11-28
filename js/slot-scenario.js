@@ -18,6 +18,11 @@
 //   - 確定系（rainbow / blackout / freeze / kyuin / revive / reversal777）は win のときだけ。
 //   - announce: true の付かないステップの color は heat を超えない（告知と上乗せの結果表示だけが例外）。
 //   - 頻度: 通常時 約35%・heat 0 の外れ 25〜35%・前兆中 約70%・AT/CZ 中は毎ゲーム何か出る。
+//   - 停止を妨げない: 各ステップに block（真偽）。lever / stop1〜3 で block: true は reelDelay・reelHold・freeze だけ。
+//     ほかは停止と並行して再生する。after / next は順番に見せる（block: true。counter・leverSound だけ false）。
+//     PUSH は全停止後（after）だけで、決着の PUSH（前兆の決着・CZ/継続チャレンジの最終ゲーム）は decisive: true。
+//   - 停止ごとの発展（カットイン 1→2→3・ステップアップ・消灯・止まらない）は頂点が赤以上だけ（通常時 約5〜6%）。
+//     緑以下はレバーで軽いもの（telop / serif / flash）を1つだけ。reelDelay は赤以上・reelHold は金以上。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SlotScenario = factory();
@@ -42,13 +47,13 @@
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
   var RATE = {
-    normal:    [0.27, 0.3, 0.6, 0.9, 1, 1],
+    normal:    [0.26, 0.3, 0.6, 1, 1, 1],
     zencho:    [0.57, 0.75, 0.9, 1, 1, 1],
     cz:        [0.55, 0.75, 0.92, 1, 1, 1],
     at:        [0.12, 0.45, 0.8, 1, 1, 1],
     challenge: [0.45, 0.7, 0.9, 1, 1, 1]
   };
-  var TELOP = ['？', '？？', 'チャンス！', '大チャンス！！', '激アツ！！', '確定！！'];
+  var TELOP = ['？', '？？', 'チャンス！', '大チャンス！！', '激アツ！！', '激アツ！！'];  // 5 は告知前は行き先を書かない（telopText）
   var SERIF = [['ん？', 'なにか来る…？', '気のせい？'], ['来るかも？', 'ちょっと期待'], ['いけそう！', 'チャンスだよ！'],
                ['これは来る！！', 'アツいぞ！！'], ['激アツ！！', '絶対来る！！！'], ['おめでとう！！']];
 
@@ -100,79 +105,78 @@
   function add(out, timing, step) { out[timing].push(step); return step; }
 
   // ── 発展する予告（チェーン）─────────────────────────────
-  // H = 熱さ（色の上限）。opts: { rate, win, timings, push, battle, enemy }。戻り値 = 到達した色（出なければ -1）
+  // H = 熱さ（色の上限）。opts: { rate, win, push, battle, enemy, t5 }。戻り値 = 到達した色（出なければ -1）
+  // 停止ボタンを妨げないため:
+  //   - 弱い予告（頂点が緑以下）はレバーで軽いものを1つだけ（telop / serif / flash）。停止ごとには出さない。
+  //   - 停止ごとの発展（カットイン 1→2→3・ステップアップ・消灯・止まらない）は頂点が赤以上のときだけ。
+  //   - リールを待たせるもの（reelDelay・reelHold）も赤以上だけ（reelHold は金以上）。
   function chain(out, H, opts, rng) {
     if (rng() >= opts.rate[H]) return -1;
-    var T = opts.timings || CHAIN_T;
-    // 頂点の色: 基本は H。途中止まり（当たりのときは少なめ）
+    // 頂点の色: 基本は H。途中止まり（金以上 → 1段下。当たりのときは少なめ）。赤の発展が途中で止まるガセは pattern で作る
     var peak = H;
-    if (H >= 2 && rng() < (opts.win ? 0.12 : 0.3)) peak = H - 1 - (H >= 3 && rng() < 0.3 ? 1 : 0);
+    if (H >= 4 && rng() < (opts.win ? 0.12 : 0.3)) peak = H - 1;
     if (opts.battle) return battleChain(out, peak, opts, rng);
-    if (peak <= 1) return weak(out, peak, T, rng);
+    if (peak <= 2) return lightLever(out, peak, opts, rng);
 
-    // 発展の形: steady（少しずつ）/ late（後半発展）/ early（いきなり上がって保つ）/ stall2（上がって止まる）
-    var pattern = pickW([['steady', 45], ['late', 30], ['early', 15], ['stall2', 10]], rng);
-    var n = T.length, c = [], i;
+    // 発展の形: steady（少しずつ）/ late（後半発展）/ early（いきなり上がって保つ）/ stall（上がりきらずに止まる）
+    var pattern = pickW([['steady', 40], ['late', 30], ['early', 15], ['stall', 15]], rng);
+    var T = CHAIN_T, n = T.length, c = [], i;
+    var top = pattern === 'stall' ? Math.max(1, peak - 1 - (rng() < 0.3 ? 1 : 0)) : peak;   // stall は色が上がりきらない
     c[0] = pickW([[0, 30], [1, 70]], rng);
-    if (pattern === 'early') c[0] = Math.max(c[0], peak - 1);
+    if (pattern === 'early') c[0] = Math.max(c[0], top - 1);
+    if (c[0] > top) c[0] = top;
     for (i = 1; i < n; i++) {
-      var rest = peak - c[i - 1], slots = n - i;
-      var inc;
+      var rest = top - c[i - 1], slots = n - i, inc;
       if (i === n - 1) inc = rest;                                    // 最後で頂点へ
       else if (pattern === 'late') inc = rng() < 0.2 ? Math.min(1, rest) : 0;
       else if (pattern === 'early') inc = i === 1 ? rest : 0;
-      else if (pattern === 'stall2') inc = i === 1 ? Math.max(0, rest - 1) : (i === n - 2 ? 0 : Math.floor(rest / slots));
       else inc = Math.floor(rest / slots) + (rng() < (rest % slots) / slots ? 1 : 0);
       c[i] = c[i - 1] + Math.max(0, Math.min(rest, inc));
     }
     var family = pickW([['cutin', 35], ['stepup', 30], ['telop', 20], ['mixed', 15]], rng);
     var st = { cut: 0, lv: 0, k: 0 };
+    leverExtras(out, peak, rng);
     for (i = 0; i < n; i++) {
       var up = i === 0 || c[i] > c[i - 1];
       var t = T[i];
-      if (t === 'lever') leverExtras(out, c[i], peak, rng);
       if (up) {
         if (i > 0 && rng() < 0.55) add(out, t, { type: 'flash', color: c[i], sound: 'gako' });       // 発展の瞬間
-        add(out, t, mainStep(family, c[i], st, rng));
+        add(out, t, mainStep(family, c[i], st, opts, rng));
         if (c[i] >= 2 && t !== 'lever' && rng() < 0.3) add(out, t, { type: 'tint', color: c[i] });
       } else if (rng() < 0.45) {
-        add(out, t, holdStep(c[i], rng));                              // 色はそのまま（煽りを続ける）
+        add(out, t, holdStep(c[i], opts, rng));                        // 色はそのまま（煽りを続ける）
       }
       if (t === 'stop1' && c[i] >= 3 && rng() < 0.25) add(out, t, { type: 'reelDark', color: 3, sound: 'blackout' });
       if ((t === 'stop2' || t === 'stop3') && c[i] >= 4 && rng() < 0.2) add(out, t, { type: 'reelHold', color: 4, ms: 1200, sound: 'freeze' });
     }
-    if (opts.push && peak >= 3 && rng() < 0.35) add(out, 'stop3', pushStep(peak, rng));
+    // 全停止後の PUSH（色 = 熱さの約束）。当たりなら押した後に告知する。決着の PUSH（cue.push）があるゲームでは出さない
+    if (opts.push && rng() < 0.35) add(out, 'after', pushStep(peak, rng));
     return peak;
   }
 
-  // 弱い予告（色 0〜1）: 1つ（たまに2つ）
-  function weak(out, color, T, rng) {
-    var k = rng() < 0.25 && T.length > 1 ? 2 : 1, used = {};
-    for (var j = 0; j < k; j++) {
-      var t = pickW(T.map(function (x, i) { return [x, [50, 25, 15, 10][i] || 5]; }), rng);
-      if (used[t]) continue;
-      used[t] = 1;
-      var kind = pickW([['telop', 35], ['flash', 25], ['serif', 20], ['cutin', 10], ['tint', color >= 1 ? 10 : 0]], rng);
-      if (kind === 'telop') add(out, t, { type: 'telop', color: color, text: TELOP[color], sound: 'telop' });
-      else if (kind === 'flash') add(out, t, { type: 'flash', color: color });
-      else if (kind === 'serif') add(out, t, { type: 'serif', color: color, text: one(SERIF[color], rng) });
-      else if (kind === 'cutin') add(out, t, { type: 'cutin', n: 1, color: color, rival: false, sound: 'cutin' });
-      else add(out, t, { type: 'tint', color: color });
-    }
+  // 弱い予告（頂点 0〜2）: レバーで軽いものを1つだけ
+  function lightLever(out, color, opts, rng) {
+    var kind = pickW([['telop', 45], ['serif', 30], ['flash', 25]], rng);
+    if (kind === 'telop') add(out, 'lever', { type: 'telop', color: color, text: telopText(color, opts), sound: 'telop' });
+    else if (kind === 'serif') add(out, 'lever', { type: 'serif', color: color, text: serifText(color, opts, rng) });
+    else add(out, 'lever', { type: 'flash', color: color });
     return color;
   }
+  // 色 5（虹）の文字: 告知前は行き先を漏らさない（「激アツ！！」）。このゲームで告知するなら行き先の確定
+  function telopText(c, opts) { return c >= 5 ? (opts.t5 || '激アツ！！') : TELOP[c]; }
+  function serifText(c, opts, rng) { return c >= 5 ? (opts.t5 || '激アツ！！') : one(SERIF[c], rng); }
 
-  // レバーの瞬間の追加演出（音の変化・遅れスタート）
-  function leverExtras(out, c, peak, rng) {
-    if (peak >= 2 && rng() < 0.35) {
-      var silent = peak >= 3 && rng() < 0.4;
+  // レバーの瞬間の追加演出（赤以上だけ）: 音の変化・遅れスタート（リールを待たせる）
+  function leverExtras(out, peak, rng) {
+    if (peak >= 3 && rng() < 0.35) {
+      var silent = rng() < 0.4;
       add(out, 'lever', { type: 'leverSound', tone: silent ? 'silent' : 'high', color: silent ? 3 : 2, sound: silent ? null : 'lever_special' });
     }
-    if (peak >= 2 && rng() < 0.25) add(out, 'lever', { type: 'reelDelay', color: 2, ms: 400 });
+    if (peak >= 3 && rng() < 0.25) add(out, 'lever', { type: 'reelDelay', color: 3, ms: 400 });
   }
 
   // 発展の本体（家族ごとに続きものにする: カットイン 1→2→3 回、ステップアップの段数）
-  function mainStep(family, c, st, rng) {
+  function mainStep(family, c, st, opts, rng) {
     var fam = family === 'mixed' ? ['telop', 'serif', 'cutin', 'stepup'][st.k++ % 4] : family;
     if (fam === 'stepup' && c >= 1) {
       var lv = [0, 2, 3, 4, 5, 5][c];
@@ -184,24 +188,32 @@
     }
     if (fam === 'cutin' || fam === 'stepup') {
       var nth = st.cut + 1;
-      if (nth >= 3 && c < 4) return { type: 'serif', color: c, text: one(SERIF[c], rng) };   // 3回目は金だけ
-      if (nth > 3) return { type: 'telop', color: c, text: TELOP[c], sound: 'telop' };
+      if (nth >= 3 && c < 4) return { type: 'serif', color: c, text: serifText(c, opts, rng) };   // 3回目は金だけ
+      if (nth > 3) return { type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' };
       st.cut = nth;
       return { type: 'cutin', n: nth, color: nth === 3 ? 4 : c, rival: c >= 4 && rng() < 0.5, sound: 'cutin' };
     }
-    if (fam === 'serif') return { type: 'serif', color: c, text: one(SERIF[c], rng) };
-    return { type: 'telop', color: c, text: TELOP[c], sound: 'telop' };
+    if (fam === 'serif') return { type: 'serif', color: c, text: serifText(c, opts, rng) };
+    return { type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' };
   }
-  function holdStep(c, rng) {
-    return pickW([[{ type: 'serif', color: c, text: one(SERIF[c], rng) }, 50], [{ type: 'flash', color: c }, 30],
-                  [{ type: 'telop', color: c, text: TELOP[c], sound: 'telop' }, 20]], rng);
+  function holdStep(c, opts, rng) {
+    return pickW([[{ type: 'serif', color: c, text: serifText(c, opts, rng) }, 50], [{ type: 'flash', color: c }, 30],
+                  [{ type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' }, 20]], rng);
   }
-  function pushStep(color, rng, type) {
-    return { type: type || 'push', kind: pickW([['press', 55], ['long', 25], ['mash', 20]], rng), color: color, sound: 'push_appear' };
+  // decisive = 決着の PUSH（前兆の決着・CZ と継続チャレンジの最終ゲーム）
+  function pushStep(color, rng, type, decisive) {
+    return { type: type || 'push', kind: pickW([['press', 55], ['long', 25], ['mash', 20]], rng), color: color, sound: 'push_appear',
+             decisive: !!decisive };
   }
 
   // 前兆バトル中のチャンス演出（敵との攻防。色 = 熱さ以下）
+  // 停止ごとのチャンス演出は赤以上だけ。緑以下はレバーで1つだけ
   function battleChain(out, peak, opts, rng) {
+    if (peak <= 2) {
+      if (rng() < 0.5) add(out, 'lever', { type: 'battle', phase: 'chance', enemy: opts.enemy, color: peak, sound: 'battle_hit',
+                                           move: pickW([['attack', 60], ['dodge', 40]], rng) });
+      return peak;
+    }
     var c = Math.min(peak, pickW([[0, 40], [1, 60]], rng));
     var T = ['stop1', 'stop2', 'stop3'];
     for (var i = 0; i < T.length; i++) {
@@ -229,8 +241,11 @@
   function revealSteps(text, style, rng) {
     var s = [];
     if (style === 'blackout') s.push({ type: 'blackout', ms: 900, sound: 'blackout', announce: true });
-    if (style === 'kyuin') s.push({ type: 'kyuin', variant: rng() < 0.75 ? 'kyuin' : 'gako', sound: 'kyuin', announce: true });
-    s.push({ type: 'rainbow', text: text, sound: 'fanfare', announce: true });
+    if (style === 'kyuin') {
+      var gako = rng() >= 0.75;
+      s.push({ type: 'kyuin', variant: gako ? 'gako' : 'kyuin', sound: gako ? 'gako' : 'kyuin', announce: true });
+    }
+    s.push({ type: 'rainbow', text: text, sound: text === '継続！' ? 'continue' : 'fanfare', announce: true });
     s.push({ type: 'telop', color: 5, text: text, sound: null, announce: true });
     return s;
   }
@@ -247,7 +262,7 @@
       out.lever.unshift({ type: 'freeze', ms: 3000, reverse: true, sound: 'freeze', announce: true });
       out.announce = timing = 'stop3';
     }
-    var hasPush = ctx.push != null;
+    var hasPush = ctx.push != null || out.after.some(function (x) { return x.type === 'push' || x.type === 'czPush'; });
     // CZ・継続チャレンジは PUSH を押してから告知する（キュインで先に教えない）
     var style = timing === 'stop3' && (mode === 'cz' || mode === 'challenge')
       ? pickW([['blackout', 30], ['plain', 70]], rng)
@@ -263,7 +278,8 @@
       out.next = out.next.concat(steps);
       return;
     }
-    if (style === 'kyuin' && !revive) { add(out, 'stop3', steps.shift()); }      // 第3停止でキュイン → 全停止後に虹
+    // 第3停止でキュイン → 全停止後に虹。PUSH があるゲームは押した後に告知する（キュインも PUSH の後）
+    if (style === 'kyuin' && !revive && !hasPush) { add(out, 'stop3', steps.shift()); }
     if (cue.battle === 4) {
       if (revive) {
         add(out, 'after', { type: 'battle', phase: 'finish', result: 'lose', enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
@@ -289,14 +305,14 @@
       var b = cue.battle;
       add(out, 'lever', { type: 'battle', phase: b === 1 ? 'start' : b === 4 ? 'final' : 'round', round: b, enemy: ctx.enemy,
                           color: 0, sound: 'battle_hit' });
-      chain(out, H, { rate: [0.5, 0.7, 0.9, 1, 1, 1], win: ctx.win, battle: true, enemy: ctx.enemy }, rng);
+      chain(out, H, { rate: [0.5, 0.7, 0.9, 1, 1, 1], win: ctx.win, battle: true, enemy: ctx.enemy, t5: ctx.t5 }, rng);
     } else {
       // 前兆のステージでは、たまに液晶がざわつく（白）
-      if (zencho && rng() < 0.25) add(out, 'lever', { type: 'zenchoAura', color: 0 });
-      chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: !ctx.win }, rng);
+      var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5 }, rng);
+      if (zencho && got < 0 && rng() < 0.25) add(out, 'lever', { type: 'zenchoAura', color: 0 });
     }
     // 前兆の決着ゲーム: PUSH（色 = cue.push）
-    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng));
+    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'push', true));
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.battle === 4) add(out, 'after', { type: 'battle', phase: 'finish', result: 'lose', enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
     else if (cue.reveal === 'fake') add(out, 'after', { type: 'telop', color: 0, text: '……', sound: null });
@@ -306,8 +322,8 @@
     var cue = ctx.cue, H = ctx.heat;
     out.theme = 'cz';
     add(out, 'lever', { type: 'czBand', left: ctx.cz && typeof ctx.cz.left === 'number' ? Math.max(0, ctx.cz.left - 1) : null, color: 0 });
-    chain(out, H, { rate: RATE.cz, win: ctx.win }, rng);
-    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'czPush'));
+    chain(out, H, { rate: RATE.cz, win: ctx.win, t5: ctx.t5 }, rng);
+    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'czPush', true));
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.reveal === 'cz_lose') add(out, 'after', { type: 'fail', kind: 'cz', text: 'CZ失敗……', sound: 'at_end' });
   }
@@ -324,7 +340,7 @@
     for (var i = 0; i < T.length; i++) {
       var to = i === T.length - 1 && rng() < 0.6 ? peak : Math.min(peak, c + (rng() < 0.5 ? 1 : 0));
       if (to > c) { c = to; add(out, T[i], { type: 'orb', phase: 'up', color: c, sound: 'stepup' }); }
-      else if (c >= 2 && rng() < 0.3) add(out, T[i], { type: 'serif', color: c, text: one(SERIF[c], rng) });
+      else if (c >= 2 && rng() < 0.3) add(out, T[i], { type: 'serif', color: c, text: serifText(c, ctx, rng) });
     }
     if (peak > c) { c = peak; add(out, 'stop3', { type: 'orb', phase: 'up', color: c, sound: 'stepup' }); }
     var ups = allEv(ctx.events, 'uwanose');
@@ -349,7 +365,7 @@
   function sceneAt(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
-    chain(out, H, { rate: RATE.at, win: false }, rng);
+    chain(out, H, { rate: RATE.at, win: false, t5: ctx.t5 }, rng);
     var ups = allEv(ctx.events, 'uwanose');
     for (var u = 0; u < ups.length; u++) {
       var g = ups[u].games | 0, look = uwanoseLook(g, ctx.kiwami);
@@ -382,12 +398,12 @@
     add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore != null ? Math.max(0, leftBefore - 1) : null, got: gotBefore });
     if (leftBefore === 1) add(out, 'lever', { type: 'lastGame', text: 'ラスト1G', sound: 'telop' });
     else if (7 - gotBefore <= 2 && gotBefore < 7) add(out, 'lever', { type: 'remain', n: 7 - gotBefore, gamesLeft: leftBefore, sound: 'telop' });
-    chain(out, H, { rate: RATE.challenge, win: ctx.win }, rng);
+    chain(out, H, { rate: RATE.challenge, win: ctx.win, t5: ctx.t5 }, rng);
     var cont = findEv(ctx.events, 'continue');
     var final = ctx.push != null;
     if (cue.sevenLine && cont && cont.reversal) {
       // 逆転継続: PUSH → 7-7-7 → 7 が飛ぶ → 虹 → 奇跡の逆転
-      add(out, 'after', pushStep(Math.min(ctx.push != null ? ctx.push : H, H), rng));
+      add(out, 'after', pushStep(Math.min(ctx.push != null ? ctx.push : H, H), rng, 'push', true));
       add(out, 'after', { type: 'reversal777', sound: 'reversal', announce: true });
       if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
       out.announce = 'stop3';
@@ -397,7 +413,7 @@
       return;
     }
     if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
-    if (final) add(out, 'after', pushStep(Math.min(ctx.push, H), rng));
+    if (final) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'push', true));
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
       kiwamiSteps(out, ctx.events, 'reversal');
@@ -427,6 +443,8 @@
       challenge: ctx.challenge || null, cz: ctx.cz || null
     };
     if (c.mode === 'zencho') { c.mode = 'normal'; c.stage = 'zencho'; }
+    // 虹（5）の予告の文字。このゲームで告知する当選だけ行き先を書く（告知前に行き先を漏らさない）
+    c.t5 = c.win ? t5Text(cue, events) : null;
     var out = new Out();
     if (c.kiwami) out.theme = 'kiwami';
 
@@ -444,7 +462,26 @@
       out.stop1.unshift({ type: 'rareSign', koyaku: c.koyaku, sound: 'reel_stop_special', lamp: c.koyaku === 'chance' ? 'blink' : 'glow' });
     }
     if (findEv(events, 'ending')) out.after.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
+    setBlock(out);
     return out;
+  }
+
+  function t5Text(cue, events) {
+    if (cue.reveal === 'continue' || findEv(events, 'continue')) return '継続確定！！';
+    if (cue.reveal === 'cz' || findEv(events, 'cz_start')) return 'CZ確定！！';
+    return 'AT確定！！';
+  }
+
+  // block = リール（停止）を待たせるか。lever / stop1〜3 では reelDelay・reelHold・freeze だけが待たせ、
+  // ほかは停止と並行して再生する。after / next（全停止後・次のレバー）は順番に見せるので待たせる（counter・leverSound を除く）
+  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze'];
+  var NOBLOCK_AFTER = ['counter', 'leverSound'];
+  function setBlock(out) {
+    TIMINGS.concat(['next']).forEach(function (t) {
+      out[t].forEach(function (s) {
+        s.block = t === 'after' || t === 'next' ? NOBLOCK_AFTER.indexOf(s.type) < 0 : BLOCK_REEL.indexOf(s.type) >= 0;
+      });
+    });
   }
 
   // 1ゲームで何か演出が出るか（頻度の確認・オートの待ち時間の判断に使う）。next は次のゲームの分なので数えない
@@ -454,5 +491,5 @@
   }
 
   return { build: build, winOf: winOf, context: context, hasAny: hasAny, uwanoseLook: uwanoseLook,
-           TYPES: TYPES, CONFIRM: CONFIRM, TIMINGS: TIMINGS, COLOR_NAMES: COLOR_NAMES, RATE: RATE };
+           TYPES: TYPES, CONFIRM: CONFIRM, BLOCK_REEL: BLOCK_REEL, TIMINGS: TIMINGS, COLOR_NAMES: COLOR_NAMES, RATE: RATE };
 });
