@@ -1,1 +1,26 @@
-{}
+{
+  "lever": "lever.ogg",
+  "lever_special": "lever_special.ogg",
+  "reel_stop": "reel_stop.ogg",
+  "reel_stop_special": "reel_stop_special.ogg",
+  "replay": "replay.ogg",
+  "bell": "bell.ogg",
+  "payout_tick": "payout_tick.ogg",
+  "navi": "navi.ogg",
+  "telop": "telop.ogg",
+  "cutin": "cutin.ogg",
+  "stepup": "stepup.ogg",
+  "push_appear": "push_appear.ogg",
+  "push_press": "push_press.ogg",
+  "battle_hit": "battle_hit.ogg",
+  "kyuin": "kyuin.ogg",
+  "gako": "gako.ogg",
+  "blackout": "blackout.ogg",
+  "freeze": "freeze.ogg",
+  "uwanose_small": "uwanose_small.ogg",
+  "seven_get": "seven_get.ogg",
+  "continue": "continue.ogg",
+  "reversal": "reversal.ogg",
+  "at_end": "at_end.ogg",
+  "kiwami_up": "kiwami_up.ogg"
+}
