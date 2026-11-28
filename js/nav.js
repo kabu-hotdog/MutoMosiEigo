@@ -9,6 +9,7 @@ window.APP_NAV = [
   { key: 'clrank',  icon: '🏆', label: 'クラス順位',   href: '/clrank.html' },
   { key: 'battle',  icon: '⚔️', label: 'バトル',       href: '/battle.html' },
   { key: 'race',    icon: '🏁', label: 'レース',       href: '/race.html', id: 'race-view-btn' },
+  { key: 'slot',    icon: '🎰', label: 'スロット',     href: '/slot.html' },
   { key: 'members', icon: '👥', label: 'メンバー',     href: '/members.html' },
   { key: 'reports', icon: '🗄', label: 'データレポート', href: '/reports.html' },
   { key: 'admin',   icon: '🛠', label: '管理',         href: '/admin.html', adminOnly: true }

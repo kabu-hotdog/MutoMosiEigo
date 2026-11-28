@@ -11,9 +11,11 @@
 
 ```bash
 npm start        # サーバー起動（ポート: PORT env or 3000）
+npm test         # 単体テスト（node --test "test/*.test.js"）
+npm run sim      # スロットの機械割シミュレーション
 ```
 
-テストフレームワーク・リントツールなし。フロントは `index.html` をブラウザで直接開いて確認。
+リントツールなし。単体テストは `node --test`（`test/`）。スロットは `slot.html?demo=1` でサーバーなしに確認できる。フロントは `index.html` をブラウザで直接開いて確認。
 
 ## 科目の扱い（重要）
 
@@ -38,6 +40,7 @@ npm start        # サーバー起動（ポート: PORT env or 3000）
 - [points-system.md](.claude/skills/points-system.md) — ポイント付与・テストページ作成ルール・KaTeX
 - [battle-system.md](.claude/skills/battle-system.md) — バトルイベントDB・ステータスフロー・API
 - [race-system.md](.claude/skills/race-system.md) — レースイベント・勉強時間記録・season_points
+- [slot-system.md](.claude/skills/slot-system.md) — スロット（メダル通貨・AT型・台ごとの設定・npm test / npm run sim）
 - [index-html-structure.md](.claude/skills/index-html-structure.md) — 英語模試データ層・採点ロジック
 - [test-creation-workflow.md](.claude/skills/test-creation-workflow.md) — **テスト新規作成はdata.jsonのみ**（HTMLは作らない）・quiz-engine.js共通レンダラー
 
