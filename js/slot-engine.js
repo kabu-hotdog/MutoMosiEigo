@@ -40,6 +40,61 @@
     return 'miss';
   }
 
+  // CZ 中の小役の確率表（通常時と同じ）と、小役ごとの「このゲームで成功」の確率
+  function czTable(m, s) {
+    var t = [['replay', m.replay], ['bell', m.bell], ['cherry', m.cherry[s]],
+             ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
+    var sum = 0;
+    for (var i = 0; i < t.length; i++) sum += t[i][1];
+    t.push(['miss', 1 - sum]);
+    return t;
+  }
+  function czWinP(m, k) { return RARE.indexOf(k) >= 0 ? m.czWinRare[k] : m.czWin; }
+
+  // CZ の開始時に成否を先に決める（熱さの演出で「成功するか」を真実として使うため）。
+  // 従来は毎ゲーム「小役を引く → 小役ごとの確率 p(k) で成功」だった。1ゲームの成功率 q = Σ P(k)·p(k)、
+  // 成功ゲームは「i ゲーム目で初めて成功」の確率 (1-q)^(i-1)·q で選ぶ。各ゲームの小役は、成功ゲームなら
+  // P(k)·p(k)、それ以外なら P(k)·(1-p(k)) に比例して引く（drawKoyakuCz）。こうすると
+  // 「小役の並び＋成功ゲーム」の同時分布が従来とまったく同じになる（成功率・消化ゲーム数・払い出しも同じ）。
+  // win = 成功するか、winLeft = 成功するゲームを消化した後の cz.left（失敗なら -1）
+  function startCz(m, s, rng) {
+    var t = czTable(m, s), q = 0, i;
+    for (i = 0; i < t.length; i++) q += t[i][1] * czWinP(m, t[i][0]);
+    var r = rng(), p = q;
+    for (i = 1; i <= m.czGames; i++) {
+      if (r < p) return { left: m.czGames, win: true, winLeft: m.czGames - i };
+      r -= p; p *= 1 - q;
+    }
+    return { left: m.czGames, win: false, winLeft: -1 };
+  }
+  function drawKoyakuCz(m, s, rng, win) {
+    var t = czTable(m, s), w = [], tot = 0, i;
+    for (i = 0; i < t.length; i++) {
+      var p = czWinP(m, t[i][0]);
+      w.push(t[i][1] * (win ? p : 1 - p)); tot += w[i];
+    }
+    var r = rng() * tot;
+    for (i = 0; i < t.length; i++) { if (r < w[i]) return t[i][0]; r -= w[i]; }
+    return 'miss';
+  }
+
+  // 重みの表から添字を引く（熱さ用）。fxRng を使い、結果の乱数（rng）は消費しない
+  function pickWeighted(weights, fxRng) {
+    var tot = 0, i;
+    for (i = 0; i < weights.length; i++) tot += weights[i];
+    var r = fxRng() * tot;
+    for (i = 0; i < weights.length; i++) { if (r < weights[i] && weights[i] > 0) return i; r -= weights[i]; }
+    for (i = weights.length - 1; i >= 0; i--) if (weights[i] > 0) return i;
+    return 0;
+  }
+  function heatOf(table, truth, fxRng) { return pickWeighted(truth ? table.hit : table.miss, fxRng); }
+  // 決定フェーズ: 上乗せ G 数 g 以下で一番大きいキーの表
+  function decideHeat(g, fxRng) {
+    var keys = Object.keys(SPEC.HEAT.decide).map(Number).sort(function (a, b) { return a - b; }), k = 0;
+    for (var i = 0; i < keys.length; i++) if (keys[i] <= g) k = keys[i];
+    return pickWeighted(SPEC.HEAT.decide[k], fxRng);
+  }
+
   // 上乗せの G 数を引く。[G, 重み] の表。0G（なし）は最後に並べる（rng が大きいほど「なし」）
   function drawUwanose(table, rng) {
     var items = table.filter(function (x) { return x[0] !== 0; }).concat(table.filter(function (x) { return x[0] === 0; }));
@@ -85,14 +140,23 @@
   }
 
   // 1ゲーム回す。model = SPEC.MODELS[x]、setting = 1..6。state は書き換えず新しい state を返す。
+  // fxRng = 熱さ（cue.heat / enemy / bg / push）の抽選用の乱数（省略時 Math.random）。
+  // 結果（小役・払い出し・遷移）を全部決めた後に、真実に応じて fxRng で引く。rng の消費は fxRng に左右されない。
   // force（演出確認用・サーバーは管理者にだけ許す）: 小役名 / 'at' / 'cz' / 'zencho_at' / 'zencho_fake' / 'kiwami' / 'reversal'
-  function spin(model, setting, state, rng, force) {
+  function spin(model, setting, state, rng, force, fxRng) {
+    fxRng = fxRng || Math.random;
     var s = setting - 1;
     var st = clone(state);
     var events = [];
     var cue = { stage: st.stage, battle: null, sevens: 0, sevenLine: false, reveal: null };
     var mode = st.mode;
-    var koyaku = drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
+    // CZ（開始時に成否を決めた新方式）: 成功ゲームかどうかで小役の引き方を変える
+    var czNew = mode === 'cz' && !!st.cz && typeof st.cz.win === 'boolean';
+    var czWinGame = czNew && st.cz.win && st.cz.left - 1 === st.cz.winLeft;
+    var forcedKoyaku = !!force && KOYAKU.indexOf(force) >= 0;
+    var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
+      : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
+    var truth = false, decideG = 0, push = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
         st.challenge.script[st.challenge.script.length - st.challenge.left] < 2) koyaku = 'miss';
@@ -138,24 +202,33 @@
         else if (st.sinceHit % 30 === 0) st.stage = STAGES[(STAGES.indexOf(st.stage) + 1) % STAGES.length];
         if (dest) startZencho(model, st, dest, rng, force);
       }
+      truth = (!!dest && dest !== 'fake') || inAT(st.mode);
     } else if (mode === 'zencho') {
       var z = st.zencho;
       st.sinceHit += 1;
       z.left -= 1;
       if (z.left <= z.stageAt) st.stage = 'zencho';
       if (z.battle && z.left < 4) cue.battle = 4 - Math.max(0, z.left);
+      truth = z.dest === 'at' || z.dest === 'cz';
+      if (cue.battle) {
+        // 敵の強さはバトル1ゲーム目に決めて台本に保存（同じ前兆のバトル中は毎ゲーム同じ）
+        if (!z.enemy) z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[truth ? 'win' : 'lose'], fxRng);
+        cue.enemy = z.enemy;
+      }
       if (z.left <= 0) {
+        push = true;
         if (z.dest === 'at') {
           cue.reveal = 'at';
           startAT(model, st, events, z.freeze, false);
         } else if (st.sinceHit >= model.ceiling) {
           // 前兆中に天井へ届いていたら、決着で天井 AT
+          truth = true;
           cue.reveal = 'at';
           startAT(model, st, events, false, true);
         } else if (z.dest === 'cz') {
           cue.reveal = 'cz';
           st.zencho = null; st.stage = 'day';
-          st.mode = 'cz'; st.cz = { left: model.czGames };
+          st.mode = 'cz'; st.cz = startCz(model, s, rng);
           events.push({ type: 'cz_start' });
         } else {
           cue.reveal = 'fake';
@@ -164,7 +237,16 @@
       }
     } else if (mode === 'cz') {
       st.cz.left -= 1;
-      var won = force === 'at' || rng() < (rare ? model.czWinRare[koyaku] : model.czWin);
+      var won;
+      if (czNew) {
+        // 開始時に決めた成功ゲームで成功（演出確認の force は、従来どおり at と成功確定の小役で成功）
+        won = czWinGame || force === 'at' || (forcedKoyaku && czWinP(model, koyaku) >= 1);
+      } else {
+        // DB に残っている従来の CZ（win を持たない）: ゲームごとの抽選
+        won = force === 'at' || rng() < (rare ? model.czWinRare[koyaku] : model.czWin);
+      }
+      truth = won || (czNew && st.cz.win);
+      if (won || st.cz.left <= 0) push = true;
       if (won) {
         cue.reveal = 'cz_win';
         startAT(model, st, events, false, false);
@@ -176,6 +258,7 @@
       st.decide.left -= 1;
       var g = drawUwanose(st.kiwami ? model.uwanoseTableKiwami : model.uwanoseTable, rng);
       if (g) { st.decide.total += g; events.push({ type: 'uwanose', games: g, phase: 'decide' }); }
+      decideG = g;
       if (st.decide.left <= 0) {
         st.atLeft = st.decide.total;
         events.push({ type: 'decide_end', games: st.decide.total });
@@ -184,9 +267,9 @@
     } else if (mode === 'at') {
       st.atLeft -= 1;
       var u = model.atUwanose[koyaku];
-      if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); }
+      if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); truth = true; }
       if (koyaku === 'chance' && !st.kiwami && rng() < model.kiwamiOnChance[s]) {
-        st.kiwami = true;
+        st.kiwami = true; truth = true;
         events.push({ type: 'kiwami_up', reason: 'chance' });
       }
       if (st.atLeft <= 0) {
@@ -198,14 +281,17 @@
         st.challenge = { left: sc.script.length, script: sc.script, got: 0, win: win, reversal: sc.reversal };
         st.mode = 'challenge';
         events.push({ type: 'challenge_start' });
+        cue.bg = 1 + pickWeighted(SPEC.HEAT.bg[win ? 'hit' : 'miss'].slice(1), fxRng); // 開始画面の背景 1〜5
       }
     } else if (mode === 'challenge') {
       var c = st.challenge;
       var n = c.script[c.script.length - c.left] | 0;
       c.got += n; c.left -= 1;
       cue.sevens = n;
+      truth = !!c.win;
       events.push({ type: 'seven', count: n, got: c.got });
       if (c.got >= 7 || c.left <= 0) {
+        push = true;
         if (c.win) {
           if (c.reversal) {
             cue.sevenLine = true;
@@ -232,6 +318,11 @@
       cue.reveal = 'ending';
       endAT(setting, st, events, rng, true);
     }
+
+    // 5. 熱さ（見た目だけ。結果はすべて決まった後に fxRng で引く）。場面は このゲーム開始時の mode
+    var scene = mode === 'zencho' ? 'normal' : mode;
+    cue.heat = scene === 'decide' ? decideHeat(decideG, fxRng) : heatOf(SPEC.HEAT[scene], truth, fxRng);
+    if (push) cue.push = cue.heat;                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
 
     cue.stage = st.stage;
     return { koyaku: koyaku, payout: payout, pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };
@@ -262,10 +353,10 @@
   }
 
   // 未精算のベルがあれば外れで精算してから回す（サーバーとデモはこれを使う）
-  function lever(model, setting, state, rng, force) {
+  function lever(model, setting, state, rng, force, fxRng) {
     var settled = null, st = state;
     if (st && st.pending) { settled = settleStop(model, setting, st, null, rng); st = settled.state; }
-    return { settled: settled, result: spin(model, setting, st, rng, force) };
+    return { settled: settled, result: spin(model, setting, st, rng, force, fxRng) };
   }
 
   // 画面に返す state（前兆の行き先・継続の結果などの秘密を消す）。
@@ -276,6 +367,7 @@
     if (p.mode === 'zencho') p.mode = 'normal';
     p.zencho = null;
     delete p.forceReversal;
+    if (p.cz) p.cz = { left: p.cz.left };                  // CZ の成否（win / winLeft）を消す
     if (p.challenge) p.challenge = { left: p.challenge.left, got: p.challenge.got };
     if (p.pending) p.pending = p.pending.navi ? { order: p.pending.order, navi: true } : { navi: false };
     return p;
@@ -306,6 +398,8 @@
     st.sinceHit = num(data.sinceHit);
     st.stage = ['day', 'evening', 'night', 'zencho'].indexOf(data.stage) >= 0 ? data.stage : 'day';
     st.zencho = obj(data.zencho); st.cz = obj(data.cz); st.decide = obj(data.decide); st.challenge = obj(data.challenge);
+    // CZ の成否が壊れていたら従来の（ゲームごとの抽選の）CZ として続ける
+    if (st.cz && (typeof st.cz.win !== 'boolean' || typeof st.cz.winLeft !== 'number')) { delete st.cz.win; delete st.cz.winLeft; }
     st.atLeft = num(data.atLeft); st.kiwami = data.kiwami === true;
     st.atGain = num(data.atGain); st.atSets = num(data.atSets);
     var pd = obj(data.pending);

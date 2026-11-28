@@ -252,3 +252,181 @@ test('極の AT 中は押し順ベルが atBellKiwami の確率で出る（通�
     assert.equal(E.spin(M, 1, dc, rng).koyaku, 'bell', key + ' decide（極）');
   }
 });
+
+// ---- 熱さ（期待度）の抽選 ----
+const B = SPEC.MODELS.B;
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+// 場面ごとに [heat, truth] を集める（truth はテスト側で state と events から独立に求める）
+function heatSamples(scene, n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let st, truth, r;
+    if (scene === 'normal') {
+      st = E.initialState();
+      r = E.spin(A, 6, st, Math.random, i % 2 ? 'zencho_at' : undefined);
+      truth = (r.state.mode === 'zencho' && r.state.zencho.dest !== 'fake') || r.events.some(e => e.type === 'at_start');
+    } else if (scene === 'zencho') {
+      const dest = ['at', 'cz', 'fake'][i % 3];
+      st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+        zencho: { left: 1 + (i % 10), total: 20, dest, stageAt: 5, battle: i % 2 === 0, freeze: false } });
+      r = E.spin(A, 6, st, Math.random);
+      truth = dest !== 'fake' || r.cue.reveal === 'at';
+    } else if (scene === 'cz') {
+      st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+        zencho: { left: 1, total: 10, dest: 'cz', stageAt: 5, battle: false, freeze: false } });
+      st = E.spin(A, 6, st, Math.random, 'miss').state;
+      const k = Math.floor(Math.random() * A.czGames);
+      for (let j = 0; j < k && st.mode === 'cz'; j++) st = E.spin(A, 6, st, Math.random).state;
+      if (st.mode !== 'cz') { i--; continue; }
+      truth = st.cz.win;
+      r = E.spin(A, 6, st, Math.random);
+    } else if (scene === 'at') {
+      st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1, kiwami: i % 4 === 0 });
+      r = E.spin(A, 6, st, Math.random);
+      truth = r.events.some(e => (e.type === 'uwanose' && e.phase === 'at') || e.type === 'kiwami_up');
+    } else if (scene === 'challenge') {
+      const win = i % 2 === 0;
+      st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+        challenge: { left: 3, script: [1, 1, 1], got: 2, win, reversal: false } });
+      r = E.spin(A, 6, st, Math.random, 'miss');
+      truth = win;
+    }
+    out.push([r.cue.heat, truth, r]);
+  }
+  return out;
+}
+
+for (const scene of ['normal', 'zencho', 'cz', 'at', 'challenge']) {
+  test(`熱さ(${scene}): 0〜5 の整数・虹は真実が当たりのときだけ・当たりの方が平均が高い`, () => {
+    const s = heatSamples(scene, scene === 'at' ? 40000 : 12000);
+    const hit = [], miss = [];
+    for (const [h, t] of s) {
+      assert.ok(Number.isInteger(h) && h >= 0 && h <= 5, 'heat ' + h);
+      if (!t) assert.notEqual(h, 5, '外れで虹');
+      (t ? hit : miss).push(h);
+    }
+    assert.ok(hit.length > 50 && miss.length > 50, `標本 hit ${hit.length} miss ${miss.length}`);
+    assert.ok(mean(hit) > mean(miss) + 0.5, `平均 hit ${mean(hit)} miss ${mean(miss)}`);
+  });
+}
+
+test('熱さ(decide): 虹は上乗せありのときだけ・+50 以上の方が +0 より平均が高い', () => {
+  const big = [], zero = [];
+  for (let i = 0; i < 40000; i++) {
+    const st = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1, kiwami: i % 2 === 0 });
+    const r = E.spin(A, 6, st, Math.random);
+    const u = r.events.find(e => e.type === 'uwanose');
+    const g = u ? u.games : 0;
+    assert.ok(Number.isInteger(r.cue.heat) && r.cue.heat >= 0 && r.cue.heat <= 5);
+    if (!g) { assert.notEqual(r.cue.heat, 5); zero.push(r.cue.heat); }
+    if (g >= 50) big.push(r.cue.heat);
+  }
+  assert.ok(big.length > 100, 'big ' + big.length);
+  assert.ok(mean(big) > mean(zero) + 1.5, `+50以上 ${mean(big)} +0 ${mean(zero)}`);
+});
+
+test('前兆バトルの enemy: 1ゲーム目に決めて毎バトル同じ・勝ちは弱い敵が多い', () => {
+  const cnt = { win: [0, 0, 0, 0], lose: [0, 0, 0, 0] };
+  for (let i = 0; i < 6000; i++) {
+    const dest = i % 2 ? 'at' : 'fake';
+    let st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+      zencho: { left: 6, total: 20, dest, stageAt: 5, battle: true, freeze: false } });
+    const seen = [];
+    let last;
+    for (let g = 0; g < 6; g++) {
+      last = E.spin(A, 6, st, Math.random, 'miss');
+      st = last.state;
+      if (last.cue.battle) seen.push(last.cue.enemy);
+      else assert.equal(last.cue.enemy, undefined);
+    }
+    assert.equal(seen.length, 4);
+    assert.ok([1, 2, 3].includes(seen[0]));
+    assert.ok(seen.every(v => v === seen[0]), '毎バトル同じ');
+    assert.equal(last.cue.push, last.cue.heat, '決着ゲームの push = heat');
+    cnt[dest === 'at' ? 'win' : 'lose'][seen[0]]++;
+  }
+  assert.ok(cnt.win[1] > cnt.win[3] * 2, '勝ちは弱が多い ' + cnt.win);
+  assert.ok(cnt.lose[3] > cnt.lose[1] * 2, '負けは強が多い ' + cnt.lose);
+});
+
+test('継続チャレンジ: 開始ゲームに bg（1〜5）、最終ゲームに push。虹の bg は継続のときだけ', () => {
+  for (let i = 0; i < 3000; i++) {
+    let st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 });
+    const r = E.spin(A, 6, st, Math.random, 'miss');
+    assert.equal(r.state.mode, 'challenge');
+    assert.ok([1, 2, 3, 4, 5].includes(r.cue.bg), 'bg ' + r.cue.bg);
+    if (!r.state.challenge.win) assert.notEqual(r.cue.bg, 5);
+    st = r.state; let last;
+    while (st.mode === 'challenge') {
+      last = E.spin(A, 6, st, Math.random, 'miss'); st = last.state;
+      if (st.mode === 'challenge') assert.equal(last.cue.push, undefined);
+    }
+    assert.equal(last.cue.push, last.cue.heat);
+  }
+});
+
+// CZ: 成否は開始時に決める。従来（1ゲームごとの抽選）と成功率・消化ゲーム数が同じか
+function czRun(M, setting, legacy) {
+  let st;
+  if (legacy) st = Object.assign(E.initialState(), { mode: 'cz', sinceHit: 10, cz: { left: M.czGames } });
+  else {
+    st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+      zencho: { left: 1, total: 10, dest: 'cz', stageAt: 5, battle: false, freeze: false } });
+    st = E.spin(M, setting, st, Math.random, 'miss').state;
+    assert.equal(st.mode, 'cz'); assert.equal(typeof st.cz.win, 'boolean');
+  }
+  const win0 = st.cz.win;
+  let games = 0, rare = 0, last;
+  while (st.mode === 'cz') {
+    last = E.spin(M, setting, st, Math.random); games++;
+    if (E.RARE.includes(last.koyaku)) rare++;
+    st = last.state; if (st.pending) st = E.settleStop(M, setting, st, null).state;
+  }
+  const won = last.cue.reveal === 'cz_win';
+  if (!legacy) assert.equal(won, win0, '開始時に決めた成否どおり');
+  assert.equal(last.cue.push, last.cue.heat, 'CZ の最終ゲームに push');
+  return { won, games, rare };
+}
+for (const [key, M] of [['A', A], ['B', B]]) {
+  for (const setting of [1, 6]) {
+    test(`CZ の成功率・消化G数・レア小役の割合が従来と同等（${key} 設定${setting}）`, () => {
+      const N = 20000, sum = legacy => {
+        const t = { won: 0, games: 0, rare: 0 };
+        for (let i = 0; i < N; i++) { const r = czRun(M, setting, legacy); t.won += r.won; t.games += r.games; t.rare += r.rare; }
+        return t;
+      };
+      const o = sum(true), n = sum(false);
+      assert.ok(Math.abs(o.won / N - n.won / N) < 0.02, `成功率 従来 ${o.won / N} 新 ${n.won / N}`);
+      assert.ok(Math.abs(o.games / n.games - 1) < 0.03, `消化G 従来 ${o.games} 新 ${n.games}`);
+      assert.ok(Math.abs(o.rare / o.games - n.rare / n.games) < 0.01, `レア率 従来 ${o.rare / o.games} 新 ${n.rare / n.games}`);
+    });
+  }
+}
+
+test('熱さの乱数（fxRng）を変えても結果は同じ', () => {
+  const { mulberry32 } = require('../scripts/slot-sim');
+  const play = fx => {
+    const rng = mulberry32(42); let st = E.initialState(); const log = [];
+    for (let i = 0; i < 30000; i++) {
+      const lv = E.lever(B, 6, st, rng, undefined, fx);
+      const r = lv.result; st = r.state;
+      if (r.pendingStop) st = E.settleStop(B, 6, st, r.navi || null, rng).state;
+      log.push(r.koyaku + r.payout + JSON.stringify(r.events) + JSON.stringify(E.publicState(st)) + (r.cue.reveal || ''));
+    }
+    return log;
+  };
+  assert.deepEqual(play(() => 0.001), play(() => 0.999));
+});
+
+test('publicState は CZ の成否・前兆の enemy を消す', () => {
+  const st = Object.assign(E.initialState(), { mode: 'cz', cz: { left: 4, win: true, winLeft: 2 } });
+  const p = E.publicState(st);
+  assert.deepEqual(p.cz, { left: 4 });
+  const z = Object.assign(E.initialState(), { mode: 'zencho',
+    zencho: { left: 2, total: 10, dest: 'at', stageAt: 4, battle: true, freeze: false, enemy: 1 } });
+  const j = JSON.stringify(E.publicState(z));
+  for (const k of ['win', 'winLeft', 'enemy', 'dest']) assert.ok(!j.includes('"' + k + '"'), k);
+  // fromData: CZ の成否は保存・復元される。壊れていれば従来の CZ に戻す
+  assert.deepEqual(E.fromData(st).cz, { left: 4, win: true, winLeft: 2 });
+  assert.deepEqual(E.fromData(Object.assign({}, st, { cz: { left: 4, win: true } })).cz, { left: 4 });
+});

@@ -173,7 +173,7 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
         return res.status(429).json({ error: '回すのが速すぎます' });
       }
       const setting = await ensureSetting(client, today, machineId);
-      const { settled, result: r } = Engine.lever(SPEC.MODELS[mc.model], setting, cur, cryptoRng, force);
+      const { settled, result: r } = Engine.lever(SPEC.MODELS[mc.model], setting, cur, cryptoRng, force, cryptoRng);
       const medals = u.medals + (settled ? settled.payout : 0) + r.payout - SPEC.BET;
       await client.query('UPDATE users SET medals=$1 WHERE id=$2', [medals, uid]);
       await saveState(client, uid, machineId, r.state, true);
