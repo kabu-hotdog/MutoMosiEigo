@@ -3,6 +3,7 @@ const { Pool } = require('pg');
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
 const { buildTestsIndex, buildRoadmapsIndex } = require('./tests-index');
+const slot = require('./server/slot-routes');
 
 function genSalt()  { return crypto.randomBytes(16).toString('hex'); }
 function genToken() { return crypto.randomBytes(32).toString('hex'); }
@@ -98,6 +99,7 @@ async function initDB() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ouri_score       INTEGER`).catch(()=>{});
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS math_score       INTEGER`).catch(()=>{});
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS kakougaku_score  INTEGER`).catch(()=>{});
+  await slot.initSlotDB(pool);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS nekku_score      INTEGER`).catch(()=>{});
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS seigyo_score     INTEGER`).catch(()=>{});
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_score         INTEGER`).catch(()=>{}); // 前期末: 人工知能概論、50点満点の生点
@@ -437,6 +439,7 @@ app.post('/api/points', auth, async (req, res) => {
     } else {
       await pool.query('UPDATE users SET points = points + $1 WHERE id = $2', [amount, req.user.id]);
     }
+    await slot.addMedalsForPoints(pool, req.user.id, amount);
     const { rows } = await pool.query('SELECT points, test_bet, season_points FROM users WHERE id = $1', [req.user.id]);
     return res.json({ ok: true, points: dsp(rows[0]), lifetime_points: dp(rows[0]), delta: amount });
   }
@@ -460,6 +463,7 @@ app.post('/api/points', auth, async (req, res) => {
   }
 
   if (delta !== 0) {
+    if (delta > 0) await slot.addMedalsForPoints(pool, req.user.id, delta);
     if (addSeason) {
       await pool.query('UPDATE users SET points = GREATEST(0, points + $1), season_points = GREATEST(0, season_points + $1) WHERE id = $2', [delta, req.user.id]);
     } else {
@@ -1860,6 +1864,8 @@ app.get('/api/roadmaps', (req, res) => {
   }
 });
 
+// スロット（server/slot-routes.js）
+slot.mount(app, { pool, auth, getFlags, bonusDay, isAdmin: u => u.email === 'kabu6113450@gmail.com' });
 app.use(express.static('.'));
 
 // ── 起動 ──────────────────────────────────────────────────────
