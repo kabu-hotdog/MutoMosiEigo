@@ -463,12 +463,12 @@ app.post('/api/points', auth, async (req, res) => {
   }
 
   if (delta !== 0) {
-    if (delta > 0) await slot.addMedalsForPoints(pool, req.user.id, delta);
     if (addSeason) {
       await pool.query('UPDATE users SET points = GREATEST(0, points + $1), season_points = GREATEST(0, season_points + $1) WHERE id = $2', [delta, req.user.id]);
     } else {
       await pool.query('UPDATE users SET points = GREATEST(0, points + $1) WHERE id = $2', [delta, req.user.id]);
     }
+    if (delta > 0) await slot.addMedalsForPoints(pool, req.user.id, delta);
     // ペア応援ボーナス: 同ペアに20%付与（season_ptのみ、レース教科フィルタ適用）
     if (addSeason) {
       const pairBonus = Math.round(delta * 0.2);
