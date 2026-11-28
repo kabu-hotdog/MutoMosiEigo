@@ -178,7 +178,7 @@
   function renderBar() {
     $('#bar-medals').textContent = medals.toLocaleString();
     $('#bar-at').textContent = (View.inAT(state.mode) ? 'AT中 ' + sg(state.atGain) + '枚 ／ ' : '') + '今回 ' + sg(sessionGain) + '枚';
-    if (mstats) $('#bar-stats').textContent = '台' + MACHINE.id + ' ' + statsText(mstats);
+    if (mstats) { var t = '台' + MACHINE.id + ' ' + statsText(mstats); $('#bar-stats').textContent = t; $('#bar-stats').title = t; }
   }
   var enemy = '👹';
   function renderLcd(cue) {
@@ -203,6 +203,11 @@
   function stopReel(i) {
     var g = game;
     if (!g || g.stopped[i]) return;
+    // 例外は pullLever に渡す（ここで投げるとゲームが止まったままになる）
+    try { stopReelInner(g, i); }
+    catch (e) { g.err = e; g.done(); }
+  }
+  function stopReelInner(g, i) {
     g.stopped[i] = true; g.order.push(i);
     if (!g.bell) { g.pos[i] = g.stops[i]; setStop(i, g.pos[i]); }
     else if (g.order.length < 3) { g.pos[i] = Reels.bellNext(g.pos, i, rng, { sevens: g.sevens }); setStop(i, g.pos[i]); }
@@ -234,6 +239,7 @@
       if (g.bell) { g.pos[g.last] = g.final.miss; setStop(g.last, g.pos[g.last]); }
       if (g.optimistic) sessionGain -= SPEC.PAYOUT.bell;
       medals = g.res.medals;
+      if (e && typeof e === 'object') e.fromStop = true;
       throw e;
     }
     if (g.bell && (!g.optimistic || !r.correct)) {
@@ -251,6 +257,7 @@
     if (medals < SPEC.BET) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
+    var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
     var before = state;
     View.winLine(-1); View.setHint(''); View.navi(null);
     spinAll();
@@ -261,9 +268,11 @@
       var s = Reels.stopsFor('miss', Math.random);
       strips.forEach(function (_, i) { setStop(i, s[i]); });
       busy = false; $('#lever').disabled = false;
+      if (stale()) return;
       await onSpinError(e);
       return;
     }
+    if (stale()) { busy = false; $('#lever').disabled = false; return; }
     try {
       var cue = res.cue || {};
       sessionGain += (res.settledPayout || 0) + res.payout - SPEC.BET;
@@ -289,15 +298,19 @@
         if (auto()) autoStop(g);
       });
       game = null; setStopsEnabled();
+      if (g.err) throw g.err;
+      if (stale()) return;
       View.navi(null); if (res.navi || res.settledPayout != null) View.setHint(''); // 終わったゲームのナビは消す
       var stopRes = null;
       if (g.pendingStop) stopRes = await settleBell(g);
       else medals = res.medals;
+      if (stale()) return;
       View.winLine(Reels.judge(g.pos).line);
       mstats = (stopRes && stopRes.stats) || res.stats;
       var after = stopRes ? stopRes.state : res.state;
-      renderBar();
+      // メダルの表示は演出の後（先に増えると告知のネタバレになる。ナビどおりのベルの +8 だけは止めた時点で出す）
       var ends = await postEffect(res, stopRes, after);
+      if (stale()) return;
       state = after;
       renderLcd(cue.battle === 4 ? null : cue);
       renderBar();
@@ -305,27 +318,34 @@
       for (var k = 0; k < ends.length; k++) { setAuto(false); await View.endOverlay(ends[k], myAvatar()); }
       if (medals < SPEC.BET) setAuto(false);
     } catch (e) {
+      if (stale()) return;
       console.error('[slot]', e);
       setAuto(false);
-      msg('表示でエラーが起きました', true);
-      try { await loadHall(); enterMachine(); } catch (e2) { /* そのまま */ }
+      if (e && e.fromStop) msg(e.status === 423 ? 'サイトがロック中のため回せません' : '通信エラーが起きました。状態を読み込み直します', true);
+      else msg('表示でエラーが起きました', true);
+      try { await loadHall(); enterMachine(); if (e && e.fromStop && e.status !== 423) msg(''); } catch (e2) { /* そのまま */ }
     } finally {
       game = null; setStopsEnabled();
       busy = false; $('#lever').disabled = false;
     }
+    if (stale()) return;
     if (medals < SPEC.BET) noMedals();
     if (auto()) setTimeout(pullLever, 250);
   }
   // オート: ナビがあればその順、なければランダムな順。途中でオンにしたら、まだ止めていないリールをその順で
   async function autoStop(g) {
-    var order = g.res.navi || ORDERS[Math.floor(Math.random() * ORDERS.length)];
-    for (var n = 0; n < 3; n++) {
-      await sleep(220);
-      if (game !== g) return;
-      var next = order.filter(function (r) { return !g.stopped[r]; })[0];
-      if (next == null) return;
-      stopReel(next);
-    }
+    if (g.autoRunning) return; // オンオフを繰り返しても止める処理は 1 本だけ
+    g.autoRunning = true;
+    try {
+      var order = g.res.navi || ORDERS[Math.floor(Math.random() * ORDERS.length)];
+      for (var n = 0; n < 3; n++) {
+        await sleep(220);
+        if (game !== g || !auto()) return;
+        var next = order.filter(function (r) { return !g.stopped[r]; })[0];
+        if (next == null) return;
+        stopReel(next);
+      }
+    } finally { g.autoRunning = false; }
   }
 
   async function onSpinError(e) {
@@ -425,7 +445,14 @@
   });
   document.addEventListener('keydown', function (e) {
     if (!MACHINE || $('#machine').hidden) return;
-    if (View.isEndOpen()) { e.preventDefault(); View.dismissEnd(); return; } // AT 終了画面はどのキーでも閉じる
+    if (View.isEndOpen()) {
+      // AT 終了画面: Space / Enter / Esc で閉じる。押しっぱなし（repeat）と開いた直後 600ms は無視（オートの連打で即閉じしない）。
+      // それ以外のキー（F5・Ctrl+R など）は邪魔しない。クリックはすぐ閉じる
+      if (['Space', 'Enter', 'NumpadEnter', 'Escape'].indexOf(e.code) < 0) return;
+      e.preventDefault();
+      if (!e.repeat && View.endOpenMs() >= 600) View.dismissEnd();
+      return;
+    }
     if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]),select,textarea')) return;
     if (e.code === 'Space') { e.preventDefault(); pullLever(); }
     var k = { KeyJ: 0, KeyK: 1, KeyL: 2 }[e.code];

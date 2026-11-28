@@ -118,8 +118,9 @@
   async function tint(ms) { var t = $('#lcd'); t.classList.add('fx-tint'); await sleep(ms); t.classList.remove('fx-tint'); }
 
   // ── AT 終了画面（クリックかキーで閉じる）──
-  var closeEnd = null;
+  var closeEnd = null, openedAt = 0;
   function endOverlay(ev, avatar) {
+    openedAt = Date.now();
     var sc = SCREENS[ev.endScreen] || SCREENS.default;
     var ov = $('#end-ov');
     ov.innerHTML = '<div class="end-card end-' + (SCREENS[ev.endScreen] ? ev.endScreen : 'default') + '">' +
@@ -127,7 +128,7 @@
       '<div class="chara">' + esc(sc[0] || avatar || '🐸') + '</div><div class="line">' + sc[1] + '</div>' +
       '<div class="nums"><b>' + (ev.sets | 0) + '</b>連 ／ <b>' + sg(ev.gain | 0) + '</b>枚</div>' +
       (ev.trophy && TROPHIES[ev.trophy] ? '<div class="trophy t-' + ev.trophy + '">🏆 ' + TROPHIES[ev.trophy] + 'トロフィー</div>' : '') +
-      '<div class="close">クリックかキーで閉じる</div></div>';
+      '<div class="close">クリック・Space・Enter で閉じる</div></div>';
     ov.hidden = false;
     return new Promise(function (resolve) {
       closeEnd = function () { ov.hidden = true; ov.innerHTML = ''; closeEnd = null; resolve(); };
@@ -135,12 +136,14 @@
     });
   }
   function isEndOpen() { return !!closeEnd; }
+  // 開いてから何 ms たったか（キーで閉じるのは少し待ってから。押しっぱなしの Space で即閉じしないため）
+  function endOpenMs() { return closeEnd ? Date.now() - openedAt : 0; }
   function dismissEnd() { if (closeEnd) closeEnd(); }
 
   window.SlotView = {
     REEL_NAMES: REEL_NAMES, circled: circled, orderText: orderText, inAT: inAT,
     render: render, setHint: setHint, navi: navi, winLine: winLine,
     showFx: showFx, clearFx: clearFx, flash: flash, tint: tint,
-    endOverlay: endOverlay, isEndOpen: isEndOpen, dismissEnd: dismissEnd
+    endOverlay: endOverlay, isEndOpen: isEndOpen, endOpenMs: endOpenMs, dismissEnd: dismissEnd
   };
 })();
