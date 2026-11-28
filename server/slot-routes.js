@@ -1,10 +1,13 @@
 // スロットの API とテーブル定義。server.js から mount(app, deps) と initSlotDB(pool) を呼ぶ。
 // 抽選は 1 ゲームごとにサーバーで行い、メダル・状態・台データを 1 トランザクションで更新する。
+// 押し順ベルは spin（抽選）と stop（精算）の 2 段階。
 const crypto = require('crypto');
 const SPEC = require('../js/slot-spec');
 const Engine = require('../js/slot-engine');
 
 const KOYAKU_COLS = ['replay', 'bell', 'cherry', 'watermelon', 'chance'];
+const STAT_COLS = ['games', 'at_count', 'cz_count', 'kiwami_count', ...KOYAKU_COLS]; // 列名は固定リストからのみ
+const FORCES = ['at', 'cz', 'zencho_at', 'zencho_fake', 'kiwami', 'reversal', ...KOYAKU_COLS];
 const DAILY_BONUS = 50, RESCUE_TO = 30, MIN_INTERVAL_MS = 400;
 
 function cryptoRng() { return crypto.randomInt(0, 2 ** 32) / 2 ** 32; }
@@ -33,6 +36,12 @@ async function initSlotDB(pool) {
        id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
        machine_id INTEGER NOT NULL, sets INTEGER NOT NULL, gain INTEGER NOT NULL,
        created_at TIMESTAMPTZ NOT NULL DEFAULT now())`,
+    // v2
+    `ALTER TABLE slot_state ADD COLUMN IF NOT EXISTS data JSONB`,
+    `ALTER TABLE slot_stats ADD COLUMN IF NOT EXISTS cz_count INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE slot_stats ADD COLUMN IF NOT EXISTS kiwami_count INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE slot_feed ADD COLUMN IF NOT EXISTS kiwami BOOLEAN NOT NULL DEFAULT false`,
+    `ALTER TABLE slot_feed ADD COLUMN IF NOT EXISTS ending BOOLEAN NOT NULL DEFAULT false`,
   ];
   for (const sql of stmts) await pool.query(sql).catch(e => console.error('[slot] initSlotDB', e.message));
 }
@@ -57,6 +66,55 @@ async function ensureSetting(client, day, machineId) {
   return rows[0].setting;
 }
 
+// slot_state の行 → エンジンの state（data が null の旧行は v1 の列から作る）
+function stateFromRow(row) {
+  if (row.data) return Engine.fromData(row.data);
+  return Engine.fromData({ mode: row.mode === 'at' ? 'at' : 'normal', atLeft: row.at_games_left,
+    sinceHit: row.since_hit, atGain: row.at_gain, atSets: row.at_set });
+}
+
+// 行を作って FOR UPDATE で読む。連打判定は DB の時計で（clock_timestamp は txn 開始時刻ではなく現在時刻）
+async function loadState(client, uid, machineId) {
+  await client.query('INSERT INTO slot_state (user_id, machine_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, machineId]);
+  const { rows: [row] } = await client.query(
+    `SELECT *, (last_spin_at IS NOT NULL AND last_spin_at > clock_timestamp() - make_interval(secs => $3)) AS too_fast
+     FROM slot_state WHERE user_id=$1 AND machine_id=$2 FOR UPDATE`, [uid, machineId, MIN_INTERVAL_MS / 1000]);
+  return { state: stateFromRow(row), tooFast: row.too_fast };
+}
+
+// state を JSONB と旧列に保存。last_spin_at は spin のときだけ更新
+async function saveState(client, uid, machineId, state, touchSpin) {
+  const s = Engine.toLegacyRow(state);
+  await client.query(
+    `UPDATE slot_state SET data=$1::jsonb, mode=$2, at_games_left=$3, at_set=$4, at_gain=$5, since_hit=$6${touchSpin ? ', last_spin_at=clock_timestamp()' : ''}
+     WHERE user_id=$7 AND machine_id=$8`,
+    [JSON.stringify(state), s.mode, s.at_games_left, s.at_set, s.at_gain, s.since_hit, uid, machineId]);
+}
+
+// 統計と速報。countGame: games を +1 するか（spin のときだけ）。koyaku は列のある小役だけ数える
+async function applyEvents(client, today, machineId, uid, koyaku, events, countGame) {
+  const d = { games: countGame ? 1 : 0, at_count: 0, cz_count: 0, kiwami_count: 0 };
+  for (const c of KOYAKU_COLS) d[c] = c === koyaku ? 1 : 0;
+  for (const e of events) {
+    if (e.type === 'at_start') { d.at_count++; if (e.kiwami) d.kiwami_count++; }
+    else if (e.type === 'cz_start') d.cz_count++;
+    else if (e.type === 'kiwami_up' && e.reason !== 'freeze') d.kiwami_count++; // freeze は at_start で数え済み
+  }
+  const cols = STAT_COLS;
+  const { rows: [stats] } = await client.query(
+    `INSERT INTO slot_stats (day, machine_id, ${cols.join(', ')})
+     VALUES ($1, $2, ${cols.map((_, i) => '$' + (i + 3)).join(', ')})
+     ON CONFLICT (day, machine_id) DO UPDATE SET ${cols.map(c => `${c} = slot_stats.${c} + EXCLUDED.${c}`).join(', ')}
+     RETURNING ${cols.join(', ')}`,
+    [today, machineId, ...cols.map(c => d[c])]);
+  const end = events.find(e => e.type === 'at_end');
+  if (end && (end.gain >= SPEC.FEED_MIN_GAIN || end.sets >= SPEC.FEED_MIN_SETS || end.ending || end.kiwami)) {
+    await client.query('INSERT INTO slot_feed (user_id, machine_id, sets, gain, kiwami, ending) VALUES ($1,$2,$3,$4,$5,$6)',
+      [uid, machineId, end.sets | 0, end.gain | 0, !!end.kiwami, !!end.ending]);
+  }
+  return stats;
+}
+
 function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
   // ホール: 台データ・自分の状態・所持メダル・速報・ランキング。1日1回のメダルボーナスもここで付ける
   app.get('/api/slot/hall', auth, async (req, res) => {
@@ -68,8 +126,8 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
     const { rows: [me] } = await pool.query('SELECT COALESCE(medals,0) AS medals, medal_rescue_day FROM users WHERE id=$1', [uid]);
     const [stats, mine, feed, ranking] = await Promise.all([
       pool.query('SELECT * FROM slot_stats WHERE day=$1', [today]),
-      pool.query('SELECT machine_id, mode, at_games_left, at_set, at_gain, since_hit FROM slot_state WHERE user_id=$1', [uid]),
-      pool.query(`SELECT f.machine_id, f.sets, f.gain, f.created_at, u.username, u.avatar
+      pool.query('SELECT machine_id, mode, at_games_left, at_set, at_gain, since_hit, data FROM slot_state WHERE user_id=$1', [uid]),
+      pool.query(`SELECT f.machine_id, f.sets, f.gain, f.kiwami, f.ending, f.created_at, u.username, u.avatar
                   FROM slot_feed f JOIN users u ON u.id = f.user_id ORDER BY f.id DESC LIMIT 50`),
       pool.query(`SELECT id, username, avatar, frame, medals FROM users
                   WHERE COALESCE(medals,0) > 0 ORDER BY medals DESC, id LIMIT 20`),
@@ -81,21 +139,22 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
       rescueAvailable: me.medals < SPEC.BET && me.medal_rescue_day !== today,
       machines: SPEC.MACHINES.map(m => {
         const s = byMachine[m.id] || {};
-        return { id: m.id, model: m.model, stats: Object.fromEntries(['games', 'at_count', ...KOYAKU_COLS].map(k => [k, s[k] || 0])) };
+        return { id: m.id, model: m.model, stats: Object.fromEntries(STAT_COLS.map(k => [k, s[k] || 0])) };
       }),
-      myState: mine.rows.map(r => ({ machineId: r.machine_id, state: Engine.fromRow(r) })),
+      myState: mine.rows.map(r => ({ machineId: r.machine_id, state: Engine.publicState(stateFromRow(r)) })),
       feed: feed.rows,
       ranking: ranking.rows,
     });
   });
 
-  // 1 ゲーム回す
+  // 1 ゲーム回す（未精算の押し順ベルがあれば外れで精算してから）
   app.post('/api/slot/spin', auth, async (req, res) => {
     if ((await getFlags()).siteLocked) return res.status(423).json({ error: 'サイトがロック中です' });
     const machineId = Number(req.body && req.body.machineId);
     const mc = SPEC.MACHINES.find(m => m.id === machineId);
     if (!mc) return res.status(400).json({ error: '台が不正です' });
-    const force = isAdmin(req.user) ? req.body.force || undefined : undefined;
+    const reqForce = req.body && req.body.force;
+    const force = isAdmin(req.user) && FORCES.includes(reqForce) ? reqForce : undefined;
     const uid = req.user.id, today = bonusDay();
 
     const client = await pool.connect();
@@ -103,45 +162,70 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
     try {
       await client.query('BEGIN');
       const { rows: [u] } = await client.query('SELECT COALESCE(medals,0) AS medals FROM users WHERE id=$1 FOR UPDATE', [uid]);
-      if (u.medals < SPEC.BET) {
+      if (u.medals < SPEC.BET) { // 精算前のメダルで判定
         await client.query('ROLLBACK');
         return res.status(400).json({ error: 'メダルが足りません', code: 'no_medals' });
       }
-      await client.query('INSERT INTO slot_state (user_id, machine_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, machineId]);
-      // 連打判定は DB の時計で（clock_timestamp は txn 開始時刻ではなく現在時刻）
-      const { rows: [row] } = await client.query(
-        `SELECT *, (last_spin_at IS NOT NULL AND last_spin_at > clock_timestamp() - make_interval(secs => $3)) AS too_fast
-         FROM slot_state WHERE user_id=$1 AND machine_id=$2 FOR UPDATE`, [uid, machineId, MIN_INTERVAL_MS / 1000]);
-      if (row.too_fast) {
+      const { state: cur, tooFast } = await loadState(client, uid, machineId);
+      if (tooFast) {
         await client.query('ROLLBACK');
         return res.status(429).json({ error: '回すのが速すぎます' });
       }
       const setting = await ensureSetting(client, today, machineId);
-      const r = Engine.spin(SPEC.MODELS[mc.model], setting, Engine.fromRow(row), cryptoRng, force);
-      const medals = u.medals + r.payout - SPEC.BET;
+      const { settled, result: r } = Engine.lever(SPEC.MODELS[mc.model], setting, cur, cryptoRng, force);
+      const medals = u.medals + (settled ? settled.payout : 0) + r.payout - SPEC.BET;
       await client.query('UPDATE users SET medals=$1 WHERE id=$2', [medals, uid]);
-      const s = Engine.toRow(r.state);
-      await client.query(
-        `UPDATE slot_state SET mode=$1, at_games_left=$2, at_set=$3, at_gain=$4, since_hit=$5, last_spin_at=clock_timestamp()
-         WHERE user_id=$6 AND machine_id=$7`,
-        [s.mode, s.at_games_left, s.at_set, s.at_gain, s.since_hit, uid, machineId]);
-      const atWin = r.events.some(e => e.type === 'at_win') ? 1 : 0;
-      const col = KOYAKU_COLS.includes(r.koyaku) ? r.koyaku : null; // 列名は固定リストからのみ
-      const { rows: [stats] } = await client.query(
-        `INSERT INTO slot_stats (day, machine_id, games, at_count${col ? ', ' + col : ''})
-         VALUES ($1, $2, 1, $3${col ? ', 1' : ''})
-         ON CONFLICT (day, machine_id) DO UPDATE SET games = slot_stats.games + 1, at_count = slot_stats.at_count + $3
-           ${col ? `, ${col} = slot_stats.${col} + 1` : ''}
-         RETURNING games, at_count, ${KOYAKU_COLS.join(', ')}`,
-        [today, machineId, atWin]);
-      const end = r.events.find(e => e.type === 'at_end');
-      if (end && (end.gain >= SPEC.FEED_MIN_GAIN || end.sets >= SPEC.FEED_MIN_SETS)) {
-        await client.query('INSERT INTO slot_feed (user_id, machine_id, sets, gain) VALUES ($1,$2,$3,$4)', [uid, machineId, end.sets, end.gain]);
-      }
+      await saveState(client, uid, machineId, r.state, true);
+      if (settled) await applyEvents(client, today, machineId, uid, null, settled.events, false);
+      const stats = await applyEvents(client, today, machineId, uid, r.koyaku, r.events, true);
       await client.query('COMMIT');
-      res.json({ koyaku: r.koyaku, payout: r.payout, medals, events: r.events, state: r.state, stats });
+      res.json({ koyaku: r.koyaku, payout: r.payout, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
+        events: r.events, medals, state: Engine.publicState(r.state), stats,
+        settledPayout: settled ? settled.payout : null });
     } catch (e) {
       failed = e; // 壊れた接続をプールに戻さない
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release(failed);
+    }
+  });
+
+  // 押し順ベルの精算。order = 押した順 [i,j,k]（[0,1,2] の順列以外は外れ扱い）
+  app.post('/api/slot/stop', auth, async (req, res) => {
+    if ((await getFlags()).siteLocked) return res.status(423).json({ error: 'サイトがロック中です' });
+    const machineId = Number(req.body && req.body.machineId);
+    const mc = SPEC.MACHINES.find(m => m.id === machineId);
+    if (!mc) return res.status(400).json({ error: '台が不正です' });
+    let order = req.body && req.body.order;
+    if (Array.isArray(order) && order.length === 3) {
+      order = order.map(Number);
+      if (![0, 1, 2].every(i => order.includes(i))) order = null;
+    } else order = null;
+    const uid = req.user.id, today = bonusDay();
+
+    const client = await pool.connect();
+    let failed;
+    try {
+      await client.query('BEGIN');
+      const { rows: [u] } = await client.query('SELECT COALESCE(medals,0) AS medals FROM users WHERE id=$1 FOR UPDATE', [uid]);
+      const { state: cur } = await loadState(client, uid, machineId); // 連打判定は使わない
+      if (!cur.pending) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: '精算するベルがありません', code: 'no_pending' });
+      }
+      const wantOrder = cur.pending.order;
+      const setting = await ensureSetting(client, today, machineId);
+      const r = Engine.settleStop(SPEC.MODELS[mc.model], setting, cur, order, cryptoRng);
+      const medals = u.medals + r.payout;
+      await client.query('UPDATE users SET medals=$1 WHERE id=$2', [medals, uid]);
+      await saveState(client, uid, machineId, r.state, false);
+      const stats = await applyEvents(client, today, machineId, uid, null, r.events, false);
+      await client.query('COMMIT');
+      res.json({ payout: r.payout, correct: r.correct, order: wantOrder, medals, events: r.events,
+        state: Engine.publicState(r.state), stats });
+    } catch (e) {
+      failed = e;
       await client.query('ROLLBACK').catch(() => {});
       throw e;
     } finally {
