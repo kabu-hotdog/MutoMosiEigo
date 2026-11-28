@@ -205,8 +205,61 @@
       '<span class="foe e' + e + ' ' + (foe || '') + '">' + esc(cfg.enemy(e)) + '</span></div>' +
       '<div class="ename e' + e + '">' + ['', '弱敵', '中ボス', '強敵！！'][e] + '</div>';
   }
+  // ── HP バトル: 液晶の HP バー（敵は右上、こちらは左下）。.keep なので次のレバーまで残る ──
+  function hpBars(hp, e) {
+    var w = L.lcd.querySelector('.hpw');
+    if (!w) {
+      w = mk(L.lcd, 'hpw keep',
+        '<div class="hpr foe"><span class="nm"></span><div class="hpbar"><i></i><b></b></div></div>' +
+        '<div class="hpr me"><span class="nm"></span><div class="hpbar"><i></i><b></b></div></div>');
+    }
+    var ek = Math.max(1, Math.min(3, e | 0 || 1));
+    w.className = 'hpw keep e' + ek;
+    w.querySelector('.foe .nm').textContent = cfg.enemy(ek);
+    w.querySelector('.me .nm').textContent = cfg.avatar();
+    if (hp) setBars(w, hp);
+    return w;
+  }
+  function setBars(w, hp) {
+    [['me', hp.me, hp.meMax], ['foe', hp.enemy, hp.enemyMax]].forEach(function (r) {
+      var row = w.querySelector('.' + r[0]), pct = Math.max(0, Math.min(100, 100 * r[1] / (r[2] || 1)));
+      row.querySelector('i').style.width = pct + '%';
+      row.querySelector('b').textContent = r[1] + ' / ' + r[2];
+      row.classList.toggle('low', pct <= 25);
+    });
+  }
+  // ダメージの数字（行の上に浮かぶ）
+  function dmgPop(x, row, text, cls) { var d = x.mk(row, 'dmg ' + (cls || ''), text); gone(d, 1000); restart(row, 'hit', 450); }
+  // 1 回の攻防（停止ごと・止まらない）。target = ダメージを受ける側
+  var HP_TEXT = { attack: '攻撃！', crit: '会心の一撃！！', enemyAttack: '敵の攻撃！', dodge: '回避！', guard: 'ガード！' };
+  H.hp = async function (s, x) {
+    var w = hpBars(s.from, s.enemy), mine = s.target === 'enemy', c = s.color | 0;
+    var row = w.querySelector(mine ? '.foe' : '.me');
+    var lab = x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, HP_TEXT[s.kind] || '');
+    gone(lab, 1000);
+    if (s.kind === 'crit') { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
+    await x.sleep(220);
+    setBars(w, s.to);
+    if (s.kind === 'dodge') dmgPop(x, w.querySelector('.me'), 'MISS', 'miss');
+    else if (s.dmg > 0) { dmgPop(x, row, '-' + s.dmg, s.kind === 'crit' || s.big ? 'crit' : ''); if (!mine) shake(false); }
+    else dmgPop(x, row, 'GUARD', 'miss');
+    await x.sleep(550);
+  };
+
   H.battle = async function (s, x) {
     var c = s.color | 0, d;
+    if (s.hp && s.phase !== 'finish') hpBars(s.hp, s.enemy);
+    if (s.phase === 'finish' && s.to) {
+      // 最後の一撃（勝ち = 敵 0・負け = こちら 0）。逆転・あと一撃のドラマを先に
+      var w = hpBars(s.from, s.enemy), win0 = s.result === 'win';
+      if (win0 && s.comeback) { gone(x.mk(L.lcd, 'hp-act mine c4', '瀕死からの逆転！！'), 1000); await x.sleep(800); }
+      if (!win0 && s.nearMiss) { gone(x.mk(L.lcd, 'hp-act theirs', 'あと一撃…！'), 1000); await x.sleep(800); }
+      setBars(w, s.to);
+      dmgPop(x, w.querySelector(win0 ? '.foe' : '.me'), '-' + (s.dmg | 0), 'crit');
+      gone(x.mk(L.lcd, 'ko' + (win0 ? '' : ' lose'), 'K.O.!!'), 900);
+      shake(true);
+      await x.sleep(800);
+    }
     if (s.phase === 'start') {
       d = x.mk(L.lcd, 'battle start', '<div class="bt">BATTLE START!!</div>' + vsHtml(s));
       shake(false); await x.sleep(1300);

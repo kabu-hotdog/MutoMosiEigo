@@ -126,6 +126,32 @@
 @keyframes boom{40%{transform:scale(1.5) rotate(20deg);filter:brightness(3)}100%{transform:scale(0) rotate(180deg);opacity:0}}
 @keyframes downk{to{transform:rotate(-90deg) translateY(20px);opacity:.4}}
 
+/* HP バトル */
+.hpw{position:absolute;inset:0;pointer-events:none}
+.hpr{position:absolute;display:flex;align-items:center;gap:4px;width:46%}
+.hpr.foe{top:22px;right:8px;flex-direction:row-reverse}
+.hpr.me{bottom:8px;left:8px}
+.hpr .nm{font-size:22px;line-height:1}
+.hpw.e3 .foe .nm{font-size:28px;filter:drop-shadow(0 0 6px #f00)}
+.hpbar{position:relative;flex:1;height:14px;border-radius:7px;background:rgba(0,0,0,.6);border:2px solid #fff;overflow:hidden}
+.hpbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7f7,#2b2);transition:width calc(450ms / var(--slot-speed,1)) ease-out}
+.foe .hpbar i{background:linear-gradient(#f99,#d22)}
+.hpw.e3 .foe .hpbar{border-color:#f55}
+.hpr.low .hpbar i{background:linear-gradient(#ff8,#e80);animation:blink2 calc(400ms / var(--slot-speed,1)) steps(2) infinite}
+.hpbar b{position:relative;display:block;text-align:center;font-size:.62rem;line-height:10px;color:#fff;text-shadow:0 1px 1px #000}
+.hpr.hit{animation:shake3 calc(110ms / var(--slot-speed,1)) 4}
+.dmg{position:absolute;left:50%;top:-26px;transform:translateX(-50%);font-weight:900;font-size:1.3rem;color:#fff;text-shadow:0 0 6px #f00,0 2px 2px #000;white-space:nowrap;animation:dmgup calc(900ms / var(--slot-speed,1)) ease-out forwards}
+.dmg.crit{font-size:1.9rem;color:#ffd34d;text-shadow:0 0 10px #f80,0 2px 2px #000}
+.dmg.miss{color:#9ef;text-shadow:0 0 6px #08f,0 2px 2px #000}
+@keyframes dmgup{0%{transform:translate(-50%,8px) scale(.6);opacity:0}25%{transform:translate(-50%,0) scale(1.25);opacity:1}100%{transform:translate(-50%,-18px);opacity:0}}
+.hp-act{position:absolute;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:1.2rem;font-style:italic;color:#fff;text-shadow:0 2px 3px #000;animation:pop calc(250ms / var(--slot-speed,1))}
+.hp-act.mine{color:#bdf}
+.hp-act.theirs{color:#fbb}
+.hp-act.k-crit{font-size:1.6rem;color:var(--hc);text-shadow:0 0 12px var(--hg),0 2px 3px #000}
+.hp-act.k-dodge{color:#9ef}
+.ko{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;font-weight:900;font-style:italic;color:#ffd34d;-webkit-text-stroke:2px #600;text-shadow:0 0 20px #f80;animation:zoom calc(450ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.ko.lose{color:#aaa;-webkit-text-stroke:2px #222;text-shadow:none}
+
 /* 告知（確定） */
 .blackout{position:absolute;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .blackout.kw{background:radial-gradient(circle,#5a3c00,#000 70%)}

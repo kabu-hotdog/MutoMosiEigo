@@ -198,6 +198,12 @@
   function saveHidden(mid, h) {
     try { if (h) sessionStorage.setItem(hidKey(mid), JSON.stringify(h)); else sessionStorage.removeItem(hidKey(mid)); } catch (e) { /* 保存できなくても動く */ }
   }
+  // 前兆バトルの HP（ゲームをまたぐ。台ごと・sessionStorage。バトルの外・決着後は null）
+  function battleKey(mid) { return 'slot_battle_' + (DEMO ? 'demo' : ((window.appShell && appShell.user && appShell.user.id) || 'u')) + '_' + mid; }
+  function loadBattle(mid) { try { return JSON.parse(sessionStorage.getItem(battleKey(mid))) || null; } catch (e) { return null; } }
+  function saveBattle(mid, hp) {
+    try { if (hp) sessionStorage.setItem(battleKey(mid), JSON.stringify(hp)); else sessionStorage.removeItem(battleKey(mid)); } catch (e) { /* 保存できなくても動く */ }
+  }
   function loadHidden(mid, real) {
     var h = null;
     try { h = JSON.parse(sessionStorage.getItem(hidKey(mid))); } catch (e) { h = null; }
@@ -335,7 +341,10 @@
     if (stale()) { busy = false; $('#lever').disabled = false; return; }
     try {
       var cue = res.cue || {};
-      var sc = Scenario.build(Scenario.context(res, before), Math.random);
+      var sctx = Scenario.context(res, before);
+      sctx.battleHp = loadBattle(MACHINE.id);         // HP バトルの続き（1 ゲーム目なら作り直される）
+      var sc = Scenario.build(sctx, Math.random);
+      saveBattle(MACHINE.id, sc.battleHp);
       sessionGain += (res.settledPayout || 0) + res.payout - SPEC.BET;
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
@@ -394,7 +403,7 @@
       if (hide) {
         pendingNext = sc.next;
         shown = before.mode === 'normal' ? Object.assign({}, before, { stage: 'day', sinceHit: (before.sinceHit | 0) + 1 }) : state;
-        saveHidden(MACHINE.id, { next: pendingNext, shown: shown, shownStats: mstats, stats: heldStats, real: stableStr(state) });
+        saveHidden(MACHINE.id, { next: pendingNext, shown: shown, shownStats: mstats, stats: heldStats, real: stableStr(state), battleHp: sc.battleHp });
       } else shown = state;
       renderLcd(cue.battle === 4 || pendingNext ? null : cue);
       renderBar(); updateBgm();
@@ -547,7 +556,7 @@
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
     // 後告知がまだなら、当たる前の見た目に戻して次のレバーで告知する
     var h = loadHidden(MACHINE.id, state);
-    if (h) { pendingNext = h.next; shown = h.shown; heldStats = h.stats || null; if (h.shownStats) mstats = h.shownStats; }
+    if (h) { pendingNext = h.next; shown = h.shown; heldStats = h.stats || null; if (h.shownStats) mstats = h.shownStats; saveBattle(MACHINE.id, h.battleHp || null); }
     else { pendingNext = null; shown = state; heldStats = null; }
     View.navi(null); View.setHint(''); View.winLine(-1);
     renderLcd(null);

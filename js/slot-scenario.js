@@ -5,7 +5,8 @@
 // 色（熱さ）: 0 白(なし) < 1 青 < 2 緑 < 3 赤 < 4 金 < 5 虹。虹は確定。
 // タイミング: lever / stop1 / stop2 / stop3 / after（全停止後）。next = 次ゲームのレバーで再生する分（後告知）。
 //
-// build(ctx, rng) → { lever, stop1, stop2, stop3, after, next, announce, theme }
+// build(ctx, rng) → { lever, stop1, stop2, stop3, after, next, announce, theme, battleHp }
+//   battleHp: 前兆バトル（HP バトル）の続きに渡す HP（次のゲームの ctx.battleHp に入れる。決着・バトル外は null）
 //   announce: 'stop3'（第3停止〜全停止後に告知）| 'nextLever'（次ゲームのレバーで告知。steps は next）| 'battle'（バトルの決着で告知）| null
 //   theme: 'kiwami' | 'cz' | 'zencho' | null（液晶の配色のヒント）
 // ctx: { mode, stage, heat, enemy, bg, push, koyaku, cue, events, navi, kiwami, win, challenge, cz }
@@ -38,7 +39,7 @@
   var TYPES = [
     // 予告・発展
     'telop', 'serif', 'cutin', 'stepup', 'flash', 'tint', 'leverSound', 'reelDelay', 'reelDark', 'reelHold',
-    'push', 'battle', 'rareSign', 'zenchoAura',
+    'push', 'battle', 'hp', 'rareSign', 'zenchoAura',
     // 告知（確定）
     'revive', 'blackout', 'rainbow', 'kyuin', 'freeze',
     // AT・決定フェーズ・継続チャレンジ・CZ
@@ -100,7 +101,7 @@
   // ── シナリオの入れ物 ───────────────────────────────────
   function Out() {
     this.lever = []; this.stop1 = []; this.stop2 = []; this.stop3 = []; this.after = []; this.next = [];
-    this.announce = null; this.theme = null;
+    this.announce = null; this.theme = null; this.battleHp = null;
   }
   function add(out, timing, step) { out[timing].push(step); return step; }
 
@@ -232,6 +233,59 @@
     return peak;
   }
 
+  // ── HP バトル（前兆の最後の 4G）──────────────────────────
+  // 停止ごとに 1 回ずつ攻防（第1停止 = こちらの攻撃、第2停止 = 敵の攻撃、第3停止 = 小役しだい:
+  //   レア役 = 会心の一撃 / リプレイ = 回避 / ベル = こちらの攻撃 / ハズレ = 敵の攻撃）。止まらない演出（block: false）。
+  // 熱いほどこちらの攻撃は大きく、敵の攻撃は小さい（勝敗の「当てになるが確実ではない」目安）。
+  // 1〜3 ゲーム目はどちらも 0 にしない（床: 35% / 25% / 15%）。決着（4 ゲーム目）は全停止後（PUSH があれば押した後）に
+  // 勝ち = 敵の HP を 0、負け = こちらの HP を 0。ときどき「瀕死からの逆転」「あと一撃届かず」を混ぜる。
+  // HP はゲームをまたぐので ctx.battleHp で受け取り、out.battleHp で返す（画面が台ごとに覚える。決着後は null）。
+  var HP_ME = 100, HP_ENEMY = [0, 60, 100, 140], ATK_ENEMY = [0, 0.8, 1, 1.25];
+  function hpSnap(hp) { return { me: hp.me, meMax: hp.meMax, enemy: hp.enemy, enemyMax: hp.enemyMax }; }
+  function hpStart(ctx) {
+    var b = ctx.cue.battle, e = ctx.enemy, p = ctx.battleHp;
+    var ok = p && b > 1 && p.strength === e && typeof p.me === 'number' && typeof p.enemy === 'number' && p.me > 0 && p.enemy > 0;
+    return ok ? { me: p.me, meMax: p.meMax || HP_ME, enemy: p.enemy, enemyMax: p.enemyMax || HP_ENEMY[e], strength: e }
+              : { me: HP_ME, meMax: HP_ME, enemy: HP_ENEMY[e], enemyMax: HP_ENEMY[e], strength: e };
+  }
+  function hpBattle(out, ctx, hp, rng) {
+    var b = ctx.cue.battle, H = ctx.heat, e = ctx.enemy;
+    var floorOf = function (max) { return b < 4 ? Math.ceil(max * (0.45 - 0.1 * b)) : 1; };
+    var vary = function () { return 0.8 + 0.4 * rng(); };
+    var ours = function (mult) { return Math.max(1, Math.round(hp.enemyMax * (0.045 + 0.017 * H) * mult * vary())); };
+    var theirs = function (mult) { return Math.max(1, Math.round(hp.meMax * (0.10 - 0.013 * H) * ATK_ENEMY[e] * mult * vary())); };
+    function hit(t, target, kind, dmg, extra) {
+      var key = target === 'enemy' ? 'enemy' : 'me';
+      var from = hpSnap(hp), real = Math.max(0, Math.min(dmg, hp[key] - floorOf(hp[key + 'Max'])));
+      hp[key] -= real;
+      var st = { type: 'hp', target: target, kind: real === 0 ? 'guard' : kind, dmg: real, from: from, to: hpSnap(hp), enemy: e,
+                 color: target === 'enemy' ? (kind === 'crit' ? H : Math.min(H, 3)) : 0, sound: kind === 'crit' ? 'gako' : 'battle_hit' };
+      for (var k in extra || {}) st[k] = extra[k];
+      add(out, t, st);
+    }
+    // 決着ゲームのドラマ: 勝ちは「瀕死からの逆転」、負けは「あと一撃届かず」をときどき
+    var comeback = b === 4 && ctx.win && rng() < 0.35, nearMiss = b === 4 && !ctx.win && rng() < 0.35;
+    hit('stop1', 'enemy', 'attack', nearMiss ? Math.max(1, hp.enemy - 1 - Math.floor(rng() * 4)) : ours(1), nearMiss ? { big: true } : null);
+    hit('stop2', 'me', 'enemyAttack', comeback ? Math.max(1, hp.me - Math.ceil(hp.meMax * (0.05 + 0.05 * rng()))) : theirs(1),
+        comeback ? { big: true } : null);
+    var k = ctx.koyaku;
+    if (RARE.indexOf(k) >= 0) hit('stop3', 'enemy', 'crit', ours(2.4));
+    else if (k === 'replay') add(out, 'stop3', { type: 'hp', target: 'me', kind: 'dodge', dmg: 0, from: hpSnap(hp), to: hpSnap(hp), enemy: e, color: 0, sound: 'battle_hit' });
+    else if (k === 'bell') hit('stop3', 'enemy', 'attack', ours(1));
+    else hit('stop3', 'me', 'enemyAttack', theirs(1));
+    return { comeback: comeback, nearMiss: nearMiss };
+  }
+  // 決着の battle finish に HP の最後の一撃を付ける（勝ち = 敵 0、負け = こちら 0）
+  function hpFinish(out, hp, drama) {
+    out.after.forEach(function (s) {
+      if (s.type !== 'battle' || s.phase !== 'finish') return;
+      var from = hpSnap(hp), to = hpSnap(hp);
+      if (s.result === 'win') { s.dmg = hp.enemy; to.enemy = 0; s.comeback = drama.comeback; }
+      else { s.dmg = hp.me; to.me = 0; s.nearMiss = drama.nearMiss; }
+      s.from = from; s.to = to;
+    });
+  }
+
   // ── 告知 ──────────────────────────────────────────────
   function announceText(ctx, ev) {
     var cue = ctx.cue, atStart = findEv(ev, 'at_start');
@@ -309,11 +363,14 @@
     var zencho = ctx.stage === 'zencho' || cue.stage === 'zencho' || !!cue.battle ||
                  ['at', 'cz', 'fake'].indexOf(cue.reveal) >= 0;
     if (zencho) out.theme = 'zencho';
+    var hp = null, drama = null;
     if (cue.battle) {
       var b = cue.battle;
+      hp = hpStart(ctx);
       add(out, 'lever', { type: 'battle', phase: b === 1 ? 'start' : b === 4 ? 'final' : 'round', round: b, enemy: ctx.enemy,
-                          color: 0, sound: 'battle_hit' });
-      chain(out, H, { rate: [0.5, 0.7, 0.9, 1, 1, 1], win: ctx.win, battle: true, enemy: ctx.enemy, t5: ctx.t5 }, rng);
+                          color: 0, sound: 'battle_hit', hp: hpSnap(hp) });
+      if (H >= 3) leverExtras(out, H, rng);
+      drama = hpBattle(out, ctx, hp, rng);                       // 停止ごとの攻防（チャンス演出の代わり）
     } else {
       // 前兆のステージでは、たまに液晶がざわつく（白）
       var got = chain(out, H, { rate: zencho ? RATE.zencho : RATE.normal, win: ctx.win, push: ctx.push == null, t5: ctx.t5 }, rng);
@@ -324,6 +381,10 @@
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.battle === 4) add(out, 'after', { type: 'battle', phase: 'finish', result: 'lose', enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
     else if (cue.reveal === 'fake') add(out, 'after', { type: 'telop', color: 0, text: '……', sound: null });
+    if (hp) {
+      if (cue.battle === 4) { hpFinish(out, hp, drama); out.battleHp = null; }
+      else out.battleHp = { me: hp.me, meMax: hp.meMax, enemy: hp.enemy, enemyMax: hp.enemyMax, strength: hp.strength, round: cue.battle };
+    }
   }
 
   function sceneCz(out, ctx, ev, rng) {
@@ -455,7 +516,7 @@
       koyaku: ctx.koyaku || 'miss', cue: cue, events: events,
       navi: Array.isArray(ctx.navi) ? ctx.navi : null, kiwami: !!ctx.kiwami,
       win: typeof ctx.win === 'boolean' ? ctx.win : winOf(cue, events),
-      challenge: ctx.challenge || null, cz: ctx.cz || null
+      challenge: ctx.challenge || null, cz: ctx.cz || null, battleHp: ctx.battleHp || null
     };
     if (c.mode === 'zencho') { c.mode = 'normal'; c.stage = 'zencho'; }
     // 虹（5）の予告の文字。このゲームで告知する当選だけ行き先を書く（告知前に行き先を漏らさない）
