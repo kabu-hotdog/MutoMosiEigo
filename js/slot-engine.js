@@ -5,11 +5,11 @@
 //       継続チャレンジ失敗 → hikimodoshi(引き戻しゾーン) → 成功なら同じ AT の decide へ、失敗なら AT 終了
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory(require('./slot-spec'), require('./slot-script'), require('./slot-suggest'));
+    module.exports = factory(require('./slot-spec'), require('./slot-script'), require('./slot-suggest'), require('./slot-battle'));
   } else {
-    root.SlotEngine = factory(root.SlotSpec, root.SlotScript, root.SlotSuggest);
+    root.SlotEngine = factory(root.SlotSpec, root.SlotScript, root.SlotSuggest, root.SlotBattle);
   }
-})(typeof self !== 'undefined' ? self : this, function (SPEC, Script, Suggest) {
+})(typeof self !== 'undefined' ? self : this, function (SPEC, Script, Suggest, Battle) {
   var RARE = ['cherry', 'watermelon', 'chance'];
   var MODES = ['normal', 'zencho', 'cz', 'decide', 'at', 'challenge', 'hikimodoshi'];
   var AT_MODES = ['decide', 'at', 'challenge'];
@@ -105,6 +105,17 @@
     var keys = Object.keys(SPEC.HEAT.decide).map(Number).sort(function (a, b) { return a - b; }), k = 0;
     for (var i = 0; i < keys.length; i++) if (keys[i] <= g) k = keys[i];
     return pickWeighted(SPEC.HEAT.decide[k], fxRng);
+  }
+
+  // 前兆バトル専用の乱数（mulberry32）。状態は z.bseed に保存する（DB に保存しても続きから同じ並び）
+  function battleRng(z) {
+    return function () {
+      var a = (z.bseed | 0) + 0x6D2B79F5 | 0;
+      z.bseed = a;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
   }
 
   // 上乗せの G 数を引く。[G, 重み] の表。0G（なし）は最後に並べる（rng が大きいほど「なし」）
@@ -207,7 +218,7 @@
     var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
       : hk && !forcedKoyaku ? drawKoyakuZone(model, s, rng, hikiWinGame, hikiP)
       : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
-    var truth = false, decideG = 0, push = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
+    var truth = false, decideG = 0, push = false, battleZ = null;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
         (st.challenge.script[playedOf(st.challenge)] | 0) < 2) koyaku = 'miss';
@@ -267,13 +278,22 @@
       st.sinceHit += 1;
       z.left -= 1;
       if (z.left <= z.stageAt) st.stage = 'zencho';
-      if (z.battle && z.left < 4) cue.battle = 4 - Math.max(0, z.left);
-      truth = z.dest === 'at' || z.dest === 'cz';
-      if (cue.battle) {
-        // 敵の強さはバトル1ゲーム目に決めて台本に保存（同じ前兆のバトル中は毎ゲーム同じ）
-        if (!z.enemy) z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[truth ? 'win' : 'lose'], fxRng);
-        cue.enemy = z.enemy;
+      // バトルの準備は「最長 6G のバトルが始まりうる最初のゲーム」（残り 5 以下）に fxRng を 1 回だけ引いて決める:
+      // 長さ 3〜6G・敵の強さ・バトルの展開用の乱数（z.bseed から作る専用の乱数）。fxRng を引く回数は
+      // 1 前兆あたり 1 回（従来の敵の抽選と同じ）なので、その後の演出の乱数の並びは変わらない
+      if (z.battle && typeof z.battleLen !== 'number' && z.left <= 5) {
+        var bu = fxRng();
+        z.battleLen = Math.min(Math.max(1, z.left + 1), 3 + Math.floor(bu * 4));
+        z.bseed = Math.floor(bu * 4294967296) | 0;
+        z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[(z.dest === 'at' || z.dest === 'cz') ? 'win' : 'lose'], battleRng(z));
       }
+      if (z.battle && typeof z.battleLen === 'number' && z.left < z.battleLen) {
+        cue.battle = z.battleLen - Math.max(0, z.left);   // バトルの何ゲーム目か（1..）。長さは出さない
+        if (z.left <= 0) cue.battleFinal = true;           // 決着ゲームだけ
+        battleZ = z;
+      }
+      truth = z.dest === 'at' || z.dest === 'cz';
+      if (cue.battle) cue.enemy = z.enemy;              // 敵の強さはバトルの準備で決めた値（同じ前兆のバトル中は毎ゲーム同じ）
       if (z.left <= 0) {
         push = true;
         if (z.dest === 'at') {
@@ -408,7 +428,18 @@
     // 5. 熱さ（見た目だけ。結果はすべて決まった後に fxRng で引く）。場面は このゲーム開始時の mode
     var scene = mode === 'zencho' ? 'normal' : mode;   // 'hikimodoshi' は HEAT.hikimodoshi
     cue.heat = scene === 'decide' ? decideHeat(decideG, fxRng) : heatOf(SPEC.HEAT[scene], truth, fxRng);
-    if (push) cue.push = cue.heat;                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
+    if (push) cue.push = cue.heat;
+
+    // 前兆の HP バトル（SlotBattle が展開を作る。勝敗 = 前兆の真実、決着ゲームでちょうど KO。乱数は fxRng だけ）
+    if (battleZ && Battle) {
+      var brng = battleRng(battleZ);
+      if (!battleZ.bs) battleZ.bs = Battle.start(battleZ.enemy, brng);
+      var bt = Battle.turn(battleZ.bs, { win: truth, gamesLeftIncludingThis: Math.max(0, battleZ.left) + 1,
+                                         koyaku: koyaku, heat: cue.heat }, brng);
+      battleZ.bs = bt.next;
+      cue.battleTurn = { exchanges: bt.exchanges, after: bt.after,
+                         hp: { me: bt.next.me, meMax: bt.next.meMax, en: bt.next.en, enMax: bt.next.enMax } };
+    }                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
 
     // 6. 液晶ステージの移り変わり（見た目だけの示唆。結果が全部決まった後に fxRng で引く）。
     // 通常時・前兆中（前兆ステージに入る前）に、本物の前兆（行き先 AT/CZ）やこのゲームの当選なら上がりやすく、

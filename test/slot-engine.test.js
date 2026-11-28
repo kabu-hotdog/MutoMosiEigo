@@ -340,7 +340,7 @@ test('前兆バトルの enemy: 1ゲーム目に決めて毎バトル同じ・�
       if (last.cue.battle) seen.push(last.cue.enemy);
       else assert.equal(last.cue.enemy, undefined);
     }
-    assert.equal(seen.length, 4);
+    assert.ok(seen.length >= 3 && seen.length <= 6, 'バトルは 3〜6G: ' + seen.length);
     assert.ok([1, 2, 3].includes(seen[0]));
     assert.ok(seen.every(v => v === seen[0]), '毎バトル同じ');
     assert.equal(last.cue.push, last.cue.heat, '決着ゲームの push = heat');
@@ -722,4 +722,73 @@ test('ステージ: 結果（小役・state）は fxRng によらない', () => 
     outs.push(ks.join());
   }
   assert.equal(outs[0], outs[1]); assert.equal(outs[1], outs[2]);
+});
+
+// ---- HP バトル（エンジンで計画・fxRng）----
+function battleRun(dest, fx) {
+  let st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+    zencho: { left: 20, total: 20, dest, stageAt: 5, battle: true, freeze: false } });
+  const games = [];
+  while (st.mode === 'zencho') {
+    const r = E.spin(A, 1, st, Math.random, undefined, fx || Math.random);
+    st = r.state; if (st.pending) st = E.settleStop(A, 1, st, null).state;
+    if (r.cue.battle) games.push(r);
+  }
+  return games;
+}
+
+test('HPバトル: 長さは 3〜6G でいろいろ。cue.battle は 1,2,… と進み、battleFinal は決着ゲームだけ', () => {
+  const lens = new Set();
+  for (let i = 0; i < 400; i++) {
+    const g = battleRun(i % 2 ? 'at' : 'fake');
+    lens.add(g.length);
+    g.forEach((r, k) => {
+      assert.equal(r.cue.battle, k + 1);
+      assert.equal(!!r.cue.battleFinal, k === g.length - 1);
+      if (k === g.length - 1) assert.ok(r.cue.reveal);
+    });
+  }
+  assert.deepEqual([...lens].sort(), [3, 4, 5, 6]);
+});
+
+test('HPバトル: 決着ゲームでちょうど KO（AT/CZ なら敵、ガセならこちら）。それまでは両方残る', () => {
+  for (const dest of ['at', 'cz', 'fake']) for (let i = 0; i < 300; i++) {
+    const g = battleRun(dest);
+    const win = dest !== 'fake';
+    g.forEach((r, k) => {
+      const t = r.cue.battleTurn;
+      assert.ok(t && t.exchanges && Array.isArray(t.after));
+      assert.ok(t.hp.meMax > 0 && t.hp.enMax > 0);
+      if (k < g.length - 1) { assert.ok(t.hp.me > 0 && t.hp.en > 0); assert.equal(t.after.length, 0); }
+      else {
+        assert.equal(t.hp[win ? 'en' : 'me'], 0, dest);
+        assert.ok(t.hp[win ? 'me' : 'en'] > 0, dest);
+      }
+    });
+  }
+});
+
+test('HPバトル: 長さ・展開（arc/total）を cue や publicState に出さない', () => {
+  for (let i = 0; i < 200; i++) {
+    let st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+      zencho: { left: 20, total: 20, dest: i % 2 ? 'at' : 'fake', stageAt: 5, battle: true, freeze: false } });
+    while (st.mode === 'zencho') {
+      const r = E.spin(A, 1, st, Math.random); st = r.state;
+      if (st.pending) st = E.settleStop(A, 1, st, null).state;
+      const j = JSON.stringify(r.cue) + (st.mode === 'zencho' ? JSON.stringify(E.publicState(st)) : '');  // decide.total は AT のもの
+      for (const k of ['arc', 'total', 'battleLen', 'bs', 'bseed', 'dest']) assert.ok(!j.includes('"' + k + '"'), k);
+    }
+  }
+});
+
+test('HPバトル: 結果は fxRng によらない（バトルの長さ・展開も見た目だけ）', () => {
+  const run = fx => { const rng = (() => { let a = 7; return () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }; })();
+    let st = Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+      zencho: { left: 20, total: 20, dest: 'cz', stageAt: 5, battle: true, freeze: false } });
+    const log = [];
+    for (let i = 0; i < 60; i++) { const r = E.spin(A, 1, st, rng, undefined, fx); st = r.state;
+      if (st.pending) st = E.settleStop(A, 1, st, null, rng).state;
+      log.push(r.koyaku + st.mode + JSON.stringify(r.events)); }
+    return log.join(); };
+  assert.equal(run(() => 0.001), run(() => 0.999));
 });
