@@ -131,10 +131,13 @@
   function navi(order, stopped) {
     var spans = document.querySelectorAll('#navi-marks span');
     stopped = stopped || [];
+    // 強調は「次に押すリール」だけ = ナビの順で、まだ止めていない最初のリール（違うリールを押しても、正しい次を指し続ける）
+    var next = -1;
+    if (order) for (var k = 0; k < order.length; k++) if (stopped.indexOf(order[k]) < 0) { next = order[k]; break; }
     for (var r = 0; r < 3; r++) {
       var n = order ? order.indexOf(r) : -1;
       spans[r].textContent = n >= 0 ? CIRCLED[n] : '';
-      spans[r].className = n < 0 ? '' : stopped.indexOf(r) >= 0 ? 'done' : n === stopped.length ? 'next' : '';
+      spans[r].className = n < 0 ? '' : stopped.indexOf(r) >= 0 ? 'done' : r === next ? 'next' : 'wait';
     }
   }
 
