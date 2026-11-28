@@ -170,10 +170,11 @@
     if (s === 'BAR') return '<div class="sym sbar"><span>BAR</span></div>';
     return '<div class="sym">' + s + '</div>';
   }
+  var initStops = Reels.stopsFor('miss', Math.random);   // 最初の見た目もハズレの形（7-7-7 などがたまたま揃わない）
   strips.forEach(function (el, i) {
     var st = Reels.STRIPS[i];
     el.innerHTML = st.concat(st, st).map(symHtml).join(''); // 3 周分並べて、真ん中の周に止める
-    setStop(i, Math.floor(Math.random() * st.length));
+    setStop(i, initStops[i]);
   });
   function setStop(i, p) {
     strips[i].classList.remove('spinning');
@@ -382,6 +383,8 @@
     $('#lever').disabled = true;
     var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
     var before = state;
+    // 画面に見えているステージ（後告知の間は当たる前の見た目 = 昼のことがある）。ステージ移動はここから見せる
+    var shownStage = shown && shown.mode === 'normal' ? (shown.stage || 'day') : null;
     View.winLine(-1); View.setHint(''); View.navi(null); Stage.reset();
     // レバー: リールと音はすぐ（応答を待たない）。後告知があるゲームはその演出が無音スタートなので鳴らさない
     spinAll();
@@ -414,6 +417,11 @@
       if (premiumNext) ctx.premium = true;
       if ((res.events || []).some(function (e) { return e.type === 'at_start'; })) premiumNext = false;
       var sc = Scenario.build(ctx, Math.random);   // HP バトルの展開は cue.battleTurn（サーバー）
+      if (shownStage) sc.lever = sc.lever.filter(function (x) {
+        if (x.type !== 'stageChange') return true;
+        x.from = shownStage;
+        return x.from !== x.to;                        // 見えているステージと同じなら移動は見せない
+      });
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;

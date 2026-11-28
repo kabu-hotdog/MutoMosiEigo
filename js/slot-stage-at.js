@@ -271,11 +271,16 @@
   var STAGE_NAME = { day: '昼', evening: '夕方', night: '夜', zencho: '前兆' };
   S.register('stageChange', async function (s, x) {
     var from = STAGE_ICON[s.from] ? s.from : 'day', to = STAGE_ICON[s.to] ? s.to : 'day';
-    var d = x.mk(lcd(), 'stgchg sky-' + from + (s.dir === 'down' ? ' down' : ''),
-      '<span class="ic from">' + STAGE_ICON[from] + '</span><span class="ic to">' + STAGE_ICON[to] + '</span>' +
-      '<b>' + STAGE_NAME[to] + 'ステージ' + (s.dir === 'up' ? '！' : '') + '</b>');
-    await x.sleep(950);
-    d.classList.add('out'); gone(d, 300);
+    if (from === to) return;
+    // 前のステージの空（とアイコン）が沈んでから横に拭き取られ、後ろの新しいステージが見える。
+    // 新しいアイコンと名前は拭き取る幕の外（上の層）に出すので途中で切れない。止められない（block）・約1.2秒
+    var d = x.mk(lcd(), 'stgchg sky-' + from + (s.dir === 'down' ? ' down' : ''), '<span class="ic from">' + STAGE_ICON[from] + '</span>');
+    var t = x.mk(lcd(), 'stgchg-t' + (s.dir === 'down' ? ' down' : ''),
+      '<span class="ic to">' + STAGE_ICON[to] + '</span><b>' + STAGE_NAME[to] + 'ステージ' + (s.dir === 'up' ? '！' : '') + '</b>');
+    var l = $('#lcd');
+    l.classList.add('stg-moving');                 // 液晶の文字（アバター・G 数）は移動の間うすくする（重ならない）
+    try { await x.sleep(1200); }
+    finally { l.classList.remove('stg-moving'); d.remove(); t.remove(); }
   });
 
   S.register('ending', async function (s, x) {

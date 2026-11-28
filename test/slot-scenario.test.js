@@ -46,7 +46,7 @@ function check(sc, ctx) {
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
@@ -657,14 +657,14 @@ test('カットイン: 熱さごとの回数の割合・3 回目は 2 回の後�
 });
 
 // ── ステージ ─────────────────────────────────────────────
-test('ステージの切り替え: cue.stageChange があればレバーで stageChange（止まらない）', () => {
+test('ステージの切り替え: cue.stageChange があればレバーで stageChange（見せ終わるまで止められない・block）', () => {
   const rng = seeded(91);
   for (const dir of ['up', 'down', null]) for (let i = 0; i < 300; i++) {
     const heat = Math.floor(rng() * 5);
     const sc = S.build({ mode: 'normal', stage: 'day', heat, koyaku: 'miss', cue: { heat, stage: dir === 'up' ? 'evening' : 'day', stageChange: dir }, events: [] }, rng);
     const st = sc.lever.filter(s => s.type === 'stageChange');
     if (!dir) { assert.equal(st.length, 0); continue; }
-    assert.equal(st.length, 1); assert.equal(st[0].dir, dir); assert.equal(st[0].block, false);
+    assert.equal(st.length, 1); assert.equal(st[0].dir, dir); assert.equal(st[0].block, true);
     assert.equal(st[0].from, 'day'); assert.equal(st[0].to, dir === 'up' ? 'evening' : 'day');
   }
 });

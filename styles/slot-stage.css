@@ -276,18 +276,20 @@
 
 
 /* ステージの切り替え（前の空が流れて消え、新しいステージが現れる） */
-.stgchg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;animation:skywipe calc(950ms / var(--slot-speed,1)) ease-in forwards}
+.stgchg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:clip-path;animation:skywipe calc(1200ms / var(--slot-speed,1)) ease-in-out forwards}
 .stgchg.sky-day{background:linear-gradient(180deg,#2f8de4,#8fd0ff)}
 .stgchg.sky-evening{background:linear-gradient(180deg,#3a1d5c,#ff9a4d)}
 .stgchg.sky-night{background:linear-gradient(180deg,#02031a,#1d2a66)}
 .stgchg.sky-zencho{background:linear-gradient(180deg,#3a0000,#a01818)}
 .stgchg .ic{font-size:44px;line-height:1}
-.stgchg .ic.from{animation:icout calc(600ms / var(--slot-speed,1)) ease-in forwards}
-.stgchg .ic.to{opacity:0;animation:icin calc(500ms / var(--slot-speed,1)) calc(400ms / var(--slot-speed,1)) ease-out forwards}
-.stgchg b{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-weight:900;font-size:1.2rem;color:#fff;text-shadow:0 2px 3px #000;opacity:0;animation:icin calc(400ms / var(--slot-speed,1)) calc(450ms / var(--slot-speed,1)) forwards}
-@keyframes skywipe{0%,45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+.stgchg .ic.from{will-change:transform,opacity;animation:icout calc(420ms / var(--slot-speed,1)) ease-in forwards}
+@keyframes skywipe{0%,30%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(0 0 0 100%)}}
 .stgchg.down{animation-name:skywipe2}
-@keyframes skywipe2{0%,45%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 100% 0 0)}}
+@keyframes skywipe2{0%,30%{clip-path:inset(0 0 0 0)}75%,100%{clip-path:inset(0 100% 0 0)}}
+.stgchg-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;will-change:opacity;animation:stgt calc(1200ms / var(--slot-speed,1)) linear forwards}
+@keyframes stgt{0%,85%{opacity:1}100%{opacity:0}}
+.stgchg-t .ic{font-size:44px;line-height:1;opacity:0;will-change:transform,opacity;animation:icin calc(380ms / var(--slot-speed,1)) calc(480ms / var(--slot-speed,1)) ease-out forwards}
+.stgchg-t b{font-weight:900;font-size:1.2rem;color:#fff;text-shadow:0 2px 3px #000;opacity:0;animation:icin calc(340ms / var(--slot-speed,1)) calc(600ms / var(--slot-speed,1)) ease-out forwards}
 @keyframes icout{to{transform:translateY(40px) rotate(40deg);opacity:0}}
 @keyframes icin{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 
@@ -438,3 +440,7 @@
 .lever{position:relative}
 .replay-lamp{position:absolute;left:50%;top:-15px;transform:translateX(-50%);font-style:normal;font-size:.58rem;font-weight:900;letter-spacing:.04em;padding:0 5px;border-radius:5px;background:#123;color:#456;border:1px solid #345;line-height:13px;pointer-events:none}
 .replay-lamp.on{background:#08f;color:#fff;border-color:#9ef;box-shadow:0 0 8px #3af;animation:lastpulse calc(700ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+
+/* ステージ移動の間は液晶の文字をうすく（移動の名前と重ならない） */
+.lcd.stg-moving .lcd-ava,.lcd.stg-moving .lcd-msg,.lcd.stg-moving .lcd-sub,.lcd.stg-moving .lcd-ceil{opacity:.12;transition:opacity calc(150ms / var(--slot-speed,1))}
+.stgchg-t b{background:rgba(0,0,0,.35);border-radius:8px;padding:0 10px}
