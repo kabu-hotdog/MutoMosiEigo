@@ -38,7 +38,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天
 - js/slot-scenario.js … 演出シナリオ（純粋）。cue.heat などからタイミングごとの演出ステップを組み立てる。
 - js/slot-stage.js ＋ js/slot-stage-at.js … 演出の部品（DOM・CSS は styles/slot-stage.css）。`SlotStage.play(step)`。
 - js/slot-audio.js … 音（sounds/manifest.json ＋合成音・初期ミュート・BGM）。
-- js/slot-view.js … 液晶（mode ごと）・ナビ ①②③・7メーター・揃ったラインの光・演出の部品・AT 終了画面（window.SlotView）。
+- js/slot-view.js … 液晶（mode ごと）・ナビ ①②③・7メーター・揃ったラインの光・数字のカウント（`countTo`）・AT 終了画面（window.SlotView）。演出の部品は slot-stage。
 - js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-engine, slot-reels, slot-scenario, slot-audio, slot-view, slot-stage, slot-stage-at, slot。
 - server/slot-routes.js … テーブル定義 initSlotDB（server.js の initDB から呼ぶ）と API。
 
@@ -55,20 +55,56 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了。天
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
 - **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ。pending.order はナビありの時だけ。
-- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending') }`
+- **cue**: `{ stage, battle(1..4・4が決着), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
 - **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
 - force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
 
 ## 画面の注意
 - `appshell:auth` は `appShell.mount()` の中で同期に発火することがあるので、リスナーは mount より前に登録する（`if (appShell.user) start()` も）。
 - pullLever は gen（世代番号）を覚え、await の後で変わっていたら結果を捨てる。try/finally で busy を戻す。429 の再試行はオート中だけ。
-- 押し順ベル: ナビどおりに押したら最後のリールは hit をすぐ表示して +8 を先に加算（/stop は待ってから次のゲームへ・違えば直す）。それ以外は最後のリールを回したまま /stop を待つ。外れたら液晶に「正解は ②①③ でした」（左・中・右の各リールを何番目に押すか）。
+- 押し順ベル: ナビどおりに押したら最後のリールは hit をすぐ表示して +8 を先に加算（/stop は待ってから次のゲームへ・違えば直す）。それ以外は最後のリールを回したまま /stop を待つ。外れても正解の押し順は見せない（ユーザーの決定。/stop の応答の order は使わない）。
 - 液晶の新しい state とメダル表示は演出の後に更新する（告知のネタバレ防止）。AT 終了画面はクリック、または開いて 600ms 後の Space/Enter/Esc で閉じる。
 - ヘッダー格納（appShell.dock）時は #bar-stats だけ省略表示（title に全文）。
 - デモ（`?demo=1`）: Engine.lever / settleStop でサーバーと同じ形の応答を作る。sessionStorage の key は `slot_demo_v2`（読み書きは try/catch）。
 
+## 演出と音（第2弾）
+仕様: docs/superpowers/specs/2026-11-29-slot-v2-effects-design.md ／ 計画: docs/superpowers/plans/2026-11-29-slot-v2-effects.md。ゲームの結果は変えず、見せ方だけ。
+
+### 熱さ（期待度）
+- 色の序列は全演出で共通: `0 白 < 1 青 < 2 緑 < 3 赤 < 4 金 < 5 虹`。虹は確定（当たりのときだけ。単体テストで保証）、金は激アツ（外れでもまれ）。
+- エンジンが「真実」（前兆の行き先・CZ の成否・上乗せの大きさ・継続か）を知った上で引き、`cue.heat` に入れる。表は `SlotSpec.HEAT`（場面ごとに hit / miss の重み。決定フェーズは上乗せ G 数ごと）。
+- `cue.enemy`（前兆バトルの敵の強さ 1 弱〜3 強。勝つほど弱い敵）、`cue.bg`（継続チャレンジ開始画面の色）、`cue.push`（前兆の決着・CZ/継続チャレンジ最終ゲームの PUSH の色 = heat）。
+- 熱さの抽選は `fxRng`（`lever(..., force, fxRng)`）で、結果の乱数（rng）は消費しない。払い出し・遷移・機械割に影響しない。
+
+### シナリオ（js/slot-scenario.js・純粋・テスト付き）
+- `build(SlotScenario.context(res, before), rng)` → `{ lever, stop1, stop2, stop3, after, next, announce, theme }`。`next` は次ゲームのレバーで見せる分（後告知・`announce: 'nextLever'`）。
+- **停止を妨げない**: 各ステップに `block`。lever / stop1〜3 で待たせる（block）のは `reelDelay`・`reelHold`・`freeze` だけ。ほかは停止と並行。`after` / `next` は順番に見せる（counter・leverSound 以外は block）。
+- 発展: 低い色から始まり停止ごとに上がる（カットイン 1→2→3 回・ステップアップ）。停止ごとの発展は頂点が赤以上だけ。緑以下はレバーで軽いもの 1 つ。途中止まり・後半発展・復活（当たりのときだけ）もある。
+- PUSH は全停止後だけ・赤以上のアツいとき（決着の PUSH は `decisive: true`）。AT 中は上乗せ・昇格・レア役のときだけ演出（ベル揃いでは出さない）。継続チャレンジは 7 の演出が中心。
+- 告知のタイミング（当選時）: 第3停止後 60% / 次ゲームのレバー 25% / バトルの決着 15%。
+
+### 部品（js/slot-stage.js・js/slot-stage-at.js・styles/slot-stage.css）
+- `SlotStage.play(step)`（待つ）/ `playAll(steps)` / `background(steps)`（待たずに裏で順番に再生。次の background が来たら前のものを打ち切り、作った要素を消す）/ `cancelBg()` / `bgDone(ms)` / `reset()`（ゲームごとの残りものを片付ける）。
+- ハンドラは `(step, x)` を受け、要素は `x.mk`、待ちは `x.sleep`（打ち切られたら続きを実行しない）。`SlotStage.register(type, fn)` で追加。
+- 部品: テロップ・セリフ・カットイン（ライバル = 速報・ランキングの他人のアバター）・ステップアップ・フラッシュ・色変化・レバー音・リール演出（遅れ・消灯・止まらない）・レア役の違和感・PUSH（単押し・長押しゲージ・連打メーター。オート / 倍速は自動で押す。Space / Enter でも押せる）・バトル・復活・暗転・キュイン・フリーズ（リール逆回転）・虹・ナビ・上乗せの玉 → +NG（xs〜max）・カウンター・決定フェーズの合計・極昇格・継続チャレンジ開始・7 の飛翔（リールの 7 からメーターの自分のマスへ 1 個ずつ）・あと○個・ラスト1G・逆転 777・失敗・CZ の帯・ENDING。
+- アニメーションの長さは `calc(ms / var(--slot-speed, 1))`、JS の待ちは `ms / window.slotSpeed`（n 倍速）。
+
+### 画面の流れ（js/slot.js）
+- レバー: リールと音はすぐ。応答が来たら後告知（前ゲームの `next`）→ lever の block を待つ → ほかは background。
+- 停止: リールはすぐ止まる（block のステップがあるときだけ見せ終わるまで止まらない）。そのタイミングのステップは background。
+- 全停止後（押し順ベルは /stop の後）: 裏の演出を見せ終わってから `after` を順番に。液晶の新しい state・メダルはその後。
+- 後告知の間は、液晶・台データ（AT 回数など）・ホールの「AT中」バッジを当たる前の見た目にする。sessionStorage（`slot_hidden_<user>_<台>`）に保存し、ホールへ戻っても隠したまま。本当の state が変わっていたら捨てる。メダル不足で回せなくても告知はする。
+- 数字（メダル・今回・残りG・合計G・AT の獲得・ホールのメダル）は 2 以上変わると 1 ずつ動く（`SlotView.countTo`。約50ms/コマ・合計 約1.5秒まで・差が 150 超なら複数ずつ）。メダルが増えるときは 1 枚ごとに `payout_tick`。
+- 情報は 1 か所だけ: ラベル = 場面名と SET、中央 = 場面の一番大事な数（通常 = ハマりG、CZ = 残りG、決定 = 合計G、AT = 残りG）、下段 = 2 番目（決定・チャレンジの残りG、AT の獲得）、7 の数はメーターだけ、ナビはリールの上の ①②③ だけ、バーはメダル・今回・台データだけ。
+
+### 音（js/slot-audio.js）
+- `SlotAudio.play(name, {pitch, step, volume})` / `bgm('bgm_at' | 'bgm_kiwami' | null)` / `setMuted` / `isMuted` / `setVolume` / `getVolume` / `preview`。初期はミュート（localStorage に記憶）。台の画面に 🔇/🔊 と音量。
+- `sounds/manifest.json` に「名前 → ファイル」。ない名前は Web Audio の合成音。倍速では同じ音を 100ms 以内に重ねない。
+- BGM は AT 系で `bgm_at`、極で `bgm_kiwami`、それ以外は無音。タブが裏に回ると AudioContext を止め、戻ったら再開（遅れた拍は詰めずに刻み直す）。ログアウト・ページを離れるときに止める。
+- 素材は CC0 だけ。試聴ページ `slot-sounds.html`（候補は `sounds/candidates/`・コミットしない）でユーザーが選び、選ばれたファイルだけを `sounds/` に入れる。出典とライセンスは `sounds/CREDITS.md`。
+
 ## テスト
-- `npm test`（node --test "test/*.test.js"）… エンジン（全 mode 遷移・極・エンディング・天井・押し順精算）・台本・示唆・停止形（5ライン・7の個数・bellNext）・予告。
+- `npm test`（node --test "test/*.test.js"）… エンジン（全 mode 遷移・極・エンディング・天井・押し順精算）・台本・示唆・停止形（5ライン・7の個数・bellNext）・演出シナリオ（頻度・色の上限・確定は当たりだけ・block の規則）。
 - `npm run sim` … 機種×設定の機械割・AT 平均獲得・CZ 成功率・極の割合。目標範囲外で exit 1。
 - 画面: `?demo=1` / `?m=N&demo=1` を静的サーバー（`node -e "const e=require('express');e().use(e.static('.')).listen(3000)"`）で開き、強制メニューで各場面を確認。ヘッドレス Chrome を CDP で操作できる。
 - DB なしでサーバーの SQL を確かめる方法: `@electric-sql/pglite` の上に pg.Pool 風の薄い shim（connect/query/release を mutex で直列化）を作り、本物の server/slot-routes.js を express に mount して HTTP で叩く。
