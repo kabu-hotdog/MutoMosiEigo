@@ -78,8 +78,8 @@
   // カットイン: n 回目（1〜3）。3 回目は金。ライバル（他人のアバター）は激アツ
   H.cutin = function (s, x) {
     var n = Math.max(1, Math.min(3, s.n | 0)), c = s.color | 0;
-    var who = s.rival ? cfg.rival() : cfg.avatar();
-    var lbl = s.rival ? 'ライバル参戦！？' : ['', 'CUT IN', 'CUT IN ×2', 'CUT IN ×3!!'][n];
+    var who = s.rival ? cfg.rival() : s.swap ? cfg.enemy(3) : cfg.avatar();   // 取り違え: 自分のはずが敵
+    var lbl = s.hush ? '……' : s.rival ? 'ライバル参戦！？' : ['', 'CUT IN', 'CUT IN ×2', 'CUT IN ×3!!'][n];
     var d = x.mk(L.lcd, 'cutin c' + c + ' n' + n + (s.rival ? ' rival' : ''),
       '<div class="band"></div><div class="ch">' + esc(who) + '</div><div class="lbl">' + lbl + '</div>');
     if (n === 3 || c >= 4) { shake(c >= 4); burst(L.lcd, c); }
@@ -96,6 +96,19 @@
     var cells = d.querySelectorAll('i'), from = d.querySelectorAll('i.on').length;
     d.classList.remove('hide');
     try {
+      if (s.reverse) {
+        // 逆走: 3 段まで点けてから 1 段に戻る → 一気に 5 段（'stay' は戻ったまま）
+        for (var a = from; a < 3; a++) { cells[a].classList.add('on'); snd('stepup', { step: a + 1, pitch: a * 2 }); await x.sleep(115); }
+        await x.sleep(200);
+        for (var b = 2; b >= 1; b--) { cells[b].classList.remove('on'); snd('stepup', { step: 1, pitch: -b * 3, volume: 0.6 }); await x.sleep(130); }
+        await x.sleep(300);
+        if (s.reverse === 'stay') { lv = 1; return; }
+        from = 1;
+        for (var z = 1; z < 5; z++) cells[z].classList.add('on');
+        snd('stepup', { step: 5, pitch: 10 }); burst(L.lcd, 4); shake(true);
+        await x.sleep(400);
+        return;
+      }
       for (var k = from; k < lv; k++) {
         cells[k].classList.add('on');
         snd('stepup', { step: k + 1, pitch: k * 2 });

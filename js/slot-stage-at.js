@@ -132,6 +132,12 @@
     }
     for (var k = 0; k < count; k++) {
       var r = srcs[Math.min(k, srcs.length - 1)], cell = cells[first + k];
+      // 見えない 7: 最後の 1 個はリールに見えないので、液晶の上から降ってくる（「7どこ？」）
+      if (s.hidden && k === count - 1) {
+        var lr = $('#lcd').getBoundingClientRect();
+        r = { left: lr.left + lr.width / 2 - 20, top: lr.top - 30, width: 40, height: 40 };
+        gone(x.mk(lcd(), 'where7', '7どこ？'), 1400);
+      }
       var t = cell ? cell.getBoundingClientRect() : $('#lcd').getBoundingClientRect();
       var f = x.mk(fly, 'fly7', '7');
       var sx = r.left + r.width / 2, sy = r.top + r.height / 2;
@@ -200,6 +206,7 @@
     var land = function (v) { b.textContent = v == null ? '？' : String(v); d.classList.toggle('hot', v >= 2); U.restart(b, 'pop', 350); };
     // 止められない演出なので短めに
     if (s.mystery) { land(null); await x.sleep(500); }
+    else if (s.under != null) { land(s.under); await x.sleep(500); }   // 矛盾: 予告より多く出る
     else if (s.gase != null) { land(s.gase); await x.sleep(450); b.textContent = '…'; await x.sleep(350); land(s.count); await x.sleep(450); }
     else { land(s.count); await x.sleep(500); }
     d.classList.add('out'); gone(d, 300);

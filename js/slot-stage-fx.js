@@ -35,9 +35,10 @@
     if (!el) return;
     lampLv = lv;
     var at = $('#cab').classList.contains('at-on');
-    el.className = 'cab-lamps ' + (lv >= 1 ? 'lp-c' + lv : at ? 'lp-at' : 'lp-idle');
+    el.className = 'cab-lamps ' + (lv >= 1 ? 'lp-c' + lv : at ? 'lp-at' : 'lp-idle') + (dark ? ' lp-dark' : '');
   }
-  function raise(lv) { if (lv > lampLv) setLamp(Math.min(5, lv)); }
+  var dark = false;
+  function raise(lv) { if (lv > lampLv) { if (dark) { lampLv = Math.min(5, lv); return; } setLamp(Math.min(5, lv)); } }
   // 確定演出（当たりのときだけ）はランプを虹に
   var RAINBOW = { rainbow: 1, revive: 1, kyuin: 1, premium: 1, reversal777: 1, retry: 1, reachMe: 0 };
   S.on('step', function (s) {
@@ -183,6 +184,47 @@
     await x.sleep(1500);
     d.classList.add('out'); gone(d, 300);
   });
+
+  // ── 違和感・矛盾の演出 ──
+  // 3. テロップの書き換え: 「残念…」が文字化けのように一瞬 flash（「確定」）に化けて戻る
+  S.register('telopGlitch', async function (s, x) {
+    var d = x.mk(lcd(), 'telop c0 glitch', '<span>' + esc(s.text || '残念…') + '</span>');
+    var sp = d.querySelector('span');
+    await x.sleep(650);
+    sp.textContent = s.flash || '確定'; d.classList.add('flip'); snd('reel_stop_special', { volume: 0.5 });
+    await x.sleep(140);
+    sp.textContent = s.text || '残念…'; d.classList.remove('flip');
+    await x.sleep(700);
+    d.remove();
+  });
+  // 4. 無音停止: 止めたリールの上に小さく「♪×」
+  S.register('silentStop', function (s, x) {
+    var reel = document.querySelectorAll('#reels .reel')[s.reel | 0];
+    if (reel) { var m = mk(reel, 'mute-mark', '♪×'); gone(m, 1500); }
+    return x.sleep(0);
+  });
+  // 6. ランプの裏切り: 熱い演出の途中で筐体ランプが真っ暗になる（少しして戻る）／何も起きていないのにランプだけ金（色はフックが上げる）
+  S.register('lampDark', async function (s, x) {
+    var el = lamps(); if (!el) return;
+    dark = true; el.classList.add('lp-dark');
+    await sleepRaw(1200);
+    dark = false; el.classList.remove('lp-dark'); setLamp(lampLv);
+  });
+  S.register('lampOnly', function (s, x) { return x.sleep(0); });
+  // 10. 溢れたメーター: 一瞬だけメーターが満タンに見える
+  S.register('meterOverflow', async function (s, x) {
+    var m = $('#lcd-meter'); if (!m || m.hidden) return;
+    m.classList.add('overflow');
+    await x.sleep(450);
+    m.classList.remove('overflow');
+  });
+  // 5. ナビ消失: ①②③ の代わりに「？？？」
+  S.register('naviHidden', function (s, x) {
+    Array.prototype.forEach.call(document.querySelectorAll('#navi-marks span'), function (sp) { sp.textContent = '？'; sp.className = 'next hid'; });
+    if (window.SlotView) window.SlotView.setHint('<span class="hint">ナビが…消えた！？</span>');
+    return x.sleep(200);
+  });
+  function sleepRaw(ms) { return new Promise(function (r) { setTimeout(r, ms / spd()); }); }
 
   // ── リプレイ: 払い出しはなく次のゲームが無料。そろったラインに「REPLAY」（メダルへは飛ばさない） ──
   S.register('replayPop', function (s, x) {

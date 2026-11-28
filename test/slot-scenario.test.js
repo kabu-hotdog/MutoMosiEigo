@@ -453,7 +453,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
 test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
   const rng = seeded(16);
   const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp',
-                   'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain', 'bonusStart', 'bonusSeven', 'bonusEnd'];
+                   'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain', 'bonusStart', 'bonusSeven', 'bonusEnd', 'meterOverflow', 'naviHidden'];
   let wins = 0;
   for (let i = 0; i < 4000; i++) {
     const heat = Math.floor(rng() * 6), koyaku = KOYAKU[Math.floor(rng() * KOYAKU.length)];

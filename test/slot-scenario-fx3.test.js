@@ -238,7 +238,43 @@ test('リーチ目:当選を告知するゲームの約10%（外れでは出さ�
   assert.ok(!noAt.premium);
 });
 
-test('上乗せの 7揃い: 決定フェーズ・AT の上乗せ＋ハズレのゲームだけ、G 数ごとに 20/30/40/60%。玉・ドラム・+NG の帯の代わり', () => {
+test('違和感・矛盾: 正直さ（無音3つは当たりだけ・矛盾ルーレットは上振れのみ赤以上・見えない7は7があるときだけ・「確定」の書き換えは当たりだけ）', () => {
+  const rng = seeded(82);
+  const seen = {};
+  const bump = k => { seen[k] = (seen[k] || 0) + 1; };
+  for (let i = 0; i < 30000; i++) {
+    const heat = Math.floor(i / 3) % 6, win = heat >= 3 && rng() < 0.4;
+    const kind = i % 3;
+    let ctx;
+    if (kind === 0) {
+      const cue = win ? { heat, reveal: 'at' } : { heat, reveal: rng() < 0.3 ? 'fake' : null };
+      ctx = { mode: 'normal', stage: i % 2 ? 'night' : 'evening', heat, koyaku: 'miss', cue, events: win ? [{ type: 'at_start', kiwami: false, freeze: false, ceiling: false }] : [] };
+    } else if (kind === 1) {
+      const count = Math.floor(rng() * 4), got = 2 + Math.floor(rng() * 4);
+      ctx = { mode: 'challenge', heat, koyaku: KOYAKU[i % 6], cue: { heat, sevens: count }, events: [{ type: 'seven', count, got: got + count }], challenge: { left: 5, got } };
+    } else {
+      ctx = { mode: i % 2 ? 'at' : 'decide', heat, koyaku: 'bell', navi: null, cue: { heat, naviHidden: rng() < 0.5 }, events: [] };
+    }
+    const sc = S.build(ctx, rng);
+    check(sc, ctx);
+    const w = S.winOf(ctx.cue, ctx.events);
+    if (sc.silent.length) { bump('silent' + sc.silent.length); if (sc.silent.length === 3) assert.ok(w); else assert.ok(heat >= 3); }
+    for (const st of steps(sc)) {
+      if (st.type === 'sevenRoulette' && st.under != null) { bump('under'); assert.ok(heat >= 3 && st.under < ctx.cue.sevens); }
+      if (st.type === 'telopGlitch') { bump('glitch'); if (st.flash === '確定') assert.ok(w && sc.announce === 'nextLever'); else assert.ok(!w); }
+      if (st.type === 'cutin' && st.swap) { bump('swap'); assert.ok(st.color >= 3); }
+      if (st.type === 'stepup' && st.reverse) { bump('reverse'); if (st.reverse === 'stay') assert.ok(!w); }
+      if (st.type === 'lampDark') { bump('dark'); assert.ok(heat >= 3); }
+      if (st.type === 'lampOnly') { bump('lampOnly'); assert.ok(heat >= 4); }
+      if (st.type === 'meterOverflow') { bump('overflow'); assert.ok(ctx.challenge.got >= 5 && ctx.challenge.got < 7); }
+      if (st.type === 'naviHidden') { bump('naviHidden'); assert.ok(ctx.cue.naviHidden && !ctx.navi); }
+    }
+    if (sc.hiddenSeven) { bump('hidden7'); assert.ok(ctx.cue.sevens >= 1 && ctx.koyaku !== 'chance'); assert.ok(sc.after.find(s => s.type === 'sevenFly').hidden === 1); }
+  }
+  for (const k of ['silent1', 'silent3', 'under', 'glitch', 'swap', 'reverse', 'dark', 'lampOnly', 'overflow', 'naviHidden', 'hidden7']) assert.ok(seen[k] > 0, k + ' ' + JSON.stringify(seen));
+});
+
+test('上乗せの 7揃い:決定フェーズ・AT の上乗せ＋ハズレのゲームだけ、G 数ごとに 20/30/40/60%。玉・ドラム・+NG の帯の代わり', () => {
   const rng = seeded(81);
   const rate = { 10: [0, 0], 20: [0, 0], 30: [0, 0], 50: [0, 0], 100: [0, 0] };
   for (let i = 0; i < 20000; i++) {

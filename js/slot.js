@@ -275,13 +275,15 @@
   //     最後の 1 本は hit/miss の 2 通りを持ち、ナビどおりに押したら hit をすぐ表示（8 枚を先に加算）、
   //     それ以外は回したまま /stop の応答を待ち、正解なら hit・外れなら miss で止める。
   //   7-7-7 をそろえるゲーム（逆転継続の最終G）がベルだった場合は 7-7-7 の表示を優先し、/stop は止めた後に呼ぶだけ。
-  function makeGame(res) {
+  function makeGame(res, sc) {
     var cue = res.cue || {};
-    var g = { res: res, stopped: [false, false, false], order: [], pos: [null, null, null], sevens: cue.sevens | 0,
+    // 見えない 7: リールに見せる 7 を 1 個減らす（サーバーの個数・メーターはそのまま）
+    var sv = Math.max(0, (cue.sevens | 0) - (sc && sc.hiddenSeven && !cue.sevenLine ? 1 : 0));
+    var g = { res: res, stopped: [false, false, false], order: [], pos: [null, null, null], sevens: sv,
               pendingStop: !!res.pendingStop, bell: !!res.pendingStop && !cue.sevenLine,
               stopP: null, final: null, last: -1, optimistic: false, done: null,
               pressed: [false, false, false], nPressed: 0, holding: false, sc: null, special: false };
-    if (!g.bell) g.stops = Reels.stopsFor(res.pendingStop ? 'miss' : res.koyaku, rng, { sevens: cue.sevens, sevenLine: cue.sevenLine });
+    if (!g.bell) g.stops = Reels.stopsFor(res.pendingStop ? 'miss' : res.koyaku, rng, { sevens: sv, sevenLine: cue.sevenLine });
     return g;
   }
 
@@ -304,6 +306,7 @@
     g.pressed[i] = true;
     var nth = ++g.nPressed;
     var steps = (g.sc && g.sc['stop' + nth]) || [];
+    steps.forEach(function (x) { if (x.type === 'silentStop') x.reel = i; });
     var blk = steps.filter(function (x) { return x.block; }), nb = steps.filter(function (x) { return !x.block && !x.lock; });
     var lk = steps.filter(function (x) { return x.lock && !x.block; });
     if (!blk.length) { doStop(g, i, nth); if (nb.length) Stage.background(nb); if (lk.length) lockAfterStop(g, lk); return; }
@@ -328,7 +331,8 @@
     catch (e) { g.err = e; g.done(); }
   }
   function stopReelInner(g, i, nth) {
-    Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop'); // レア小役は第1停止の音が変わる
+    if (!(g.sc && g.sc.silent && g.sc.silent.indexOf(nth) >= 0))            // 無音停止（違和感の演出）
+      Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop'); // レア小役は第1停止の音が変わる
     g.stopped[i] = true; g.order.push(i);
     if (!g.bell) { g.pos[i] = g.stops[i]; setStop(i, g.pos[i]); }
     else if (g.order.length < 3) { g.pos[i] = Reels.bellNext(g.pos, i, rng, { sevens: g.sevens }); setStop(i, g.pos[i]); }
@@ -446,7 +450,7 @@
       await Stage.playAll(sc.lever.filter(function (x) { return x.block; }));
       if (stale()) return;
       Stage.background(sc.lever.filter(function (x) { return !x.block; }));
-      var g = makeGame(res);
+      var g = makeGame(res, sc);
       g.sc = sc;
       useReach(g, sc, res);
       g.special = sc.stop1.some(function (x) { return x.type === 'rareSign'; });

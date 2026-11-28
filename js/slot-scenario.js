@@ -56,7 +56,9 @@
     // 継続後のボーナスタイム
     'bonusStart', 'bonusSeven', 'bonusEnd',
     // 上乗せを 7-7-7 で見せる
-    'sevenLineUwanose'
+    'sevenLineUwanose',
+    // 違和感・矛盾の演出（仕様 7）
+    'telopGlitch', 'silentStop', 'lampDark', 'lampOnly', 'meterOverflow', 'naviHidden'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -118,6 +120,8 @@
     this.announce = null; this.theme = null;
     this.reach = false;   // リーチ目（確定目）の停止形にする（画面が Reels.reachStops で選ぶ）
     this.premium = false; // プレミア演出あり
+    this.silent = [];       // 無音で止めるリール（1〜3 番目の停止）
+    this.hiddenSeven = false; // 見えない 7（リールの 7 を 1 個減らして止める）
     this.sevenLine = false; // 上乗せを 7-7-7 で見せる（画面が stopsFor('miss', { sevenLine }) で止める）
     this.timing = null;   // 告知のタイミングの抽選結果（stop3 / nextLever / battle）。announce は実際に告知を見せる所
   }
@@ -479,9 +483,13 @@
     return true;
   }
 
+  // ナビ消失（エンジンの cue.naviHidden・ナビなし）: ①②③ の代わりに「？？？」
+  function naviHidden(out, ctx) { if (ctx.cue.naviHidden && !ctx.navi) add(out, 'lever', { type: 'naviHidden', sound: 'navi' }); }
+
   function sceneDecide(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
+    naviHidden(out, ctx);
     var ups0 = allEv(ctx.events, 'uwanose');
     if (sevenLineUw(out, ctx, ups0, rng)) {
       // 7 揃いの上乗せ: 玉・ドラムの代わりに、第3停止で「7揃い！ +NG」→ 全停止後に数える
@@ -534,6 +542,7 @@
   function sceneAt(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
+    naviHidden(out, ctx);
     atTeaser(out, ctx, rng);
     var ups = allEv(ctx.events, 'uwanose');
     var seven = sevenLineUw(out, ctx, ups, rng);
@@ -572,6 +581,7 @@
     var gotAfter = seven ? seven.got | 0 : pre ? pre.got | 0 : 0;
     var gotBefore = seven ? gotAfter - (seven.count | 0) : pre ? pre.got | 0 : 0;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
+    naviHidden(out, ctx);
     if (pre && pre.bonus) return sceneBonus(out, ctx, pre, seven);
     var leftBefore = pre && typeof pre.left === 'number' ? pre.left : null;
     // 残りゲーム数のカウンター（毎ゲーム。1G 減らす）
@@ -593,7 +603,8 @@
     if (gotBefore + count < 7 && rng() < 0.45) {
       var mystery = final || rng() < 0.42;
       var r = { type: 'sevenRoulette', count: mystery ? null : count, mystery: mystery, sound: 'stepup' };
-      if (!mystery && count < 3 && rng() < 0.15) r.gase = count + 1 + Math.floor(rng() * (3 - count));
+      if (!mystery && count >= 1 && H >= 3 && rng() < (H >= 4 ? 0.4 : 0.25)) r.under = Math.floor(rng() * count);   // 矛盾: 予告より多く出る
+      else if (!mystery && count < 3 && rng() < 0.15) r.gase = count + 1 + Math.floor(rng() * (3 - count));
       add(out, 'lever', r);
     }
     // 7テンパイ（停止ごと）: 止めたリールに 7 が見えていれば枠が光り 7 の影がちらつく（どのリールかは画面が見て決める）
@@ -721,6 +732,48 @@
   }
   function isRainbow(s) { return s.type === 'rainbow'; }
 
+  // ── 違和感・矛盾の演出（仕様 7）。当たり（真実）・熱いときほど起きる。外れでもまれ。結果は変えない ──
+  function oddities(out, c, rng) {
+    var lottery = ['normal', 'cz', 'hikimodoshi'].indexOf(c.mode) >= 0, H = c.heat, cue = c.cue;
+    if (lottery) {
+      // 2. ステップアップの逆走: 5 段まで行くステップアップの一部は、一度戻ってから一気に 5 段（外れでまれに戻ったまま）
+      TIMINGS.forEach(function (t) { out[t].forEach(function (st) {
+        if (st.type !== 'stepup' || st.level !== 5) return;
+        if (rng() < 0.25) st.reverse = true;
+        else if (!c.win && rng() < 0.05) st.reverse = 'stay';
+      }); });
+      // 8. カットインの取り違え: 自分のはずが敵キャラ（赤以上の一部）。金以上なら敵が「……」（熱い）
+      out.lever.concat(out.stop3).forEach(function (st) {
+        if (st.type !== 'cutin' || st.rival || (st.color | 0) < 3 || rng() >= 0.2) return;
+        st.swap = true;
+        if ((st.color | 0) >= 4 && rng() < 0.5) st.hush = true;
+      });
+      // 4. 無音停止: 3 つとも無音は当たりのときだけ。1〜2 個は赤以上の一部
+      var silent = [];
+      if (c.win && rng() < 0.12) silent = [1, 2, 3];
+      else if (H >= 3 && rng() < 0.15) { silent = [1 + Math.floor(rng() * 3)]; if (rng() < 0.35) silent.push(1 + (silent[0] % 3)); }
+      silent.sort();
+      out.silent = silent;
+      silent.forEach(function (n) { add(out, 'stop' + n, { type: 'silentStop', announce: silent.length === 3 }); });
+      // 6. ランプの裏切り: 熱い演出の途中でランプが真っ暗（赤以上の一部）／何も起きていないのにランプだけ金（金以上の一部）
+      if (H >= 3 && rng() < 0.12) add(out, one(['stop1', 'stop2'], rng), { type: 'lampDark' });
+      if (H >= 4 && rng() < 0.15) add(out, 'lever', { type: 'lampOnly', color: 4 });
+      // 3. テロップの書き換え: 外れに見えた当たり（後告知）で「残念…」が一瞬「確定」に化ける。ガセ（外れ）はまれに「確…？」まで
+      if (c.win && out.announce === 'nextLever' && rng() < 0.35) add(out, 'after', { type: 'telopGlitch', text: '残念…', flash: '確定', announce: true });
+      else if (!c.win && cue.reveal === 'fake' && !cue.battle && rng() < 0.05) add(out, 'after', { type: 'telopGlitch', text: '残念…', flash: '確…？' });
+    }
+    if (c.mode === 'challenge' && c.challenge && !c.challenge.bonus) {
+      var pre = c.challenge, fly = out.after.filter(function (st) { return st.type === 'sevenFly'; })[0];
+      var sev = findEv(c.events, 'seven');
+      // 9. 見えない 7: リールに見える 7 を 1 個減らし、メーターのマスは光る（「7どこ？」）。7 が 1 個以上のゲームだけ・熱いほど多い
+      if (fly && sev && (sev.count | 0) >= 1 && !cue.sevenLine && c.koyaku !== 'chance' && rng() < (H >= 3 ? 0.2 : 0.05)) {
+        out.hiddenSeven = true; fly.hidden = 1;
+      }
+      // 10. 溢れたメーター: 5・6 個のとき、メーターが一瞬満タンに見える（熱いほど多い）
+      if ((pre.got | 0) >= 5 && (pre.got | 0) < 7 && rng() < (H >= 3 ? 0.3 : 0.05)) add(out, 'lever', { type: 'meterOverflow' });
+    }
+  }
+
   // ── 入口 ──────────────────────────────────────────────
   function build(ctx, rng) {
     rng = rng || Math.random;
@@ -761,6 +814,7 @@
     }
     if (findEv(events, 'ending')) out.after.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
     extras(out, c, rng);
+    oddities(out, c, rng);
     setBlock(out);
     return out;
   }
