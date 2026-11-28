@@ -45,8 +45,8 @@
       return { koyaku: koyaku, payout: SPEC.PAYOUT[koyaku], state: st, events: events };
     }
 
-    // AT 中: ベル・ハズレ枠は atBell の割合でベルにする（押し順ナビ）
-    if (koyaku === 'bell' || koyaku === 'miss') koyaku = rng() < model.atBell ? 'bell' : 'miss';
+    // AT 中: ベル・ハズレ枠は atBell の割合でベルにする（押し順ナビ）。小役を強制した時はそのまま
+    if ((!force || force === 'at') && (koyaku === 'bell' || koyaku === 'miss')) koyaku = rng() < model.atBell ? 'bell' : 'miss';
     var payout = SPEC.PAYOUT[koyaku];
     st.atGain += payout - SPEC.BET;
     st.atGamesLeft -= 1;
