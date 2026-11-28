@@ -183,6 +183,19 @@
   // ── 台画面: 1 ゲームの流れ ──────────────────────────────
   // state = public state（サーバーの応答）。前兆中も mode は 'normal'（stage が 'zencho'）
   var state = Engine.publicState(Engine.initialState()), medals = 0, mstats = null, sessionGain = 0;
+  // メダルの表示: レバーで 3 枚を先に減らし、払い出しは小役がそろったときに足す（addPayout）。
+  // serverMedals = サーバーの最新の値。ゲームの終わりと次のレバーで表示をこれに合わせる（reconcile。ずれは「今回」にも反映）
+  var serverMedals = 0;
+  function addPayout(n) {
+    if (!(n > 0)) return;
+    medals += n; sessionGain += n;
+    renderBar();
+  }
+  function reconcile(server) {
+    if (server == null) return;
+    sessionGain += server - medals; medals = server;
+    renderBar();
+  }
   var busy = false, game = null;
   // shown = 液晶とバーに見せている state。後告知（次ゲームのレバーで告知）の間は、当たる前の見た目のまま
   var shown = state, pendingNext = null, heldStats = null, curBgm = null;
@@ -279,8 +292,7 @@
         // AT 中にナビどおり: 応答を待たずに当たりを表示（ずれていたら settleBell で直す）
         g.optimistic = true;
         g.pos[i] = g.final.hit; setStop(i, g.pos[i]);
-        medals = g.res.medals + SPEC.PAYOUT.bell; sessionGain += SPEC.PAYOUT.bell;
-        renderBar();
+        addPayout(SPEC.PAYOUT.bell);
         Audio.play('bell');                            // 払い出しの音はメダルの表示に合わせて鳴る（renderBar）
       } // それ以外は最後のリールを回したまま
     }
@@ -297,8 +309,7 @@
     catch (e) {
       // 精算できなかった: ハズレの形で止める（未精算なら次の spin でサーバーが 1 枚で精算する）
       if (g.bell) { g.pos[g.last] = g.final.miss; setStop(g.last, g.pos[g.last]); }
-      if (g.optimistic) sessionGain -= SPEC.PAYOUT.bell;
-      medals = g.res.medals;
+      reconcile(g.res.medals);                         // 先に足した 8 枚を取り消す（未精算のベルは次の spin で精算される）
       if (e && typeof e === 'object') e.fromStop = true;
       throw e;
     }
@@ -307,8 +318,9 @@
       setStop(g.last, g.pos[g.last]);
     }
     if (r.correct && !g.optimistic) Audio.play('bell');
-    medals = r.medals;
-    sessionGain += r.payout - (g.optimistic ? SPEC.PAYOUT.bell : 0);
+    serverMedals = r.medals;
+    if (!g.optimistic) addPayout(r.payout);
+    else if (!r.correct) reconcile(r.medals);           // 先に 8 枚を足したが外れだった（1 枚）
     // 外れても正解の押し順は見せない（ユーザーの決定）
     return r;
   }
@@ -324,12 +336,16 @@
     // レバー: リールと音はすぐ（応答を待たない）。後告知があるゲームはその演出が無音スタートなので鳴らさない
     spinAll();
     if (!pendingNext) Audio.play('lever');
+    // 3 枚はレバーを押した時点で減らす（応答を待たない。回せなかったら戻す）
+    reconcile(serverMedals);
+    medals -= SPEC.BET; sessionGain -= SPEC.BET; renderBar();
     var started = Date.now(), res;
     try {
       res = await backend.spin(MACHINE.id, forceValue());
     } catch (e) {
       var s = Reels.stopsFor('miss', Math.random);
       strips.forEach(function (_, i) { setStop(i, s[i]); });
+      medals += SPEC.BET; sessionGain += SPEC.BET; renderBar();   // 回せなかったので 3 枚を戻す
       if (stale()) { busy = false; $('#lever').disabled = false; return; }
       // 回せなくても（メダル不足など）、隠していた当たりは告知する
       if (pendingNext) { try { await revealPending(); } catch (e2) { /* そのまま */ } renderLcd(null); }
@@ -345,7 +361,8 @@
       sctx.battleHp = loadBattle(MACHINE.id);         // HP バトルの続き（1 ゲーム目なら作り直される）
       var sc = Scenario.build(sctx, Math.random);
       saveBattle(MACHINE.id, sc.battleHp);
-      sessionGain += (res.settledPayout || 0) + res.payout - SPEC.BET;
+      serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
+      if (res.settledPayout) addPayout(res.settledPayout);
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
       if (pendingNext) {
@@ -380,7 +397,7 @@
       View.navi(null); if (res.settledPayout != null) View.setHint(''); // 終わったゲームのナビは消す
       var stopRes = null;
       if (g.pendingStop) stopRes = await settleBell(g);
-      else { medals = res.medals; winSound(res); }
+      else { addPayout(res.payout); winSound(res); }
       if (stale()) return;
       View.winLine(Reels.judge(g.pos).line);
       var newStats = (stopRes && stopRes.stats) || res.stats;
@@ -407,6 +424,7 @@
       } else shown = state;
       renderLcd(cue.battle === 4 || pendingNext ? null : cue);
       renderBar(); updateBgm();
+      reconcile(serverMedals);                          // 表示をサーバーの値に合わせる（通常はすでに同じ）
       // AT 終了画面（液晶を新しい状態にしてから出す。閉じるまで次のゲームへ進まない）
       var ends = (res.settledEvents || []).concat(res.events || [], (stopRes && stopRes.events) || [])
         .filter(function (x) { return x.type === 'at_end'; });
@@ -466,7 +484,7 @@
   async function onSpinError(e) {
     if (e.status === 429) { await sleep(500); if (auto()) pullLever(); return; }
     setAuto(false);
-    if (e.status === 400 && e.body && e.body.code === 'no_medals') { medals = 0; renderBar(); noMedals(); return; }
+    if (e.status === 400 && e.body && e.body.code === 'no_medals') { medals = 0; serverMedals = 0; renderBar(); noMedals(); return; }
     if (e.status === 423) { msg('サイトがロック中のため回せません', true); return; }
     msg('通信エラーが起きました。状態を読み込み直します', true);
     try { await loadHall(); enterMachine(); msg(''); } catch (e2) { /* そのまま */ }
@@ -552,7 +570,7 @@
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
     Stage.reset();
-    medals = hall.medals;
+    medals = hall.medals; serverMedals = medals;
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
     // 後告知がまだなら、当たる前の見た目に戻して次のレバーで告知する
     var h = loadHidden(MACHINE.id, state);
