@@ -4,7 +4,7 @@
 
 - **ランタイム**: Node.js + Express
 - **DB**: Supabase PostgreSQL（`DATABASE_URL` 環境変数）
-- **デプロイ**: Vercel（`muto-mosi-eigo.vercel.app`）。**Render は今後使わない(2026-11-21 ユーザー決定)**。入口は `api/index.js`、設定は `vercel.json`
+- **デプロイ**: Vercel（`muto-mosi-eigo.vercel.app`）。**Render は今後使わない(2026-11-21 ユーザー決定)**。入口は `api/index.js`、設定は `vercel.json`。**関数の地域は `sin1`（シンガポール）固定**: DB（Supabase）が `ap-southeast-1` にあるため。既定の `iad1` に戻すと DB との往復が1回約230ms になり、API が数秒かかる（2026-11-29 計測・修正）
 - **パッケージ管理**: npm（`npm start` で起動）
 
 ## 開発
