@@ -896,3 +896,49 @@ test('at_end の everKiwami: 一連の AT で一度でも極になったら true
   const st2 = Object.assign(E.initialState(), { sinceHit: A.ceiling - 1 });
   assert.equal(E.spin(A, 1, st2, hi).state.everKiwami, false);
 });
+
+// ---- リプレイ（次の1回転が無料）----
+test('リプレイ: 払い出し 0・次の1回転は無料（bet 0）。freeNext と state.replay', () => {
+  const r1 = E.spin(A, 1, E.initialState(), hi, 'replay');
+  assert.equal(r1.koyaku, 'replay'); assert.equal(r1.payout, 0);
+  assert.equal(r1.bet, 3); assert.equal(r1.freeNext, true);
+  assert.equal(r1.state.replay, true);
+  assert.equal(E.publicState(r1.state).replay, true);
+  assert.equal(E.betOf(r1.state), 0);
+  const r2 = E.spin(A, 1, r1.state, hi, 'miss');
+  assert.equal(r2.bet, 0); assert.equal(r2.freeNext, false); assert.equal(r2.state.replay, false);
+  assert.equal(E.betOf(r2.state), 3); assert.equal(E.betOf(E.initialState()), 3);
+  // リプレイが続けば無料も続く
+  const r3 = E.spin(A, 1, r1.state, hi, 'replay');
+  assert.equal(r3.bet, 0); assert.equal(r3.state.replay, true);
+  assert.equal(E.betOf(null), 3);
+});
+
+test('リプレイ: AT 中の差枚は「リプレイで -3、無料の回転で +払い出し」', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1, atGain: 100 });
+  const r1 = E.spin(A, 1, st, hi, 'replay');
+  assert.equal(r1.state.atGain, 97);
+  const r2 = E.spin(A, 1, r1.state, hi, 'watermelon');
+  assert.equal(r2.bet, 0); assert.equal(r2.state.atGain, 103);
+});
+
+test('リプレイ: AT が終わったゲームのリプレイでも次の1回転は無料', () => {
+  const st = Object.assign(E.initialState(), { mode: 'hikimodoshi', atSets: 1, hiki: { left: 1, total: 10, win: false, winLeft: -1 } });
+  const r = E.spin(A, 1, st, hi, 'replay');
+  assert.ok(r.events.some(e => e.type === 'at_end'));
+  assert.equal(r.state.mode, 'normal'); assert.equal(r.state.replay, true);
+  assert.equal(E.fromData(r.state).replay, true);
+});
+
+test('リプレイ: 期待値は従来（3枚払い出し）と同じ（通常時 20 万G の差枚/G）', () => {
+  const { mulberry32 } = require('../scripts/slot-sim');
+  const rng = mulberry32(5); let st = E.initialState(), inn = 0, out = 0, n = 0, rp = 0;
+  for (let i = 0; i < 200000; i++) {
+    const { result: r } = E.lever(A, 1, st, rng);
+    st = r.state; inn += r.bet; out += r.payout; n++;
+    if (r.koyaku === 'replay') rp++;
+    if (r.pendingStop) { const s = E.settleStop(A, 1, st, r.navi || null, rng); out += s.payout; st = s.state; }
+  }
+  // リプレイ 1 回 = 3 枚の価値: bet の合計は「3×ゲーム数 − 3×（無料の回転を使ったリプレイの回数）」
+  assert.equal(inn, 3 * n - 3 * (rp - (st.replay ? 1 : 0)));
+});

@@ -20,10 +20,13 @@
   function initialState() {
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
-             hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false };
+             hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false,
+             replay: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
+  // このゲームの BET。前のゲームがリプレイなら 0（無料の1回転）
+  function betOf(state) { return state && state.replay ? 0 : SPEC.BET; }
   // 継続チャレンジで消化したゲーム数（= 台本の添字）。残りは常に CHALLENGE_GAMES から数える。
   // total がない古い state（DB に残っているもの）は従来どおり台本の長さから数える
   function playedOf(c) { return (c.total || c.script.length) - c.left; }
@@ -151,10 +154,11 @@
     // kiwami = 終わったときに極か、everKiwami = この一連の AT で一度でも極になったか（引き戻しで解除されても true）
     events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!ending,
                   endScreen: Suggest.endScreen(setting, rng), trophy: Suggest.trophy(setting, rng) });
-    var pending = st.pending;
+    var pending = st.pending, replay = st.replay;
     var fresh = initialState();
     for (var k in fresh) st[k] = fresh[k];
     st.pending = pending;
+    st.replay = replay;                                  // そのゲームのリプレイ（次の1回転が無料）も残す
   }
 
   // 継続チャレンジの継続（ボーナスタイムの終わり、または最後のゲームで 7 個そろった）→ 決定フェーズ。
@@ -239,6 +243,9 @@
         (st.challenge.script[playedOf(st.challenge)] | 0) < 2) koyaku = 'miss';
     var rare = RARE.indexOf(koyaku) >= 0;
     var payout = 0, pendingStop = false, navi = null;
+    // リプレイ: 払い出しはなく、次の1回転が無料になる（このゲームの BET は前のゲームのリプレイで決まる）
+    var bet = betOf(st);
+    st.replay = false;
 
     // 1. 小役（押し順ベルは /stop で精算）
     if (koyaku === 'bell') {
@@ -248,12 +255,15 @@
       st.pending = { order: order, navi: nv, at: countsGain(mode) };
       pendingStop = true;
       if (nv) navi = order.slice();
+    } else if (koyaku === 'replay') {
+      payout = 0;
+      st.replay = true;
     } else {
       payout = SPEC.PAYOUT[koyaku];
     }
 
     // 3. AT 中（＋引き戻しゾーン）の差枚（このゲーム開始時の mode で判定。ベルの払い出しは settleStop 側で足す）
-    if (countsGain(mode)) st.atGain += payout - SPEC.BET;
+    if (countsGain(mode)) st.atGain += payout - bet;
 
     // 逆転継続の強制は、AT 中ならどこで受けても次の継続チャレンジまで持ち越す
     if (force === 'reversal' && (mode === 'decide' || mode === 'at')) st.forceReversal = true;
@@ -488,7 +498,8 @@
 
     if (st.kiwami) st.everKiwami = true;
     cue.stage = st.stage;
-    return { koyaku: koyaku, payout: payout, pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };
+    return { koyaku: koyaku, payout: payout, bet: bet, freeNext: koyaku === 'replay',
+             pendingStop: pendingStop, navi: navi, cue: cue, events: events, state: st };
   }
 
   // 押し順ベルの精算。order = 押した順 [i,j,k]（null は外れ扱い）。rng は示唆の抽選にだけ使う
@@ -578,6 +589,7 @@
     st.forceRetry = data.forceRetry === true;
     st.forceExtend = data.forceExtend === true;
     st.everKiwami = data.everKiwami === true || st.kiwami;
+    st.replay = data.replay === true;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
     // mode に必要な中身がなければ normal に戻す
@@ -593,6 +605,6 @@
              at_gain: st.atGain | 0, since_hit: st.sinceHit | 0 };
   }
 
-  return { spin: spin, settleStop: settleStop, lever: lever, initialState: initialState, publicState: publicState,
+  return { betOf: betOf, spin: spin, settleStop: settleStop, lever: lever, initialState: initialState, publicState: publicState,
            pickSettings: pickSettings, fromData: fromData, toLegacyRow: toLegacyRow, RARE: RARE };
 });

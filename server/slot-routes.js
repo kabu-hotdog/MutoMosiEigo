@@ -163,24 +163,26 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin }) {
       await client.query('BEGIN');
       const { rows: [u] } = await client.query('SELECT COALESCE(medals,0) AS medals FROM users WHERE id=$1 FOR UPDATE', [uid]);
       if (!u) { await client.query('ROLLBACK'); return res.status(401).json({ error: 'ユーザーがいません' }); }
-      if (u.medals < SPEC.BET) { // 精算前のメダルで判定
-        await client.query('ROLLBACK');
-        return res.status(400).json({ error: 'メダルが足りません', code: 'no_medals' });
-      }
       const { state: cur, tooFast } = await loadState(client, uid, machineId);
       if (tooFast) {
         await client.query('ROLLBACK');
         return res.status(429).json({ error: '回すのが速すぎます' });
       }
+      // このゲームの BET（前のゲームがリプレイなら 0 = 無料の1回転）。精算前のメダルで判定
+      const bet = Engine.betOf(cur);
+      if (u.medals < bet) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'メダルが足りません', code: 'no_medals' });
+      }
       const setting = await ensureSetting(client, today, machineId);
       const { settled, result: r } = Engine.lever(SPEC.MODELS[mc.model], setting, cur, cryptoRng, force, cryptoRng);
-      const medals = u.medals + (settled ? settled.payout : 0) + r.payout - SPEC.BET;
+      const medals = u.medals + (settled ? settled.payout : 0) + r.payout - r.bet;
       await client.query('UPDATE users SET medals=$1 WHERE id=$2', [medals, uid]);
       await saveState(client, uid, machineId, r.state, true);
       if (settled) await applyEvents(client, today, machineId, uid, null, settled.events, false);
       const stats = await applyEvents(client, today, machineId, uid, r.koyaku, r.events, true);
       await client.query('COMMIT');
-      res.json({ koyaku: r.koyaku, payout: r.payout, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
+      res.json({ koyaku: r.koyaku, payout: r.payout, bet: r.bet, freeNext: r.freeNext, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
         events: r.events, medals, state: Engine.publicState(r.state), stats,
         settledPayout: settled ? settled.payout : null, settledEvents: settled ? settled.events : [] });
     } catch (e) {

@@ -6,6 +6,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SlotSpec = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
+  // replay: 3 は「価値」（実際の払い出しは 0 で、次の1回転が無料＝BET 0。エンジンが扱う）
   var PAYOUT = { replay: 3, bell: 8, bellMiss: 1, cherry: 2, watermelon: 6, chance: 1, miss: 0 }; // bellMiss = 押し順ベルを外したとき
   var BET = 3;
   var CHALLENGE_GAMES = 10; // 継続チャレンジのゲーム数（残りは常にここから数える）

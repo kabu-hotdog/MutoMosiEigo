@@ -57,7 +57,9 @@ function simulate(model, setting, games, seed) {
     const kw = inAT && st.kiwami;
     const out0 = out;
     const { settled, result: r } = E.lever(model, setting, st, rng);
+    // 機械割はリプレイを「3枚入れて3枚戻る」として数える（実機と同じ）。リプレイ = 払い出し 0 ＋ 次の1回転が BET 0 なので期待値は同じ
     inn += SPEC.BET;
+    if (r.freeNext) out += SPEC.BET;
     out += r.payout;
     if (settled) { out += settled.payout; count(settled.events); }
     count(r.events);

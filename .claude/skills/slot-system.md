@@ -54,7 +54,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 
 ## API（すべて auth・サイトロック中は 423）
 - GET /api/slot/hall → `{ medals, dailyBonus, rescueAvailable, machines[{id, model, stats}], myState[{machineId, state(public)}], feed, ranking }`
-- POST /api/slot/spin `{machineId, force?}` → `{ koyaku, payout, pendingStop, navi, cue, events, medals, state(public), stats, settledPayout, settledEvents }`
+- POST /api/slot/spin `{machineId, force?}` → `{ koyaku, payout, bet(3 か 0・リプレイの次は 0), freeNext(このゲームがリプレイ＝次の1回転が無料), pendingStop, navi, cue, events, medals, state(public), stats, settledPayout, settledEvents }`
   - 1 トランザクション（users FOR UPDATE → slot_state FOR UPDATE → 設定確保 → lever → 保存）。0.4秒未満の連続は 429（DB の時計）。メダル不足は精算前のメダルで判定（400 no_medals）。
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
