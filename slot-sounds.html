@@ -38,7 +38,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function play(name,file){
   try{ if(cur){cur.pause();} }catch(e){}
   if(file==='synth'){
-    if(window.SlotAudio&&SlotAudio.play){ try{SlotAudio.play(name);}catch(e){} } else alert('合成音（js/slot-audio.js）はまだありません');
+    if(window.SlotAudio&&SlotAudio.preview){ try{SlotAudio.preview(name);}catch(e){} } else alert('合成音（js/slot-audio.js）はまだありません');
     return;
   }
   cur=new Audio('/sounds/'+file); cur.play().catch(function(){});

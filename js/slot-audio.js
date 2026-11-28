@@ -1,0 +1,238 @@
+/* スロット v2 の音。ブラウザ専用（window.SlotAudio）。
+ * 音は /sounds/manifest.json に名前があればファイル、なければ合成音。初期はミュート。 */
+(function () {
+  'use strict';
+  var NAMES = ['lever', 'lever_special', 'reel_stop', 'reel_stop_special', 'replay', 'bell', 'payout_tick', 'navi',
+    'telop', 'cutin', 'stepup', 'push_appear', 'push_press', 'battle_hit', 'kyuin', 'gako', 'blackout', 'freeze',
+    'uwanose_small', 'uwanose_big', 'seven_get', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare'];
+  var BGMS = ['bgm_at', 'bgm_kiwami'];
+  var KEY = 'slotAudio';
+
+  var ctx = null, master = null, noiseBuf = null;
+  var muted = true, volume = 0.6, previewing = false, previewTimer = null;
+  var manifest = {}, buffers = {}, loading = {};
+  var inited = false, last = {};
+  var bgmName = null, bgmSrc = null, bgmTimer = null, bgmNext = 0, bgmStep = 0, bgmGain = null;
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+    if (typeof saved.muted === 'boolean') muted = saved.muted;
+    if (typeof saved.volume === 'number') volume = Math.max(0, Math.min(1, saved.volume));
+  } catch (e) { /* 記憶できなくても動く */ }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ muted: muted, volume: volume })); } catch (e) { /* 無視 */ } }
+
+  function getCtx() {
+    if (ctx) return ctx;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = (muted && !previewing) ? 0 : volume;
+      master.connect(ctx.destination);
+      var n = ctx.sampleRate, b = ctx.createBuffer(1, n, n), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = b;
+    } catch (e) { ctx = null; master = null; }
+    return ctx;
+  }
+  function resume() { try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { /* 無視 */ } }
+  function applyGain() {
+    try { if (master) master.gain.setTargetAtTime((muted && !previewing) ? 0 : volume, ctx.currentTime, 0.01); } catch (e) { /* 無視 */ }
+  }
+
+  /* ---- 合成の部品 ---- */
+  // 音程つきの音。o: end(終了周波数), vib([Hz,深さ])、att(立ち上がり)、dst(出力先)
+  function tone(dst, t, f, dur, type, vol, o) {
+    o = o || {};
+    var osc = ctx.createOscillator(), g = ctx.createGain(), att = o.att || 0.005;
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.end) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.end), t + dur);
+    if (o.vib) {
+      var l = ctx.createOscillator(), lg = ctx.createGain();
+      l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1];
+      l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + att);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(dst);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+  // ノイズ。o: ftype, f(中心), fend, q
+  function noise(dst, t, dur, vol, o) {
+    o = o || {};
+    var s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; s.loop = true;
+    fl.type = o.ftype || 'lowpass'; fl.Q.value = o.q || 1;
+    fl.frequency.setValueAtTime(o.f || 1000, t);
+    if (o.fend) fl.frequency.exponentialRampToValueAtTime(o.fend, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(dst);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  function arp(d, t, notes, step, dur, type, vol) {
+    notes.forEach(function (f, i) { tone(d, t + i * step, f, dur, type, vol); });
+  }
+  var C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.5, E6 = 1318.5, G6 = 1568;
+
+  // 各声: (出力先, 開始時刻, opts)
+  var VOICES = {
+    lever: function (d, t) { noise(d, t, 0.05, 0.5, { f: 1800, ftype: 'bandpass', q: 2 }); tone(d, t, 140, 0.09, 'square', 0.35, { end: 70 }); tone(d, t + 0.07, 220, 0.05, 'square', 0.25); },
+    lever_special: function (d, t) { VOICES.lever(d, t); tone(d, t + 0.08, 400, 0.3, 'sawtooth', 0.18, { end: 1600 }); },
+    reel_stop: function (d, t) { tone(d, t, 180, 0.07, 'square', 0.35, { end: 90 }); noise(d, t, 0.03, 0.35, { f: 2500, ftype: 'highpass' }); },
+    reel_stop_special: function (d, t) { tone(d, t, 150, 0.12, 'sawtooth', 0.3, { end: 60, vib: [30, 20] }); noise(d, t, 0.12, 0.3, { f: 900, fend: 200, q: 4, ftype: 'bandpass' }); },
+    replay: function (d, t) { arp(d, t, [G5, C6], 0.08, 0.14, 'triangle', 0.3); },
+    bell: function (d, t) { tone(d, t, 1568, 0.35, 'sine', 0.3); tone(d, t, 3136, 0.2, 'sine', 0.1); tone(d, t + 0.11, 2093, 0.5, 'sine', 0.3); tone(d, t + 0.11, 4186, 0.25, 'sine', 0.1); },
+    payout_tick: function (d, t) { tone(d, t, 1200, 0.03, 'square', 0.18, { end: 900 }); },
+    navi: function (d, t, o) { var f = [C6, E6, G6][Math.max(0, Math.min(2, ((o && o.pitch) | 0)))]; tone(d, t, f, 0.18, 'sine', 0.3); tone(d, t + 0.07, f * 1.5, 0.22, 'sine', 0.22); },
+    telop: function (d, t) { tone(d, t, 880, 0.06, 'square', 0.18); tone(d, t + 0.07, 1175, 0.1, 'square', 0.18); },
+    cutin: function (d, t) { noise(d, t, 0.25, 0.45, { f: 6000, fend: 400 }); tone(d, t, 90, 0.3, 'sine', 0.5, { end: 40 }); tone(d, t + 0.02, 600, 0.18, 'sawtooth', 0.2, { end: 300 }); },
+    stepup: function (d, t, o) { var s = Math.max(1, Math.min(5, ((o && o.step) | 0) || 1)); var f = 440 * Math.pow(2, (s - 1) * 3 / 12); tone(d, t, f, 0.16, 'square', 0.22); tone(d, t, f * 2, 0.16, 'triangle', 0.15); },
+    push_appear: function (d, t) { tone(d, t, 300, 0.2, 'sawtooth', 0.2, { end: 1200 }); tone(d, t + 0.15, 1500, 0.12, 'square', 0.18); },
+    push_press: function (d, t) { tone(d, t, 110, 0.18, 'sine', 0.55, { end: 45 }); noise(d, t, 0.06, 0.4, { f: 2000, ftype: 'bandpass', q: 1 }); },
+    battle_hit: function (d, t) { noise(d, t, 0.2, 0.6, { f: 3500, fend: 200 }); tone(d, t, 120, 0.25, 'sawtooth', 0.45, { end: 40 }); },
+    kyuin: function (d, t) { tone(d, t, 300, 0.5, 'sawtooth', 0.22, { end: 2400, vib: [18, 40], att: 0.02 }); tone(d, t, 600, 0.5, 'square', 0.1, { end: 4800, vib: [18, 80] }); },
+    gako: function (d, t) { noise(d, t, 0.12, 0.7, { f: 1200, fend: 150 }); tone(d, t, 70, 0.3, 'sine', 0.8, { end: 35 }); tone(d, t + 0.1, 55, 0.2, 'square', 0.3, { end: 40 }); },
+    blackout: function (d, t) { tone(d, t, 600, 0.9, 'sine', 0.3, { end: 40 }); noise(d, t, 0.9, 0.18, { f: 1500, fend: 80 }); },
+    freeze: function (d, t) {
+      tone(d, t, 55, 1.0, 'sawtooth', 0.28, { att: 0.2 }); tone(d, t, 58, 1.0, 'sawtooth', 0.2, { att: 0.2 });
+      noise(d, t, 1.0, 0.12, { f: 200, fend: 300 });
+      tone(d, t + 0.9, 110, 1.2, 'sawtooth', 0.28, { end: 2200, att: 0.1, vib: [10, 8] });
+    },
+    uwanose_small: function (d, t) { arp(d, t, [C6, E6], 0.07, 0.18, 'triangle', 0.28); },
+    uwanose_big: function (d, t) { arp(d, t, [C5, E5, G5, C6, E6, G6], 0.06, 0.25, 'square', 0.18); tone(d, t + 0.36, C6, 0.6, 'triangle', 0.3); },
+    seven_get: function (d, t) { arp(d, t, [G5, C6, E6, G6], 0.07, 0.2, 'sawtooth', 0.15); tone(d, t + 0.28, 3136, 0.3, 'sine', 0.15); },
+    continue: function (d, t) { arp(d, t, [E5, G5, C6], 0.1, 0.22, 'triangle', 0.3); tone(d, t + 0.3, C6, 0.4, 'square', 0.15); },
+    reversal: function (d, t) { noise(d, t, 0.15, 0.4, { f: 5000, fend: 500 }); tone(d, t, 200, 0.5, 'sawtooth', 0.25, { end: 1600 }); arp(d, t + 0.4, [G5, C6, E6, G6], 0.06, 0.3, 'square', 0.18); },
+    at_end: function (d, t) { arp(d, t, [G5, E5, C5], 0.14, 0.3, 'triangle', 0.3); tone(d, t + 0.42, 130, 0.6, 'sine', 0.3); },
+    ending: function (d, t) { arp(d, t, [C5, E5, G5, C6, G5, C6, E6, G6], 0.13, 0.4, 'triangle', 0.25); [C5, E5, G5].forEach(function (f) { tone(d, t + 1.1, f, 1.2, 'sine', 0.2); }); },
+    kiwami_up: function (d, t) { tone(d, t, 220, 0.8, 'sawtooth', 0.22, { end: 1760 }); arp(d, t + 0.6, [C6, E6, G6, C6 * 2], 0.07, 0.3, 'square', 0.18); noise(d, t + 0.6, 0.5, 0.2, { f: 8000, fend: 2000, ftype: 'highpass' }); },
+    fanfare: function (d, t) { arp(d, t, [C5, E5, G5, C6], 0.09, 0.25, 'square', 0.18); [C5, E5, G5, C6].forEach(function (f) { tone(d, t + 0.4, f, 0.8, 'sawtooth', 0.12); }); }
+  };
+
+  /* ---- ファイル音 ---- */
+  function fileFor(name) { var v = manifest[name]; return (v && v !== 'synth' && typeof v === 'string') ? v : null; }
+  function load(name) {
+    var f = fileFor(name);
+    if (!f || buffers[name] || loading[name] || !getCtx()) return;
+    loading[name] = true;
+    try {
+      fetch('/sounds/' + f).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+        return new Promise(function (ok, ng) { var p = ctx.decodeAudioData(ab, ok, ng); if (p && p.catch) p.catch(ng); });
+      }).then(function (b) { buffers[name] = b; if (bgmName === name && !bgmSrc && !bgmTimer) startBgm(name); })
+        .catch(function () { manifest[name] = 'synth'; }); // 読めなければ合成音に戻す
+    } catch (e) { manifest[name] = 'synth'; }
+  }
+
+  function playNow(name, opts, force) {
+    try {
+      if (!force && muted) return;
+      if (!getCtx()) return;
+      resume();
+      opts = opts || {};
+      var now = Date.now();
+      if ((window.slotSpeed || 1) > 1 && last[name] && now - last[name] < 100) return; // 倍速では同じ音を重ねない
+      last[name] = now;
+      var buf = buffers[name], dst = master;
+      if (opts.volume != null && opts.volume !== 1) { dst = ctx.createGain(); dst.gain.value = opts.volume; dst.connect(master); }
+      if (opts.synth) buf = null; else if (!buf && fileFor(name)) load(name); // 初回は読み込み中なので合成音で代用
+      if (buf) {
+        var s = ctx.createBufferSource();
+        s.buffer = buf;
+        s.playbackRate.value = (opts.rate || 1) * (opts.pitch ? Math.pow(2, opts.pitch / 12) : 1);
+        s.connect(dst); s.start();
+        return;
+      }
+      var v = VOICES[name];
+      if (v) v(dst, ctx.currentTime + 0.005, opts);
+    } catch (e) { /* 音で止めない */ }
+  }
+
+  /* ---- BGM ---- */
+  var PATTERNS = {
+    bgm_at: { bpm: 132, bass: [110, 110, 165, 110, 131, 131, 196, 131], lead: [440, 0, 523, 659, 0, 523, 587, 0] },
+    bgm_kiwami: { bpm: 168, bass: [123, 123, 185, 123, 147, 147, 220, 147], lead: [659, 784, 988, 784, 880, 988, 1175, 988] }
+  };
+  function stopBgm() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    try { if (bgmSrc) { bgmSrc.stop(); bgmSrc.disconnect(); } } catch (e) { /* 無視 */ }
+    try { if (bgmGain) bgmGain.disconnect(); } catch (e) { /* 無視 */ }
+    bgmSrc = null; bgmGain = null;
+  }
+  function startBgm(name) {
+    stopBgm();
+    if (!name || muted || !getCtx()) return;
+    resume();
+    try {
+      if (fileFor(name)) {
+        load(name);
+        if (buffers[name]) {
+          bgmSrc = ctx.createBufferSource(); bgmGain = ctx.createGain();
+          bgmSrc.buffer = buffers[name]; bgmSrc.loop = true; bgmGain.gain.value = 0.6;
+          bgmSrc.connect(bgmGain); bgmGain.connect(master); bgmSrc.start();
+          return;
+        }
+        // 読み込み中は合成ループで繋ぐ（読み込み完了で差し替え）
+      }
+      var p = PATTERNS[name];
+      if (!p) return;
+      bgmStep = 0; bgmNext = ctx.currentTime + 0.05;
+      var sp = 60 / p.bpm / 2, kiwami = name === 'bgm_kiwami';
+      var tick = function () {
+        try {
+          while (bgmNext < ctx.currentTime + 0.25) {
+            var i = bgmStep % 8, t = bgmNext;
+            tone(master, t, p.bass[i], sp * 0.9, 'triangle', 0.22);
+            if (p.lead[i]) tone(master, t, p.lead[i], sp * 0.7, kiwami ? 'sawtooth' : 'square', kiwami ? 0.07 : 0.06);
+            if (i % 2 === 0) noise(master, t, 0.04, 0.12, { f: 6000, ftype: 'highpass' });
+            if (kiwami) noise(master, t + sp / 2, 0.03, 0.08, { f: 8000, ftype: 'highpass' });
+            bgmNext += sp; bgmStep++;
+          }
+        } catch (e) { /* 無視 */ }
+      };
+      tick();
+      bgmTimer = setInterval(tick, 80);
+    } catch (e) { /* 無視 */ }
+  }
+
+  /* ---- 公開 ---- */
+  var SlotAudio = {
+    names: NAMES.slice(),
+    bgmNames: BGMS.slice(),
+    init: function () {
+      if (inited) return;
+      inited = true;
+      try {
+        var go = function () { getCtx(); resume(); };
+        window.addEventListener('pointerdown', go, { passive: true });
+        window.addEventListener('keydown', go);
+        fetch('/sounds/manifest.json').then(function (r) { return r.ok ? r.json() : {}; })
+          .then(function (m) { if (m && typeof m === 'object') manifest = m; if (!muted && getCtx()) Object.keys(manifest).forEach(load); })
+          .catch(function () { /* マニフェスト無しは合成音 */ });
+      } catch (e) { /* 無視 */ }
+    },
+    play: function (name, opts) { playNow(name, opts, false); },
+    preview: function (name, opts) { // ミュート中でも鳴らす（試聴ページ用）
+      try {
+        previewing = true; getCtx(); applyGain();
+        if (master && ctx) master.gain.setValueAtTime(volume, ctx.currentTime);
+        playNow(name, Object.assign({ synth: true }, opts || {}), true);
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(function () { previewing = false; applyGain(); }, 3500);
+      } catch (e) { /* 無視 */ }
+    },
+    bgm: function (name) { bgmName = name || null; startBgm(bgmName); },
+    setMuted: function (b) {
+      muted = !!b; persist(); applyGain();
+      if (muted) stopBgm(); else if (bgmName) startBgm(bgmName);
+    },
+    isMuted: function () { return muted; },
+    setVolume: function (v) { v = +v; if (isNaN(v)) return; volume = Math.max(0, Math.min(1, v)); persist(); applyGain(); },
+    getVolume: function () { return volume; }
+  };
+  window.SlotAudio = SlotAudio;
+  try { SlotAudio.init(); } catch (e) { /* 無視 */ }
+})();
