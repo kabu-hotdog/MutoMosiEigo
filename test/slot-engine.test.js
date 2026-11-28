@@ -549,14 +549,14 @@ test('引き戻し: force=hiki で次の AT 終了は必ず引き戻し成功', 
   assert.equal(st.mode, 'decide'); assert.equal(last.cue.reveal, 'hiki_win');
 });
 
-test('引き戻し: 成功率は約20%（高設定ほど少し高い）', () => {
+test('引き戻し: 成功率は約15%（高設定ほど少し高い）', () => {
   for (const M of [A, B]) {
     const rate = s => { let w = 0; const N = 20000;
       for (let i = 0; i < N; i++) if (E.spin(M, s, loseChallenge(), Math.random, 'miss').state.hiki.win) w++;
       return w / N; };
     const r1 = rate(1), r6 = rate(6);
-    assert.ok(r1 > 0.15 && r1 < 0.25, M.id + ' 設定1 ' + r1);
-    assert.ok(r6 > 0.17 && r6 < 0.28, M.id + ' 設定6 ' + r6);
+    assert.ok(r1 > 0.11 && r1 < 0.19, M.id + ' 設定1 ' + r1);
+    assert.ok(r6 > 0.12 && r6 < 0.22, M.id + ' 設定6 ' + r6);
     assert.ok(r6 > r1, M.id + ' 設定差');
   }
 });
@@ -568,7 +568,7 @@ test('引き戻し: ゲームごとの実際の成功率もゾーン開始時の
     while (st.mode === 'hikimodoshi') { const r = E.spin(A, 1, st, Math.random); st = r.state; if (st.pending) st = E.settleStop(A, 1, st, null).state; }
     if (st.mode === 'decide') w++;
   }
-  assert.ok(w / N > 0.15 && w / N < 0.25, String(w / N));
+  assert.ok(w / N > 0.10 && w / N < 0.19, String(w / N));
 });
 
 test('引き戻し: fromData は正しいゾーンを残し、壊れたゾーンは normal に戻す。旧列では AT 扱い', () => {
@@ -593,7 +593,7 @@ test('決定フェーズ延長: 最後のゲームで延長が当たると +5G�
   assert.ok(!r.events.some(e => e.type === 'decide_extend'));
 });
 
-test('決定フェーズ延長: 約25%（極は約40%）', () => {
+test('決定フェーズ延長: 約15%（極は約28%）', () => {
   for (const M of [A, B]) {
     const rate = kiwami => { let n = 0; const N = 20000;
       for (let i = 0; i < N; i++) {
@@ -601,8 +601,8 @@ test('決定フェーズ延長: 約25%（極は約40%）', () => {
         if (E.spin(M, 1, st, Math.random, 'miss').state.mode === 'decide') n++;
       } return n / N; };
     const n = rate(false), k = rate(true);
-    assert.ok(n > 0.21 && n < 0.29, M.id + ' 通常 ' + n);
-    assert.ok(k > 0.35 && k < 0.45, M.id + ' 極 ' + k);
+    assert.ok(n > 0.12 && n < 0.18, M.id + ' 通常 ' + n);
+    assert.ok(k > 0.24 && k < 0.32, M.id + ' 極 ' + k);
   }
 });
 
@@ -799,7 +799,7 @@ const bonusState = (M, script, extra) => Object.assign(E.initialState(), { mode:
   challenge: Object.assign({ left: 10, total: 10, script, got: 0, win: true, reversal: false }, extra || {}) });
 
 test('ボーナスタイム: 7個そろった時点で継続確定、残りは 10G まで集め続け、超えた 7 × sevenOverflowGames を次の決定フェーズに上乗せ', () => {
-  for (const [M, G] of [[A, 10], [B, 5]]) {
+  for (const [M, G] of [[A, 8], [B, 4]]) {
     assert.equal(M.sevenOverflowGames, G);
     let st = bonusState(M, [3, 3, 1, 2, 0, 1, 0, 0, 2, 0]);   // 3G目で7個 → ボーナスで +5 個
     const evs = []; let reachR = null, last;
@@ -824,7 +824,7 @@ test('ボーナスタイム: 7個目のゲームで超えた分も上乗せ（se
   const r1 = E.spin(A, 1, bonusState(A, [3, 3, 3, 0, 0, 0, 0, 0, 0, 0], { left: 8, got: 6 }), hi, 'miss');
   // played = 2 → script[2] = 3 → got 9
   assert.equal(r1.state.challenge.got, 9);
-  assert.ok(r1.events.some(e => e.type === 'seven_bonus' && e.count === 2 && e.games === 20));
+  assert.ok(r1.events.some(e => e.type === 'seven_bonus' && e.count === 2 && e.games === 2 * A.sevenOverflowGames));
   assert.deepEqual(E.publicState(r1.state).challenge, { left: 7, got: 9, bonus: true });
   const j = JSON.stringify(E.publicState(r1.state));
   for (const k of ['script', 'win', 'retry', 'reversal']) assert.ok(!j.includes('"' + k + '"'), k);
@@ -838,8 +838,8 @@ test('ボーナスタイム: 逆転継続（最後のゲームで7個）はボ�
   assert.ok(!r.events.some(e => e.type === 'seven_bonus'));
 });
 
-test('ボーナスタイム: まれ（A 約1/8・B 約1/12 のチャレンジ）で、起きると大きい（平均 A 約60G・B 約25〜30G）', () => {
-  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.08, 0.17, 45, 80], [B, 0.05, 0.12, 20, 40]]) {
+test('ボーナスタイム: まれ（A 約1/7・B 約1/10 のチャレンジ）で、起きると大きい（平均 A 約47G・B 約24G）', () => {
+  for (const [M, fLo, fHi, gLo, gHi] of [[A, 0.09, 0.18, 35, 60], [B, 0.06, 0.13, 17, 32]]) {
     let ch = 0, bonus = 0, sumG = 0, big = 0;
     for (let i = 0; i < 40000; i++) {
       let st = E.spin(M, 1, Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 1 }), Math.random, 'miss').state;
@@ -847,10 +847,10 @@ test('ボーナスタイム: まれ（A 約1/8・B 約1/12 のチャレンジ）
       const evs = [];
       while (st.mode === 'challenge') { const r = E.spin(M, 1, st, Math.random, 'miss'); st = r.state; evs.push(...r.events); }
       const end = evs.find(e => e.type === 'challenge_bonus_end');
-      if (end) { bonus++; sumG += end.games; if (end.games >= 150) big++; }
+      if (end) { bonus++; sumG += end.games; if (end.games >= 120) big++; }
     }
     assert.ok(bonus / ch > fLo && bonus / ch < fHi, M.id + ' freq ' + bonus / ch);
     assert.ok(sumG / bonus > gLo && sumG / bonus < gHi, M.id + ' mean ' + sumG / bonus);
-    if (M === A) assert.ok(big > 0, 'A でたまに 150G 以上');
+    if (M === A) assert.ok(big > 0, 'A でたまに 120G 以上');
   }
 });

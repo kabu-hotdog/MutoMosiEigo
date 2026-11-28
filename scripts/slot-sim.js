@@ -17,7 +17,7 @@ function mulberry32(a) {
 // 目標
 const TARGET = {
   A: { rate: [[95, 99], [109, 114]], gain: [330, 520], kiwami: [0.05, 0.25], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
-  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20], atNet: [2.1, 2.8], kiwamiNet: [3.1, 3.9] },
+  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20], atNet: [2.2, 2.8], kiwamiNet: [3.1, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];
 
