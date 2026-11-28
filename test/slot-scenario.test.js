@@ -44,6 +44,17 @@ function check(sc, ctx) {
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
+  // PUSH はアツいときだけ: 決着の PUSH は色（= 熱さ）が赤以上、発展の PUSH は金以上。色は熱さを超えない
+  const pushes = steps(sc).filter(s => s.type === 'push' || s.type === 'czPush');
+  for (const p of pushes) {
+    assert.equal(p.at, 'after');
+    assert.ok(p.color <= heat);
+    assert.ok(p.decisive ? p.color >= 3 : p.color >= 4, 'push color ' + p.color + ' decisive=' + p.decisive);
+    if (p.decisive) assert.equal(p.color, Math.min((ctx.cue || {}).push, heat));
+  }
+  const pushColor = (ctx.cue || {}).push != null ? Math.min(ctx.cue.push, heat) : -1;
+  if (pushColor >= 3) assert.ok(pushes.some(p => p.decisive), '決着の PUSH がない（色 ' + pushColor + '）');
+  else assert.ok(!pushes.some(p => p.decisive), '緑以下で決着の PUSH');
   // 停止ごとの発展・リールを待たせる演出は赤以上だけ（reelHold は金以上）
   // （決定フェーズの玉・上乗せは場面の本体なので除く。レア小役の違和感・告知も除く）
   const chainStop = ctx.mode === 'decide' ? [] : ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t]).filter(s => s.type !== 'rareSign' && !s.announce);
@@ -209,7 +220,7 @@ test('継続チャレンジ: 最終ゲームは PUSH、ラスト1G の煽り、�
     const lose = S.build({ mode: 'challenge', heat, koyaku: 'miss', cue: { heat, sevens: 1, reveal: 'end', push: heat },
       events: [{ type: 'seven', count: 1, got: 5 }], challenge: { left: 1, got: 4 } }, rng);
     assert.ok(lose.lever.some(s => s.type === 'lastGame'));
-    assert.ok(lose.after.some(s => s.type === 'push'));
+    assert.equal(lose.after.some(s => s.type === 'push'), heat >= 3);   // 最終ゲームの PUSH は赤以上だけ
     assert.equal(lose.after.find(s => s.type === 'fail').remain, 2);
     assert.ok(lose.after.some(s => s.type === 'sevenFly' && s.count === 1));
 
@@ -221,7 +232,8 @@ test('継続チャレンジ: 最終ゲームは PUSH、ラスト1G の煽り、�
 
     const early = S.build({ mode: 'challenge', heat, koyaku: 'bell', navi: [1, 0, 2], cue: { heat, sevens: 2, reveal: 'continue', push: heat },
       events: [{ type: 'seven', count: 2, got: 7 }, { type: 'continue', reversal: false, kiwami: false }], challenge: { left: 6, got: 5 } }, rng);
-    assert.ok(early.after.some(s => s.type === 'push'));
+    assert.equal(early.after.some(s => s.type === 'push'), heat >= 3);
+    assert.ok(early.after.some(s => s.type === 'rainbow'));
     assert.ok(!early.after.some(s => s.type === 'reversal777'));
     assert.ok(early.lever.some(s => s.type === 'remain' && s.n === 2));
     assert.ok(!early.lever.some(s => s.type === 'lastGame'));
@@ -237,7 +249,9 @@ test('CZ: 帯と最終ゲームの PUSH、成功は告知・失敗は fail', () 
   assert.ok(win.after.some(s => s.type === 'rainbow' && /CZ成功/.test(s.text)));
   assert.equal(win.announce, 'stop3');
   const lose = S.build({ mode: 'cz', heat: 1, koyaku: 'miss', cue: { heat: 1, reveal: 'cz_lose', push: 1 }, events: [] }, rng);
-  assert.ok(lose.after.some(s => s.type === 'czPush' && s.color <= 1));
+  assert.ok(!lose.after.some(s => s.type === 'czPush'));                // 緑以下は PUSH なしで結果
+  const hot = S.build({ mode: 'cz', heat: 3, koyaku: 'miss', cue: { heat: 3, reveal: 'cz_lose', push: 3 }, events: [] }, rng);
+  assert.ok(hot.after.some(s => s.type === 'czPush' && s.color === 3 && s.decisive));
   assert.ok(lose.after.some(s => s.type === 'fail' && s.kind === 'cz'));
 });
 
@@ -252,6 +266,10 @@ test('前兆バトル: 毎ゲーム battle、決着ゲームは PUSH → 勝敗'
     const lose = S.build({ mode: 'normal', stage: 'zencho', heat: 3, koyaku: 'miss', cue: { heat: 3, battle: 4, enemy: 3, reveal: 'fake', push: 3 }, events: [] }, rng);
     assert.ok(lose.after.some(s => s.type === 'push'));
     assert.equal(lose.after[lose.after.length - 1].result, 'lose');
+    // 緑以下の決着: PUSH なしで決着（battle finish）
+    const cold = S.build({ mode: 'normal', stage: 'zencho', heat: 2, koyaku: 'miss', cue: { heat: 2, battle: 4, enemy: 3, reveal: 'fake', push: 2 }, events: [] }, rng);
+    assert.ok(!cold.after.some(s => s.type === 'push'));
+    assert.equal(cold.after[cold.after.length - 1].phase, 'finish');
   }
 });
 
@@ -286,6 +304,10 @@ function simulate(modelId, games, seed) {
     const sc = S.build(ctx, srng);
     check(sc, ctx);
     const any = S.hasAny(sc);
+    const hasPush = sc.after.some(x => x.type === 'push' || x.type === 'czPush');
+    const scene = hidden === 'normal' || hidden === 'zencho' ? hidden : hidden;
+    if (['normal', 'zencho', 'cz', 'challenge'].includes(scene)) bump('push_' + scene, hasPush);
+    if (r.cue.push != null) bump('push_decisive_' + (hidden === 'zencho' && r.cue.battle ? 'battle' : hidden), hasPush);
     const win = S.winOf(r.cue, r.events);
     const stopFx = ['stop1', 'stop2', 'stop3'].some(t => sc[t].some(x => x.type !== 'rareSign'));
     const leverOnly = any && !stopFx && !sc.after.length && sc.lever.length > 0;
@@ -312,6 +334,9 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
     // 停止ごとの発展は熱いゲームだけ（通常時 5〜8% が目安。上限はエンジンの heat>=3 の割合 約5〜6% で決まる）。ほとんどはレバーだけの軽い予告
     assert.ok(r.normalMultiStop.rate >= 0.048 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
+    // PUSH はアツいときだけ: 通常時 1% 未満、決着のゲームでも半分以下
+    assert.ok(r.push_normal.rate < 0.01, m + ' push normal ' + JSON.stringify(r.push_normal));
+    for (const k of Object.keys(r).filter(k => k.startsWith('push_decisive_'))) assert.ok(r[k].rate <= 0.65, m + ' ' + k + ' ' + JSON.stringify(r[k]));
     assert.ok(r.normalLeverOnly.rate > 2.5 * r.normalMultiStop.rate, m + ' leverOnly ' + JSON.stringify(r.normalLeverOnly));
     for (const k of ['cz', 'decide', 'at', 'challenge']) if (r[k]) assert.equal(r[k].rate, 1, m + ' ' + k);
   }

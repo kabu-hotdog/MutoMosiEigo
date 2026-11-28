@@ -20,7 +20,8 @@
 //   - 頻度: 通常時 約35%・heat 0 の外れ 25〜35%・前兆中 約70%・AT/CZ 中は毎ゲーム何か出る。
 //   - 停止を妨げない: 各ステップに block（真偽）。lever / stop1〜3 で block: true は reelDelay・reelHold・freeze だけ。
 //     ほかは停止と並行して再生する。after / next は順番に見せる（block: true。counter・leverSound だけ false）。
-//     PUSH は全停止後（after）だけで、決着の PUSH（前兆の決着・CZ/継続チャレンジの最終ゲーム）は decisive: true。
+//     PUSH は全停止後（after）だけ。決着の PUSH（前兆の決着・CZ/継続チャレンジの最終ゲーム・decisive: true）は色が赤以上のときだけ、
+//     発展の PUSH は頂点が金以上のときに 30%。色 = 熱さ。
 //   - 停止ごとの発展（カットイン 1→2→3・ステップアップ・消灯・止まらない）は頂点が赤以上だけ（通常時 約5〜6%）。
 //     緑以下はレバーで軽いもの（telop / serif / flash）を1つだけ。reelDelay は赤以上・reelHold は金以上。
 (function (root, factory) {
@@ -150,7 +151,8 @@
       if ((t === 'stop2' || t === 'stop3') && c[i] >= 4 && rng() < 0.2) add(out, t, { type: 'reelHold', color: 4, ms: 1200, sound: 'freeze' });
     }
     // 全停止後の PUSH（色 = 熱さの約束）。当たりなら押した後に告知する。決着の PUSH（cue.push）があるゲームでは出さない
-    if (opts.push && rng() < 0.35) add(out, 'after', pushStep(peak, rng));
+    // 金以上のときだけ、まれに（PUSH はアツいとき限定）
+    if (opts.push && peak >= 4 && rng() < 0.3) add(out, 'after', pushStep(peak, rng));
     return peak;
   }
 
@@ -201,6 +203,10 @@
                   [{ type: 'telop', color: c, text: telopText(c, opts), sound: 'telop' }, 20]], rng);
   }
   // decisive = 決着の PUSH（前兆の決着・CZ と継続チャレンジの最終ゲーム）
+  // 決着の PUSH は色（= cue.push・熱さ）が赤以上のときだけ。緑以下は PUSH なしで結果を見せる
+  function decisivePush(out, color, rng, type) {
+    if (color >= 3) add(out, 'after', pushStep(color, rng, type, true));
+  }
   function pushStep(color, rng, type, decisive) {
     return { type: type || 'push', kind: pickW([['press', 55], ['long', 25], ['mash', 20]], rng), color: color, sound: 'push_appear',
              decisive: !!decisive };
@@ -262,7 +268,7 @@
       out.lever.unshift({ type: 'freeze', ms: 3000, reverse: true, sound: 'freeze', announce: true });
       out.announce = timing = 'stop3';
     }
-    var hasPush = ctx.push != null || out.after.some(function (x) { return x.type === 'push' || x.type === 'czPush'; });
+    var hasPush = out.after.some(function (x) { return x.type === 'push' || x.type === 'czPush'; });
     // CZ・継続チャレンジは PUSH を押してから告知する（キュインで先に教えない）
     var style = timing === 'stop3' && (mode === 'cz' || mode === 'challenge')
       ? pickW([['blackout', 30], ['plain', 70]], rng)
@@ -312,7 +318,7 @@
       if (zencho && got < 0 && rng() < 0.25) add(out, 'lever', { type: 'zenchoAura', color: 0 });
     }
     // 前兆の決着ゲーム: PUSH（色 = cue.push）
-    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'push', true));
+    if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.battle === 4) add(out, 'after', { type: 'battle', phase: 'finish', result: 'lose', enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
     else if (cue.reveal === 'fake') add(out, 'after', { type: 'telop', color: 0, text: '……', sound: null });
@@ -323,7 +329,7 @@
     out.theme = 'cz';
     add(out, 'lever', { type: 'czBand', left: ctx.cz && typeof ctx.cz.left === 'number' ? Math.max(0, ctx.cz.left - 1) : null, color: 0 });
     chain(out, H, { rate: RATE.cz, win: ctx.win, t5: ctx.t5 }, rng);
-    if (ctx.push != null) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'czPush', true));
+    if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'czPush');
     if (ctx.win) announceWin(out, ctx, ev, rng);
     else if (cue.reveal === 'cz_lose') add(out, 'after', { type: 'fail', kind: 'cz', text: 'CZ失敗……', sound: 'at_end' });
   }
@@ -403,7 +409,7 @@
     var final = ctx.push != null;
     if (cue.sevenLine && cont && cont.reversal) {
       // 逆転継続: PUSH → 7-7-7 → 7 が飛ぶ → 虹 → 奇跡の逆転
-      add(out, 'after', pushStep(Math.min(ctx.push != null ? ctx.push : H, H), rng, 'push', true));
+      decisivePush(out, Math.min(ctx.push != null ? ctx.push : H, H), rng, 'push');
       add(out, 'after', { type: 'reversal777', sound: 'reversal', announce: true });
       if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
       out.announce = 'stop3';
@@ -413,7 +419,7 @@
       return;
     }
     if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, sound: 'seven_get' });
-    if (final) add(out, 'after', pushStep(Math.min(ctx.push, H), rng, 'push', true));
+    if (final) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
       kiwamiSteps(out, ctx.events, 'reversal');
