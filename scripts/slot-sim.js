@@ -16,8 +16,8 @@ function mulberry32(a) {
 
 // 目標
 const TARGET = {
-  A: { rate: [[95, 99], [109, 114]], gain: [330, 520], kiwami: [0.05, 0.25] },
-  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20] },
+  A: { rate: [[95, 99], [109, 114]], gain: [330, 520], kiwami: [0.05, 0.25], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
+  B: { rate: [[95, 99], [105, 110]], gain: [85, 140], kiwami: [0.03, 0.20], atNet: [2.2, 2.8], kiwamiNet: [3.1, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];
 
@@ -26,7 +26,7 @@ function simulate(model, setting, games, seed) {
   const rng = mulberry32(seed);
   let st = E.initialState();
   let inn = 0, out = 0, baseG = 0, atStarts = 0, czStarts = 0, czWins = 0;
-  let ends = 0, gainSum = 0, setSum = 0, kiwamiEnds = 0, endings = 0;
+  let ends = 0, gainSum = 0, setSum = 0, kiwamiEnds = 0, endings = 0, atG = 0, atNet = 0, kwG = 0, kwNet = 0;
   const count = evs => {
     for (const e of evs) {
       if (e.type === 'at_start') atStarts++;
@@ -37,6 +37,9 @@ function simulate(model, setting, games, seed) {
   for (let g = 0; g < games; g++) {
     const mode = st.mode;
     if (mode === 'normal' || mode === 'zencho') baseG++;
+    const inAT = mode === 'decide' || mode === 'at' || mode === 'challenge';
+    const kw = inAT && st.kiwami;
+    const out0 = out;
     const { settled, result: r } = E.lever(model, setting, st, rng);
     inn += SPEC.BET;
     out += r.payout;
@@ -49,6 +52,8 @@ function simulate(model, setting, games, seed) {
       const s = E.settleStop(model, setting, st, order, rng);
       out += s.payout; count(s.events); st = s.state;
     }
+    if (kw) { kwG++; kwNet += out - out0 - SPEC.BET; }
+    else if (inAT) { atG++; atNet += out - out0 - SPEC.BET; }
   }
   return {
     rate: out / inn * 100,
@@ -59,6 +64,8 @@ function simulate(model, setting, games, seed) {
     sets: setSum / ends,
     kiwami: kiwamiEnds / ends,
     ending: endings / ends,
+    atNet: atNet / atG,                    // AT 純増（極でない decide/at/challenge 中の 1G あたりの差枚。ナビどおり）
+    kiwamiNet: kwNet / kwG,                // 極の AT 純増
   };
 }
 
@@ -71,13 +78,15 @@ function check(key, setting, r, prevRate) {
   if (r.gain < T.gain[0] || r.gain > T.gain[1]) msgs.push(`平均獲得 ${T.gain[0]}〜${T.gain[1]} の外`);
   if (r.czSuccess < CZ_SUCCESS[0] || r.czSuccess > CZ_SUCCESS[1]) msgs.push(`CZ成功率 ${CZ_SUCCESS[0]}〜${CZ_SUCCESS[1]} の外`);
   if (r.kiwami < T.kiwami[0] || r.kiwami > T.kiwami[1]) msgs.push(`極 ${T.kiwami[0]}〜${T.kiwami[1]} の外`);
+  if (r.atNet < T.atNet[0] || r.atNet > T.atNet[1]) msgs.push(`AT純増 ${T.atNet[0]}〜${T.atNet[1]} の外`);
+  if (r.kiwamiNet < T.kiwamiNet[0] || r.kiwamiNet > T.kiwamiNet[1]) msgs.push(`極の純増 ${T.kiwamiNet[0]}〜${T.kiwamiNet[1]} の外`);
   return msgs;
 }
 
 function format(key, name, setting, r, msgs) {
   return `${key}(${name}) 設定${setting}  機械割 ${r.rate.toFixed(1)}%  初当たり 1/${r.hit.toFixed(0)}  ` +
     `CZ 1/${r.czRate.toFixed(0)} 成功${(r.czSuccess * 100).toFixed(0)}%  平均獲得 ${r.gain.toFixed(0)}枚  ` +
-    `平均 ${r.sets.toFixed(2)}ループ  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
+    `平均 ${r.sets.toFixed(2)}ループ  純増${r.atNet.toFixed(2)}/G（極${r.kiwamiNet.toFixed(2)}）  極${(r.kiwami * 100).toFixed(1)}%  ED${(r.ending * 100).toFixed(2)}%` +
     (msgs.length ? '  ✗ ' + msgs.join(' / ') : '');
 }
 

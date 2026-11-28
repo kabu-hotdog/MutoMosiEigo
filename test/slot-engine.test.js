@@ -219,3 +219,36 @@ test('継続チャレンジ中、7が2個未満のゲームではチャンス目
     challenge: { left: 1, script: [3], got: 4, win: true, reversal: false } });
   assert.equal(E.spin(A, 1, st2, () => 0.999, 'chance').koyaku, 'chance');
 });
+
+test('AT 中（decide/at/challenge）は押し順ベルが atBell の確率で出る。通常時は bell のまま', () => {
+  for (const key of ['A', 'B']) {
+    const M = SPEC.MODELS[key];
+    assert.ok(M.atBell > M.bell, key + ': atBell > bell');
+    const v = M.replay + (M.bell + M.atBell) / 2;   // bell と atBell の境目の間
+    const rng = () => v;
+    assert.notEqual(E.spin(M, 1, E.initialState(), rng).koyaku, 'bell', key + ' normal');
+    const at = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1 });
+    assert.equal(E.spin(M, 1, at, rng).koyaku, 'bell', key + ' at');
+    const dc = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1 });
+    assert.equal(E.spin(M, 1, dc, rng).koyaku, 'bell', key + ' decide');
+    const ch = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
+      challenge: { left: 5, script: [0, 0, 0, 0, 0, 1, 2, 2, 2], got: 0, win: true, reversal: false } });
+    assert.equal(E.spin(M, 1, ch, rng).koyaku, 'bell', key + ' challenge');
+    const cz = Object.assign(E.initialState(), { mode: 'cz', cz: { left: 5 } });
+    assert.notEqual(E.spin(M, 1, cz, rng).koyaku, 'bell', key + ' cz');
+  }
+});
+
+test('極の AT 中は押し順ベルが atBellKiwami の確率で出る（通常の AT より多い）', () => {
+  for (const key of ['A', 'B']) {
+    const M = SPEC.MODELS[key];
+    assert.ok(M.atBellKiwami > M.atBell, key + ': atBellKiwami > atBell');
+    const v = M.replay + (M.atBell + M.atBellKiwami) / 2;   // atBell と atBellKiwami の境目の間
+    const rng = () => v;
+    const at = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1 });
+    assert.notEqual(E.spin(M, 1, at, rng).koyaku, 'bell', key + ' at（極でない）');
+    assert.equal(E.spin(M, 1, Object.assign({}, at, { kiwami: true }), rng).koyaku, 'bell', key + ' at（極）');
+    const dc = Object.assign(E.initialState(), { mode: 'decide', decide: { left: 5, total: 20 }, atSets: 1, kiwami: true });
+    assert.equal(E.spin(M, 1, dc, rng).koyaku, 'bell', key + ' decide（極）');
+  }
+});

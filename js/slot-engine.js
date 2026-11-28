@@ -25,10 +25,13 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
-  function drawKoyaku(m, s, rng, force) {
+  // atMode = AT 中（decide/at/challenge）。AT 中は押し順ベルが atBell、極なら atBellKiwami に上がる（その分ハズレが減る）
+  function drawKoyaku(m, s, rng, force, atMode, kiwami) {
     if (force && KOYAKU.indexOf(force) >= 0) return force;
     var r = rng();
-    var table = [['replay', m.replay], ['bell', m.bell], ['cherry', m.cherry[s]],
+    var bell = m.bell;
+    if (atMode && m.atBell) bell = kiwami && m.atBellKiwami ? m.atBellKiwami : m.atBell;
+    var table = [['replay', m.replay], ['bell', bell], ['cherry', m.cherry[s]],
                  ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
     for (var i = 0; i < table.length; i++) {
       if (r < table[i][1]) return table[i][0];
@@ -89,7 +92,7 @@
     var events = [];
     var cue = { stage: st.stage, battle: null, sevens: 0, sevenLine: false, reveal: null };
     var mode = st.mode;
-    var koyaku = drawKoyaku(model, s, rng, force);
+    var koyaku = drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
         st.challenge.script[st.challenge.script.length - st.challenge.left] < 2) koyaku = 'miss';
