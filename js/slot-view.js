@@ -29,7 +29,9 @@
     to = Math.round(Number(to) || 0);
     var fmt = opts.fmt || function (v) { return String(v); };
     var c = el._count || (el._count = { cur: null, timer: null });
+    if (c.timer && c.to === to) return;                 // 同じ値へ数えている途中なら、そのまま続ける
     if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+    c.to = to;
     var from = c.cur;
     if (from == null || !isFinite(from) || Math.abs(to - from) < 2) { c.cur = to; el.textContent = fmt(to); return; }
     var diff = Math.abs(to - from), dir = to > from ? 1 : -1;

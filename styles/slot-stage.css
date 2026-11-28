@@ -127,6 +127,15 @@
 @keyframes boom{40%{transform:scale(1.5) rotate(20deg);filter:brightness(3)}100%{transform:scale(0) rotate(180deg);opacity:0}}
 @keyframes downk{to{transform:rotate(-90deg) translateY(20px);opacity:.4}}
 
+/* 払い出しの +N（ラインからメダルの表示へ飛ぶ） */
+.paypop{position:fixed;transform:none;margin:-22px 0 0 -40px;width:80px;text-align:center;font-weight:900;font-size:2rem;line-height:1;color:#ffd34d;
+  text-shadow:0 0 8px #f80,0 2px 0 #000,0 0 2px #000;pointer-events:none;animation:paypop calc(350ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1)}
+.paypop small{display:block;font-size:.7rem;color:#9ef;text-shadow:0 1px 2px #000}
+.paypop.replay{color:#9ef;text-shadow:0 0 8px #08f,0 2px 0 #000}
+.paypop.big{font-size:2.6rem}
+.paypop.flying{transition:transform calc(520ms / var(--slot-speed,1)) cubic-bezier(.5,0,.8,.6),opacity calc(520ms / var(--slot-speed,1));opacity:.9}
+@keyframes paypop{from{transform:scale(.2);opacity:0}}
+
 /* HP バトル */
 .hpw{position:absolute;inset:0;pointer-events:none}
 .hpr{position:absolute;display:flex;align-items:center;gap:4px;width:46%}

@@ -387,10 +387,42 @@
     var r = $('#reels'); if (r) r.classList.remove('dark', 'rare', 'hold', 'paused', 'reverse');
     Array.prototype.forEach.call(document.querySelectorAll('#reels .reel.tenpai'), function (n) { n.classList.remove('tenpai'); });
   }
+  // ── 払い出しの「+N」: そろったライン（チェリーは左リール）に大きく出し、メダルの表示まで飛ばす ──
+  // where = { line: Reels.judge の line, koyaku, label }。着いたら onLand()。flush() で今すぐ着いたことにする
+  function payoutPop(n, where, onLand) {
+    init();
+    where = where || {};
+    var from = null;
+    if (where.line != null && where.line >= 0) { var ln = document.querySelectorAll('#paylines line')[where.line]; if (ln) from = ln.getBoundingClientRect(); }
+    if (!from && where.koyaku === 'cherry') { var lr = document.querySelector('#reels .reel'); if (lr) from = lr.getBoundingClientRect(); }
+    if (!from) from = $('#reels').getBoundingClientRect();
+    var label = where.label || (where.koyaku === 'replay' ? 'REPLAY' : '');
+    var d = mk(L.fly, 'paypop' + (where.koyaku === 'replay' ? ' replay' : '') + (n >= 6 ? ' big' : ''),
+      (label ? '<small>' + esc(label) + '</small>' : '') + '+' + (n | 0));
+    var sx = from.left + from.width / 2, sy = from.top + from.height / 2;
+    d.style.left = sx + 'px'; d.style.top = sy + 'px';
+    var timers = [], landed = false;
+    function land() {
+      if (landed) return;
+      landed = true;
+      timers.forEach(clearTimeout);
+      if (d.parentNode) d.parentNode.removeChild(d);
+      onLand();
+    }
+    timers.push(setTimeout(function () {
+      var t = $('#bar-medals');
+      var to = t ? t.getBoundingClientRect() : { left: sx, top: 0, width: 0, height: 0 };
+      d.classList.add('flying');
+      d.style.transform = 'translate(' + (to.left + to.width / 2 - sx) + 'px,' + (to.top + to.height / 2 - sy) + 'px) scale(.45)';
+      timers.push(setTimeout(land, 520 / spd()));
+    }, 480 / spd()));
+    return { flush: land };
+  }
+
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {
-    play: play, playAll: playAll, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register,
+    play: play, playAll: playAll, payoutPop: payoutPop, background: background, cancelBg: cancelBg, bgDone: bgDone, reset: reset, configure: configure, onKey: onKey, register: register,
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,

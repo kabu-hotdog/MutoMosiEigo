@@ -185,14 +185,28 @@
   var state = Engine.publicState(Engine.initialState()), medals = 0, mstats = null, sessionGain = 0;
   // メダルの表示: レバーで 3 枚を先に減らし、払い出しは小役がそろったときに足す（addPayout）。
   // serverMedals = サーバーの最新の値。ゲームの終わりと次のレバーで表示をこれに合わせる（reconcile。ずれは「今回」にも反映）
-  var serverMedals = 0;
-  function addPayout(n) {
+  // 払い出しは「+N」をラインに出してメダルの表示まで飛ばし、着いたら足す（Stage.payoutPop）。
+  // 次のレバーで飛んでいる途中のものは すぐ着いたことにする（flushPops）。ゲームの終わりの合わせ込みは全部着いてから
+  var serverMedals = 0, pops = [], reconcileWhenLanded = false;
+  function addPayout(n, where) {
     if (!(n > 0)) return;
-    medals += n; sessionGain += n;
-    renderBar();
+    var p = { landed: false };
+    p.land = function () {
+      if (p.landed) return;
+      p.landed = true;
+      var k = pops.indexOf(p); if (k >= 0) pops.splice(k, 1);
+      medals += n; sessionGain += n;
+      renderBar();
+      if (!pops.length && reconcileWhenLanded) { reconcileWhenLanded = false; reconcile(serverMedals); }
+    };
+    pops.push(p);
+    var h = Stage.payoutPop(n, where, p.land);
+    p.flush = function () { h.flush(); p.land(); };
   }
+  function flushPops() { reconcileWhenLanded = false; pops.slice().forEach(function (p) { p.flush(); }); }
   function reconcile(server) {
     if (server == null) return;
+    flushPops();
     sessionGain += server - medals; medals = server;
     renderBar();
   }
@@ -292,7 +306,7 @@
         // AT 中にナビどおり: 応答を待たずに当たりを表示（ずれていたら settleBell で直す）
         g.optimistic = true;
         g.pos[i] = g.final.hit; setStop(i, g.pos[i]);
-        addPayout(SPEC.PAYOUT.bell);
+        addPayout(SPEC.PAYOUT.bell, { line: Reels.judge(g.pos).line, koyaku: 'bell' });
         Audio.play('bell');                            // 払い出しの音はメダルの表示に合わせて鳴る（renderBar）
       } // それ以外は最後のリールを回したまま
     }
@@ -319,7 +333,7 @@
     }
     if (r.correct && !g.optimistic) Audio.play('bell');
     serverMedals = r.medals;
-    if (!g.optimistic) addPayout(r.payout);
+    if (!g.optimistic) addPayout(r.payout, { line: Reels.judge(g.pos).line, koyaku: r.correct ? 'bell' : 'miss' });
     else if (!r.correct) reconcile(r.medals);           // 先に 8 枚を足したが外れだった（1 枚）
     // 外れても正解の押し順は見せない（ユーザーの決定）
     return r;
@@ -362,7 +376,7 @@
       var sc = Scenario.build(sctx, Math.random);
       saveBattle(MACHINE.id, sc.battleHp);
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
-      if (res.settledPayout) addPayout(res.settledPayout);
+      if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
       if (pendingNext) {
@@ -397,7 +411,7 @@
       View.navi(null); if (res.settledPayout != null) View.setHint(''); // 終わったゲームのナビは消す
       var stopRes = null;
       if (g.pendingStop) stopRes = await settleBell(g);
-      else { addPayout(res.payout); winSound(res); }
+      else { addPayout(res.payout, { line: Reels.judge(g.pos).line, koyaku: res.koyaku }); winSound(res); }
       if (stale()) return;
       View.winLine(Reels.judge(g.pos).line);
       var newStats = (stopRes && stopRes.stats) || res.stats;
@@ -424,7 +438,8 @@
       } else shown = state;
       renderLcd(cue.battle === 4 || pendingNext ? null : cue);
       renderBar(); updateBgm();
-      reconcile(serverMedals);                          // 表示をサーバーの値に合わせる（通常はすでに同じ）
+      // 表示をサーバーの値に合わせる（通常はすでに同じ）。「+N」が飛んでいる途中なら、着いてから合わせる
+      if (pops.length) reconcileWhenLanded = true; else reconcile(serverMedals);
       // AT 終了画面（液晶を新しい状態にしてから出す。閉じるまで次のゲームへ進まない）
       var ends = (res.settledEvents || []).concat(res.events || [], (stopRes && stopRes.events) || [])
         .filter(function (x) { return x.type === 'at_end'; });
@@ -570,6 +585,7 @@
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
     Stage.reset();
+    flushPops();
     medals = hall.medals; serverMedals = medals;
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
     // 後告知がまだなら、当たる前の見た目に戻して次のレバーで告知する
