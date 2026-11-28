@@ -52,7 +52,9 @@
     // 引き戻しゾーン・再チャレンジ・決定フェーズ延長
     'hikiBand', 'retry', 'extend',
     // 第3弾: ボタン色変化・図柄変化・リーチ目・乱入・プレミア
-    'btnTint', 'symGold', 'reachMe', 'intrude', 'premium'
+    'btnTint', 'symGold', 'reachMe', 'intrude', 'premium',
+    // 継続後のボーナスタイム
+    'bonusStart', 'bonusSeven', 'bonusEnd'
   ];
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
@@ -539,6 +541,7 @@
     var gotAfter = seven ? seven.got | 0 : pre ? pre.got | 0 : 0;
     var gotBefore = seven ? gotAfter - (seven.count | 0) : pre ? pre.got | 0 : 0;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
+    if (pre && pre.bonus) return sceneBonus(out, ctx, pre, seven);
     var leftBefore = pre && typeof pre.left === 'number' ? pre.left : null;
     // 残りゲーム数のカウンター（毎ゲーム。1G 減らす）
     add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore != null ? Math.max(0, leftBefore - 1) : null, got: gotBefore });
@@ -568,17 +571,19 @@
     if (count === 0 && !final && H >= 3 && rng() < 0.5) add(out, 'stop3', { type: 'sevenRain', color: Math.min(H, 4), text: 'まだまだ！' });
     // 集めた 7 の色 = 熱さ（虹は このゲームで継続するときだけ）
     var sevenColor = cont ? H : Math.min(H, 4);
+    var flyN = seven ? Math.max(0, Math.min(seven.count | 0, 7 - gotBefore)) : 0;   // 7 個を超えた分はボーナス（bonusStart）
     if (cue.sevenLine && cont && cont.reversal) {
       // 逆転継続: PUSH → 7-7-7 → 7 が飛ぶ → 虹 → 奇跡の逆転
       decisivePush(out, Math.min(ctx.push != null ? ctx.push : H, H), rng, 'push');
       add(out, 'after', { type: 'reversal777', sound: 'reversal', announce: true });
-      if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, color: sevenColor, sound: 'seven_get' });
+      if (flyN > 0) add(out, 'after', { type: 'sevenFly', count: flyN, got: Math.min(7, gotAfter), color: sevenColor, sound: 'seven_get' });
       out.announce = 'stop3';
       out.after.push({ type: 'rainbow', text: '奇跡の逆転！', sound: 'continue', announce: true });
       kiwamiSteps(out, ctx.events, 'reversal');
+      bonusSteps(out, ctx);
       return;
     }
-    if (seven && seven.count > 0) add(out, 'after', { type: 'sevenFly', count: seven.count | 0, got: gotAfter, color: sevenColor, sound: 'seven_get' });
+    if (flyN > 0) add(out, 'after', { type: 'sevenFly', count: flyN, got: Math.min(7, gotAfter), color: sevenColor, sound: 'seven_get' });
     if (ctx.push != null) decisivePush(out, Math.min(ctx.push, H), rng, 'push');
     if (cue.reveal === 'retry' || findEv(ctx.events, 'challenge_retry')) {
       // 再チャレンジ: 「あと N 個…」で一度終わったように見せて「もう一回！」（復活風）→ メーターを 0 に戻して新しい継続チャレンジ
@@ -591,11 +596,36 @@
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
       kiwamiSteps(out, ctx.events, 'reversal');
+      bonusSteps(out, ctx);
     } else if (cue.reveal === 'end') {
       add(out, 'after', { type: 'fail', kind: 'challenge', remain: Math.max(0, 7 - gotAfter), text: 'あと' + Math.max(0, 7 - gotAfter) + '個…', sound: 'at_end' });
     } else if (ctx.push == null && gotAfter < 7 && 7 - gotAfter <= 2 && seven && seven.count > 0) {
       add(out, 'after', { type: 'remain', n: 7 - gotAfter, gamesLeft: leftBefore != null ? leftBefore - 1 : null, sound: 'telop' });
     }
+  }
+
+  // ── ボーナスタイム（継続チャレンジで 7 を 7 個集めた後、10G まで。超えた 7 は 1 個 +NG）──
+  // 継続のゲーム: 虹の「継続！」の後に bonusStart（継続確定！ BONUS TIME）。最後のゲームで集めきったときは bonusEnd だけ。
+  // ボーナスタイム中: PUSH・予告なし。7 テンパイと、集めた 7 が「+NG」になってボーナスカウンターへ飛ぶ（bonusSeven）。最後に bonusEnd
+  function bonusSteps(out, ctx) {
+    var ev = ctx.events, b = allEv(ev, 'seven_bonus'), end = findEv(ev, 'challenge_bonus_end');
+    var first = b.reduce(function (a, e) { return a + (e.games | 0); }, 0);
+    if (!findEv(ev, 'continue')) return;
+    var left = ctx.challenge && typeof ctx.challenge.left === 'number' ? ctx.challenge.left - 1 : 1;   // このゲームの後の残りG
+    if (end) { /* 下で bonusEnd */ } else if (left <= 0) return;
+    if (!end) add(out, 'after', { type: 'bonusStart', text: '継続確定！', games: first, sound: 'kiwami_up', announce: true });
+    else add(out, 'after', { type: 'bonusEnd', extra: end.extra | 0, games: end.games | 0, sound: 'fanfare', announce: true });
+  }
+  function sceneBonus(out, ctx, pre, seven) {
+    var count = seven ? seven.count | 0 : ctx.cue.sevens | 0;
+    out.theme = 'bonus';
+    add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: typeof pre.left === 'number' ? Math.max(0, pre.left - 1) : null, got: pre.got | 0 });
+    if (count > 0) ['stop1', 'stop2', 'stop3'].forEach(function (t) { add(out, t, { type: 'sevenTenpai' }); });
+    allEv(ctx.events, 'seven_bonus').forEach(function (e) {
+      add(out, 'after', { type: 'bonusSeven', count: e.count | 0, games: e.games | 0, sound: 'seven_get', announce: true });
+    });
+    var end = findEv(ctx.events, 'challenge_bonus_end');
+    if (end) add(out, 'after', { type: 'bonusEnd', extra: end.extra | 0, games: end.games | 0, sound: 'fanfare', announce: true });
   }
 
   // 引き戻しゾーン（継続チャレンジ失敗の後・抽選ゾーン）: 帯と残りG・熱さの予告・最後のゲーム（と成功のゲーム）は決着の PUSH。

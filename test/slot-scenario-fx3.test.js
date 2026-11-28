@@ -177,7 +177,39 @@ test('ボタン色変化・図柄変化: 熱いゲームだけ・色は熱さ以
   }
 });
 
-test('リーチ目: 当選を告知するゲームの約10%（外れでは出さない）・プレミア: AT 当選の約2%（強制もできる）は告知の虹の直後', () => {
+test('ボーナスタイム: 継続のゲームは虹の後に bonusStart、ボーナス中は PUSH・予告なしで 7 → +NG、最後に bonusEnd', () => {
+  const rng = seeded(80);
+  for (let i = 0; i < 1500; i++) {
+    const heat = 1 + Math.floor(rng() * 5);
+    // 継続のゲーム（6 → 9 個: 2 個がボーナス）
+    const c1 = { mode: 'challenge', heat, koyaku: 'miss', cue: { heat, sevens: 3, reveal: 'continue', push: heat },
+      events: [{ type: 'seven', count: 3, got: 9 }, { type: 'continue', reversal: false, kiwami: false }, { type: 'seven_bonus', count: 2, games: 20 }],
+      challenge: { left: 6, got: 6 } };
+    const s1 = S.build(c1, rng);
+    check(s1, c1);
+    const t1 = s1.after.map(s => s.type);
+    assert.ok(t1.indexOf('rainbow') >= 0 && t1.indexOf('rainbow') < t1.indexOf('bonusStart'), t1.join(','));
+    assert.equal(s1.after.find(s => s.type === 'bonusStart').games, 20);
+    assert.equal(s1.after.find(s => s.type === 'sevenFly').count, 1);
+    // ボーナス中
+    const c2 = { mode: 'challenge', heat, koyaku: KOYAKU[i % 6], navi: [0, 1, 2], cue: { heat, sevens: i % 3 },
+      events: [{ type: 'seven', count: i % 3, got: 9 + (i % 3) }].concat(i % 3 ? [{ type: 'seven_bonus', count: i % 3, games: (i % 3) * 10 }] : []),
+      challenge: { left: i % 2 ? 1 : 4, got: 9, bonus: true } };
+    if (i % 2) c2.events.push({ type: 'challenge_bonus_end', extra: 2 + (i % 3), games: (2 + (i % 3)) * 10 });
+    const s2 = S.build(c2, rng);
+    check(s2, c2);
+    const t2 = steps(s2).map(s => s.type);
+    for (const t of t2) assert.ok(['navi', 'counter', 'sevenTenpai', 'bonusSeven', 'bonusEnd'].includes(t), 'ボーナス中に ' + t);
+    assert.equal(t2.includes('bonusSeven'), i % 3 > 0);
+    assert.equal(t2.includes('bonusEnd'), i % 2 === 1);
+  }
+  // 逆転継続（最後のゲーム）: すぐ bonusEnd
+  const rv = S.build({ mode: 'challenge', heat: 5, koyaku: 'miss', cue: { heat: 5, sevens: 3, sevenLine: true, reveal: 'continue', push: 5 },
+    events: [{ type: 'seven', count: 3, got: 7 }, { type: 'continue', reversal: true, kiwami: false }], challenge: { left: 1, got: 4 } }, rng);
+  assert.ok(!rv.after.some(s => s.type === 'bonusStart'));
+});
+
+test('リーチ目:当選を告知するゲームの約10%（外れでは出さない）・プレミア: AT 当選の約2%（強制もできる）は告知の虹の直後', () => {
   const rng = seeded(79);
   let reach = 0, prem = 0, wins = 0;
   for (let i = 0; i < 20000; i++) {

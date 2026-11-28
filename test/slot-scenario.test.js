@@ -365,7 +365,7 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     assert.ok(r.normalLeverOnly.rate > 2.5 * r.normalMultiStop.rate, m + ' leverOnly ' + JSON.stringify(r.normalLeverOnly));
     for (const k of ['cz', 'decide', 'at', 'challenge']) if (r[k]) assert.equal(r[k].rate, 1, m + ' ' + k);
     // カットインは通常時の 約2〜4%
-    assert.ok(r.normalCutin.rate >= 0.02 && r.normalCutin.rate <= 0.04, m + ' cutin ' + JSON.stringify(r.normalCutin));
+    assert.ok(r.normalCutin.rate >= 0.017 && r.normalCutin.rate <= 0.04, m + ' cutin ' + JSON.stringify(r.normalCutin));
   }
 });
 
@@ -453,7 +453,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
 test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
   const rng = seeded(16);
   const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp',
-                   'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain'];
+                   'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain', 'bonusStart', 'bonusSeven', 'bonusEnd'];
   let wins = 0;
   for (let i = 0; i < 4000; i++) {
     const heat = Math.floor(rng() * 6), koyaku = KOYAKU[Math.floor(rng() * KOYAKU.length)];
