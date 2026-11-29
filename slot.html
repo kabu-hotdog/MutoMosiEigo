@@ -133,6 +133,15 @@
   .lv-row::after{content:'';position:absolute;inset:-1px;border-radius:10px;box-shadow:0 0 0 2px #ffd34d,0 0 14px rgba(255,211,77,.7);opacity:0;pointer-events:none}
   .lv-row.lv-flash::after{animation:lvflash .8s ease-in-out 2}
   @keyframes lvflash{50%{opacity:1}}
+  .lv-row.lv-enter{animation:lvin .3s ease-out}
+  .lv-row.lv-leave{animation:lvout .3s ease-in forwards}
+  @keyframes lvin{from{opacity:0;transform:translateY(6px)}}
+  @keyframes lvout{to{opacity:0;transform:scale(.96)}}
+  .lv-num{position:relative;display:inline-block;font-variant-numeric:tabular-nums}
+  .lv-num::after{content:'';position:absolute;inset:-1px -3px;border-radius:4px;opacity:0;pointer-events:none}
+  .lv-num.lv-up::after{background:rgba(95,224,168,.35);animation:lvpulse .7s ease-out}
+  .lv-num.lv-down::after{background:rgba(240,107,142,.35);animation:lvpulse .7s ease-out}
+  @keyframes lvpulse{20%{opacity:1}100%{opacity:0}}
   .lv-ava{font-size:22px;line-height:1.1;flex:none}
   .lv-body{display:flex;flex-direction:column;min-width:0;flex:1}
   .lv-top{display:flex;gap:6px;align-items:baseline;justify-content:space-between;min-width:0}
@@ -159,7 +168,7 @@
     .live-list{flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding:0 2px 2px 0}
     .lv-row{flex:none}
   }
-  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}.lv-row.lv-flash::after{animation:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}.lv-row.lv-flash::after{animation:none;opacity:1}.lv-row.lv-enter,.lv-row.lv-leave,.lv-num::after{animation:none!important}}
 </style>
 </head>
 <body>
