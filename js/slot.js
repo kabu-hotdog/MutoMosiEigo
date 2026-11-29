@@ -531,6 +531,7 @@
       await Stage.playAll(sc.lever.filter(function (x) { return x.block; }));
       if (stale()) return;
       Stage.background(sc.lever.filter(function (x) { return !x.block; }));
+      if (Stage.armReels) Stage.armReels(sc);   // 全部7・偽の 7 揃い・アバター揃い: 止まった瞬間にそのリールを化けさせる
       var g = makeGame(res, sc);
       g.sc = sc;
       useReach(g, sc, res);

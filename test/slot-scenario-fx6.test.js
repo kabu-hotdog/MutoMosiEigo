@@ -121,3 +121,18 @@ test('第6弾: エンジンで回すと 結果の乱数は使わない（演出�
     assert.ok(a.hot[4] > a.hot[1], m + ' hot ' + a.hot.join(','));
   }
 });
+
+test('止まった瞬間にリールが化ける確定（全部7・偽の 7 揃い・アバター揃い）は同じゲームの after だけ（後告知の next には出さない）', () => {
+  const rng = seeded(707);
+  const seen = {};
+  for (let i = 0; i < 80000; i++) {
+    const ctx = anyCase(rng);
+    const sc = S.build(ctx, rng);
+    for (const s of steps(sc)) {
+      if (!['allSeven', 'fake777', 'avatarLine'].includes(s.type)) continue;
+      assert.equal(s.at, 'after', s.type + ' が ' + s.at);
+      seen[s.type] = 1;
+    }
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['allSeven', 'avatarLine', 'fake777']);
+});

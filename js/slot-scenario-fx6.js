@@ -17,6 +17,7 @@
                   'omenCard', 'lightning', 'stamp', 'stopMerge'];
   var PREV_CONFIRM = ['timeStop', 'leverFly', 'cabinetFlip', 'allSeven'];
   var REVEAL = ['freeze', 'blackout', 'kyuin', 'revive', 'rainbow'];
+  var ON_STOP = ['fake777', 'avatarLine'];
   var AIR_P = [0.18, 0.22, 0.22, 0.12, 0.08, 0.05];
   var HOT_P = [0, 0.08, 0.15, 0.35, 0.45, 0.5];
   var CONFIRM_P = 0.15;
@@ -38,6 +39,8 @@
     });
   }
   function isReveal(s) { return REVEAL.indexOf(s.type) >= 0; }
+  // 止まった瞬間にリールが化ける確定（偽の 7 揃い・アバター揃い）は、同じゲームの after で告知するときだけ（後告知 = next では出さない）
+  function onStopOk(out, type) { return ON_STOP.indexOf(type) < 0 || !out.next.some(isReveal); }
   function beforeReveal(out, st) {
     var where = out.next.some(isReveal) ? 'next' : out.after.some(isReveal) ? 'after' : null;
     if (!where) return false;
@@ -156,7 +159,7 @@
       if (k) HOT[k][1](out, c, rng, h);
     }
     if (c.win && !anyConfirm(out) && rng() < CONFIRM_P) {
-      var f = pickW(Object.keys(CONF).map(function (x) { return [x, CONF[x][0]]; }), rng), st = CONF[f][1](c, rng);
+      var f = pickW(Object.keys(CONF).map(function (x) { return [x, onStopOk(out, x) ? CONF[x][0] : 0]; }), rng), st = f && CONF[f][1](c, rng);
       if (st) beforeReveal(out, st);
     }
   }

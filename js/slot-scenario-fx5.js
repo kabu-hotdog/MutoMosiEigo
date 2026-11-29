@@ -16,6 +16,7 @@
   var FX4_AIR = ['avatarAct', 'bgProp', 'coinSound', 'avatarJump', 'reelShadow', 'weather', 'pencil', 'chalk'];
   var FX4_HOT = ['herd', 'lcdCrack', 'gimmickDrop', 'reelRespin', 'treasure', 'spectators', 'phoneNotif', 'testReturn', 'specialBgm'];
   var REVEAL = ['freeze', 'blackout', 'kyuin', 'revive', 'rainbow'];
+  var ON_STOP = ['allSeven'];
   var AIR_P = [0.15, 0.2, 0.2, 0.12, 0.08, 0.05];   // 何か出ているゲームに空気を足す割合（熱さごと）
   var HOT_P = [0, 0.06, 0.12, 0.3, 0.4, 0.45];       // 熱い演出（熱さ 3 以上は必ず何か出ている）
   var CONFIRM_P = 0.12;                               // 当たりの告知の手前の確定演出
@@ -34,6 +35,8 @@
   }
   function isReveal(s) { return REVEAL.indexOf(s.type) >= 0; }
   // 告知の手前に入れる（after か next）。入れる場所がなければ false
+  // 止まった瞬間にリールが化ける確定（全部7など）は、同じゲームの after で告知するときだけ（後告知 = next では出さない）
+  function onStopOk(out, type) { return ON_STOP.indexOf(type) < 0 || !out.next.some(isReveal); }
   function beforeReveal(out, st) {
     var where = out.next.some(isReveal) ? 'next' : out.after.some(isReveal) ? 'after' : null;
     if (!where) return false;
@@ -152,8 +155,8 @@
     // 確定（fx4 の確定と合わせて 1 つまで）
     var fx4Confirm = has(out, ANY_CONFIRM) || ['after', 'next'].some(function (t) { return out[t].some(function (x) { return x.type === 'testReturn' && x.score === 100; }); });
     if (c.win && !fx4Confirm && rng() < CONFIRM_P) {
-      var f = pickW(Object.keys(CONF).map(function (k2) { return [k2, CONF[k2][0]]; }), rng);
-      beforeReveal(out, CONF[f][1]());
+      var f = pickW(Object.keys(CONF).map(function (k2) { return [k2, onStopOk(out, k2) ? CONF[k2][0] : 0]; }), rng);
+      if (f) beforeReveal(out, CONF[f][1]());
     }
     if (c.mode === 'normal' && rng() < SMALL_P) { var s = small(c, rng); if (s) h.add(out, 'lever', s); }
   }

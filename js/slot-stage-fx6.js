@@ -292,9 +292,69 @@
     if ((s.color | 0) >= 5) confetti(cab(), 30, true);
     await x.sleep(900); d.classList.add('out'); gone(d, 300);
   });
-  // 5 偽の 7 揃い（確定・当たりのときだけ）: 7-7-7 が揃って見え、一瞬暗転して本当のリールが現れる（リールの値には触れない）
+  // ── 止まった瞬間に図柄が化ける確定（全部7・偽の 7 揃い・アバター揃い）: レバーで armReels(sc) が after の確定を見つけたら、
+  // リールが止まるたびにそのリールの上へ重ねる（回り直したら外す）。after の本番のステップはその重ねたものを使って締める。
+  // 重ねるだけ（出目は本当の結果のまま）。後告知（next）にはシナリオが出さない
+  var MASK = {
+    allSeven: ['f5-all7', function () { return '<b>7</b><b>7</b><b>7</b>'; }],
+    fake777: ['f6-fake7', function () { return '<b>7</b>'; }],
+    avatarLine: ['f6-avaline', function () { var me = esc(cfg().avatar()); return '<b>' + me + '</b><b>' + me + '</b><b>' + me + '</b>'; }],
+  };
+  var mask = null;   // { type, ds: [3], obs }
+  function maskOne(type, i) {
+    var r = reels()[i]; if (!r) return null;
+    var b = r.getBoundingClientRect(), d = U.mk(fly(), MASK[type][0], MASK[type][1]());
+    d.style.left = b.left + 'px'; d.style.top = b.top + 'px'; d.style.width = b.width + 'px'; d.style.height = b.height + 'px';
+    return d;
+  }
+  function clearMask() {
+    if (!mask) return;
+    if (mask.obs) mask.obs.disconnect();
+    mask.ds.forEach(function (d) { if (d) d.remove(); });
+    mask = null;
+  }
+  function armReels(sc) {
+    clearMask();
+    var st = sc && (sc.after || []).filter(function (x) { return MASK[x.type] && x.announce; })[0];
+    if (!st) return;
+    var strips = Array.prototype.slice.call(document.querySelectorAll('#reels .strip')); if (strips.length !== 3) return;
+    // 回転ボタンのゲームは、いったん止まって見えたあと回り直してからが本当の停止
+    var spinBtn = (sc.lever || []).some(function (x) { return x.type === 'spinButtons'; });
+    var armed = strips.map(function (el) { return !spinBtn && el.classList.contains('spinning'); });
+    mask = { type: st.type, ds: [null, null, null], obs: null };
+    var m = mask;
+    if (!window.MutationObserver) return;
+    m.obs = new MutationObserver(function () {
+      if (mask !== m) return;
+      strips.forEach(function (el, i) {
+        var now = el.classList.contains('spinning');
+        if (now) { armed[i] = true; if (m.ds[i]) { m.ds[i].remove(); m.ds[i] = null; } }
+        else if (armed[i] && !m.ds[i]) { armed[i] = false; m.ds[i] = maskOne(m.type, i); }
+      });
+    });
+    strips.forEach(function (el) { m.obs.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  }
+  // 本番のステップ: 止まった瞬間に重ねたものを受け取る（重なっていないリールにはここで重ねる。一覧のページなど）
+  function takeMask(type) {
+    if (mask && mask.type !== type) clearMask();
+    var ds = mask ? mask.ds : [null, null, null];
+    if (mask && mask.obs) mask.obs.disconnect();
+    mask = null;
+    return ds.map(function (d, i) { return d || maskOne(type, i); });
+  }
+  S.armReels = armReels;
+  S.on('reset', clearMask);
+  // 10（第5弾）全部7（確定・当たりのときだけ）: 止まった瞬間にそのリールが縦に 7・7・7 に見える
+  S.register('allSeven', async function (s, x) {
+    var ds = takeMask('allSeven');
+    snd('seven_get'); burst(cab(), 5);
+    await x.sleep(800);
+    ds.forEach(function (d) { if (d) { d.classList.add('out'); gone(d, 250); } });
+    await x.sleep(250);
+  });
+  // 5 偽の 7 揃い（確定・当たりのときだけ）: 止まった瞬間に 7 が並んで 7-7-7 に見え、一瞬暗転して本当のリールが現れる（リールの値には触れない）
   S.register('fake777', async function (s, x) {
-    var ds = reels().map(function (rl) { return over(x, rl, 'f6-fake7', '<b>7</b>'); });
+    var ds = takeMask('fake777');
     snd('seven_get'); await x.sleep(900);
     var bo = x.mk(cab(), 'f6-black'); snd('blackout');
     await x.sleep(450);
@@ -302,10 +362,9 @@
     await x.sleep(350); bo.classList.add('out'); gone(bo, 300); burst(cab(), 5);
     await x.sleep(300);
   });
-  // 6 プレイヤーの図柄揃い（確定・当たりのときだけ）: リールの図柄が自分のアバターに化けて揃い、本当の出目に戻る
+  // 6 プレイヤーの図柄揃い（確定・当たりのときだけ）: 止まった瞬間にそのリールの図柄が自分のアバターに化けて揃い、本当の出目に戻る
   S.register('avatarLine', async function (s, x) {
-    var me = cfg().avatar();
-    var ds = reels().map(function (rl) { var d = over(x, rl, 'f6-avaline', '<b></b><b></b><b></b>'); if (d) Array.prototype.forEach.call(d.querySelectorAll('b'), function (b) { b.textContent = me; }); return d; });
+    var ds = takeMask('avatarLine');
     snd('kyuin'); burst(cab(), 5); shake(true);
     await x.sleep(1300);
     ds.forEach(function (d) { if (d) { d.classList.add('out'); gone(d, 300); } });

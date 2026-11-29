@@ -203,15 +203,7 @@
   // 9 停止ボタンの合体（金）: 3 つの停止ボタンが 1 つにつながって光る。押すと 3 リールが続けて止まる（slot.js の mergeStop）。次のレバーで戻る
   S.register('stopMerge', function (s, x) { var c = $('#cab'); if (c) { c.classList.add('f5-merge'); restart(c.querySelector('.ctrl'), 'f5-mergein', 600); } return x.sleep(300); });
   S.on('reset', function () { var c = $('#cab'); if (c) c.classList.remove('f5-merge'); });
-  // 10 全部7（虹・当たりのときだけ）: 一瞬リールの図柄がすべて 7 に見える（上に重ねるだけ。出目は本当の結果のまま）
-  S.register('allSeven', async function (s, x) {
-    var reels = Array.prototype.slice.call(document.querySelectorAll('#reels .reel'));
-    var ds = reels.map(function (r) { return over(x, r, 'f5-all7', '<b>7</b><b>7</b><b>7</b>'); });
-    snd('seven_get'); burst(cab(), 5);
-    await x.sleep(800);
-    ds.forEach(function (d) { if (d) { d.classList.add('out'); gone(d, 250); } });
-    await x.sleep(250);
-  });
+  // 10 全部7（虹・当たりのときだけ）: js/slot-stage-fx6.js（止まった瞬間にそのリールが 7・7・7 に見える）
 
   // ════ §13 小さな演出（白〜緑） ════
   function avaCls(cls, ms) { return function (s, x) { var a = ava(); if (a) restart(a, cls, ms); return x.sleep(Math.min(ms, 500)); }; }

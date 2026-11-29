@@ -146,7 +146,7 @@
     spinAll();
     if (e.type === 'spinButtons') { await spinButtons(g, step); await Stage.hpDone(4000); return finish(g); }
     if (at === 'lever') { await Stage.play(step); await stopReels(g, 0, 3); }
-    else if (at === 'after') { await stopReels(g, 0, 3); await sleep(200); await Stage.play(step); }
+    else if (at === 'after') { if (Stage.armReels) Stage.armReels({ lever: [], after: [step] }); await stopReels(g, 0, 3); await sleep(200); await Stage.play(step); }
     else if (e.type === 'stopMerge') { await Stage.play(step); await sleep(700); for (var i = 0; i < 3; i++) { setStop(i, stops[i]); await sleep(110); } }
     else await stopReels(g, 0, 3, at, step);
     await Stage.hpDone(6000);
