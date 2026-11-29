@@ -260,7 +260,12 @@
       row.querySelector('b').textContent = r[1] + ' / ' + r[2];
       row.classList.toggle('low', pct <= 25);
     });
+    if (BF) BF.bars(w, hp);   // ピンチ（js/slot-stage-battle.js）
   }
+  // バトル専用の演出（js/slot-stage-battle.js が setBattleFx で入れる）: 仲間・ゲージ・コンボ・ピンチ・溜め・戦場・違和感
+  var BF = null;
+  // ダメージの表示（確定の「???」は数字を隠す。HP バーはサーバーの値どおりに動く）
+  function dmgText(s, n) { return s && s.qqq ? '???' : String(n); }
   // ダメージの数字（行の上に浮かぶ）
   function dmgPop(x, row, text, cls) { var d = x.mk(row, 'dmg ' + (cls || ''), text); gone(d, 1000); restart(row, 'hit', 450); }
   // 1 回の攻防（停止ごと・止まらない）。who = 攻撃した側、hits = ダメージ（連続攻撃は 1 発ずつ数字を出して HP を減らす）
@@ -278,7 +283,7 @@
   // 突進（行って当たって戻る）。ms は全体の長さ、当たるのは 45% の所。phantom はすり抜けて半透明
   function dash(mine, ms, opts) {
     opts = opts || {};
-    var f = fighters(), a = mine ? f.me : f.foe, b = mine ? f.foe : f.me;
+    var f = fighters(), a = opts.actor || (mine ? f.me : f.foe), b = opts.target || (mine ? f.foe : f.me);
     if (!a || !a.animate) return;
     var ra = a.getBoundingClientRect(), rb = b ? b.getBoundingClientRect() : ra;
     var dx = (rb.left + rb.width / 2) - (ra.left + ra.width / 2), dy = (rb.top + rb.height / 2) - (ra.top + ra.height / 2);
@@ -292,17 +297,17 @@
       }, ms * 0.45 / spd());
     } catch (e) { /* 古いブラウザは動かさない */ }
   }
-  async function hpHits(x, w, s, mine) {
+  async function hpHits(x, w, s, mine, actor) {
     var row = w.querySelector(mine ? '.foe' : '.me'), cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax };
     var hits = s.hits || [];
     for (var i = 0; i < hits.length; i++) {
-      var crit = s.kind === 'crit' || (hits.length > 1 && i === hits.length - 1);
+      var crit = s.kind === 'crit' || s.kind === 'charge' || (hits.length > 1 && i === hits.length - 1);
       var per = crit ? HIT_GAP + 120 : HIT_GAP;
-      dash(mine, per, { crit: crit });
+      dash(mine, per, { crit: crit, actor: actor });
       await x.sleep(per * 0.45);
       if (mine) cur.enemy = Math.max(0, cur.enemy - hits[i]); else cur.me = Math.max(0, cur.me - hits[i]);   // 決着の一撃はオーバーキル（0 で止める）
       setBars(w, cur);
-      dmgPop(x, row, (hits.length > 1 ? (i + 1) + 'HIT ' : '') + '-' + hits[i], crit ? 'crit' : '');
+      dmgPop(x, row, (hits.length > 1 ? (i + 1) + 'HIT ' : '') + '-' + dmgText(s, hits[i]), (crit ? 'crit' : '') + (s.qqq ? ' qqq' : '') + (s.special ? ' sp' : ''));
       snd('battle_hit', { pitch: i, volume: crit ? 1 : 0.75 });
       if (crit) { var f = x.mk(L.lcd, 'flash c' + (mine ? 4 : 3)); gone(f, 450); }
       if (mine) restart(L.lcd, 'hitjolt', 160); else shake(false);
@@ -328,14 +333,18 @@
     // BATTLE START の帯が残っていたら消して、突進を見せる
     Array.prototype.forEach.call(L.lcd.querySelectorAll('.battle.start'), function (n) { n.remove(); });
     var mine = s.who === 'me' || s.who === 'ally', c = s.color | 0, w = hpBars(s.from, s.enemy);
+    if (BF) await BF.pre(s, x, w);                // 駆けつけ・必殺技・溜め攻撃・敵のおびえ（攻防の前）
+    var actor = s.who === 'ally' && BF ? BF.actor(s, w) : null;   // 仲間の攻撃は仲間のアバターから
     var txt = (HP_TEXT[mine ? 'me' : 'enemy'] || {})[s.kind] || '';
     if ((s.hits || []).length > 1) txt = (mine ? '連続攻撃 ' : '敵の連続攻撃 ') + s.hits.length + 'HIT！';
     if (s.kind === 'magic') txt = MAGIC[s.element] ? MAGIC[s.element].name : '魔法！！';
-    if (s.who === 'ally') { s.allyInfo = (cfg.rivalInfo && cfg.rivalInfo()) || { avatar: cfg.rival(), name: '' }; txt = s.allyInfo.name ? s.allyInfo.name + ' 参戦！！' : '仲間 参戦！！'; }
-    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c + (s.element ? ' el-' + esc(s.element) : ''), esc(txt)), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
+    if (s.who === 'ally' && !actor) { s.allyInfo = (cfg.rivalInfo && cfg.rivalInfo()) || { avatar: cfg.rival(), name: '' }; txt = s.allyInfo.name ? s.allyInfo.name + ' 参戦！！' : '仲間 参戦！！'; }
+    if (BF) txt = BF.text(s, txt);
+    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c + (s.element ? ' el-' + esc(s.element) : '') + (s.who === 'ally' ? ' by-ally' : ''), esc(txt)), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
     if (mine && (s.kind === 'crit' || s.kind === 'combo')) { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
     await x.sleep(160);
-    if (s.kind === 'phantom') {
+    if (s.noEffect && BF && !(s.hits || []).length) await BF.noEffect(x, w, s);   // 効かない攻撃（違和感）: 当たったのに HP は減らない
+    else if (s.kind === 'phantom') {
       // すり抜け: 敵の攻撃がこちらをすり抜ける（ダメージ 0）。幽霊のように半透明で通り過ぎる
       setBars(w, s.to);
       var g = x.mk(L.lcd, 'phantom', esc(cfg.enemy(s.enemy)));
@@ -345,11 +354,12 @@
       dmgPop(x, w.querySelector('.me'), 'MISS', 'miss phantom');
       snd('blackout', { volume: 0.35 });
     } else if (s.kind === 'dodge') { dash(false, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
-    else if (s.kind === 'counter' && (s.hits || []).length) await hpCounter(x, w, s);
-    else if (s.kind === 'magic' && (s.hits || []).length) await hpMagic(x, w, s);
-    else if (s.who === 'ally' && (s.hits || []).length) await hpAlly(x, w, s);
-    else if (!(s.hits || []).length) { dash(mine, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
-    else await hpHits(x, w, s, mine);
+    else if (s.kind === 'counter' && (s.hits || []).length) await hpCounter(x, w, s, actor);
+    else if (s.kind === 'magic' && (s.hits || []).length) await hpMagic(x, w, s, actor);
+    else if (s.who === 'ally' && (s.hits || []).length && (s.kind === 'ally' || !actor)) await hpAlly(x, w, s, actor);
+    else if (!(s.hits || []).length) { dash(mine, HIT_GAP, { miss: true, actor: actor }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
+    else await hpHits(x, w, s, mine, actor);
+    if (BF) await BF.post(s, x, w);               // ゲージ・コンボ・声援・違和感・溜めの警告（攻防の後）
     await x.sleep(280);
   }
   // ── 新しい攻防: 反撃・魔法・仲間参戦 ──
@@ -375,48 +385,62 @@
     return d;
   }
   // 反撃: 敵が突っ込んでくる → こちらが受け流して光る（ダメージなし）→ 攻撃が跳ね返って敵に当たる
-  async function hpCounter(x, w, s) {
+  // actor = 反撃タイプの仲間（仲間がこちらの前に飛び出して受け止め、仲間から跳ね返す）
+  async function hpCounter(x, w, s, actor) {
     var f = fighters(), dmg = (s.hits || []).reduce(function (a, b) { return a + b; }, 0);
-    dash(false, 520, {});
+    var guard = actor || f.me;
+    if (actor && actor.animate && f.me) {
+      var ra = actor.getBoundingClientRect(), rm = f.me.getBoundingClientRect();
+      var tx = Math.round(rm.left + rm.width * 0.9 - ra.left), ty = Math.round(rm.top - ra.top);
+      try { actor.animate([{ transform: 'none' }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(1.5)', offset: 0.25 },
+                           { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(1.5)', offset: 0.8 }, { transform: 'none' }],
+                          { duration: 1500 / spd(), easing: 'ease-out' }); } catch (e) { /* 動かさない */ }
+      await x.sleep(260);
+    }
+    dash(false, 520, { target: guard });
     await x.sleep(520 * 0.42);
-    fxAt(x, f.me, 'bparry', 520);
+    fxAt(x, guard, 'bparry' + (actor ? ' ally' : ''), 520);
     snd('parry');
     var fl = x.mk(L.lcd, 'flash c0'); gone(fl, 380);
     restart(L.lcd, 'hitjolt', 160);
     await x.sleep(260);
-    await shot(x, f.me, f.foe, 'reflect', '', 320);
+    await shot(x, guard, f.foe, 'reflect', '', 320);
     setBars(w, s.to);
     fxAt(x, f.foe, 'bboom c4', 600);
-    dmgPop(x, w.querySelector('.foe'), '-' + dmg, 'crit');
+    dmgPop(x, w.querySelector('.foe'), '-' + dmgText(s, dmg), 'crit' + (s.qqq ? ' qqq' : ''));
     snd('battle_hit', { pitch: 3 });
     shake(false);
     await x.sleep(300);
   }
   // 魔法: こちらの足もとに魔法陣 → 属性の色の弾 → 爆発・大きい数字
-  async function hpMagic(x, w, s) {
+  async function hpMagic(x, w, s, actor) {
     var f = fighters(), m = MAGIC[s.element] || MAGIC.fire, el = MAGIC[s.element] ? s.element : 'fire';
-    var dmg = (s.hits || []).reduce(function (a, b) { return a + b; }, 0);
-    var circle = fxAt(x, f.me, 'bcircle el-' + el, 1200);
+    var dmg = (s.hits || []).reduce(function (a, b) { return a + b; }, 0), src = actor || f.me;
+    if (actor) restart(actor, 'pm-cast', 900);
+    var circle = fxAt(x, src, 'bcircle el-' + el + (actor ? ' small' : ''), 1200);
     if (circle) circle.style.setProperty('--mc', m.col);
     snd(m.snd);
     await x.sleep(520);
-    var sh = shot(x, f.me, f.foe, 'magic el-' + el, esc(m.ic), 340);
+    var sh = shot(x, src, f.foe, 'magic el-' + el, esc(m.ic), 340);
     await sh;
     var ex = fxAt(x, f.foe, 'bboom magic el-' + el, 800);
     if (ex) ex.style.setProperty('--mc', m.col);
     var fl = x.mk(L.lcd, 'flash el-' + el); fl.style.background = m.col; gone(fl, 450);
     setBars(w, s.to);
-    dmgPop(x, w.querySelector('.foe'), '-' + dmg, 'crit magic el-' + el);
+    dmgPop(x, w.querySelector('.foe'), '-' + dmgText(s, dmg), 'crit magic el-' + el + (s.qqq ? ' qqq' : ''));
     shake(true);
     await x.sleep(560);
   }
   // 仲間参戦: 速報・ランキングの誰か（アバター・名前は esc）が横から飛び込んで連続攻撃。この後のこちらの追撃まで残る
-  async function hpAlly(x, w, s) {
+  async function hpAlly(x, w, s, actor) {
     var info = s.allyInfo || {}, hits = s.hits || [], f = fighters();
-    var a = mk(L.lcd, 'ally-ch', esc(info.avatar || '👑'));
-    gone(a, 1500 + hits.length * HIT_GAP + 1800);   // 追撃（次の攻防）の間も横にいる
-    snd('ally_in');
-    await x.sleep(560);
+    var a = actor;
+    if (!a) {
+      a = mk(L.lcd, 'ally-ch', esc(info.avatar || '👑'));
+      gone(a, 1500 + hits.length * HIT_GAP + 1800);   // 追撃（次の攻防）の間も横にいる
+      snd('ally_in');
+      await x.sleep(560);
+    } else await x.sleep(120);
     var cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax }, row = w.querySelector('.foe');
     for (var i = 0; i < hits.length; i++) {
       var last = i === hits.length - 1;
@@ -427,24 +451,29 @@
       } catch (e) { /* 動かさない */ }
       await x.sleep(HIT_GAP * 0.45);
       cur.enemy = Math.max(0, cur.enemy - hits[i]); setBars(w, cur);
-      dmgPop(x, row, (i + 1) + 'HIT -' + hits[i], last ? 'crit ally' : 'ally');
+      dmgPop(x, row, (i + 1) + 'HIT -' + dmgText(s, hits[i]), (last ? 'crit ally' : 'ally') + (s.qqq ? ' qqq' : ''));
       snd('battle_hit', { pitch: i * 2, volume: last ? 1 : 0.7 });
       restart(L.lcd, 'hitjolt', 160);
       await x.sleep(HIT_GAP * 0.55);
     }
     setBars(w, s.to);
-    a.classList.add('side');
+    if (!actor) a.classList.add('side');
     await x.sleep(200);
   }
-  H.hp = function (s) {
-    var gen = hpQ.gen, cost = hpCost(s);
+  // 攻防の順番待ちに fn(x) を入れる（cost = 見せる長さの目安 ms）。戻り値はこれを見せ終わるまで
+  function enqueue(cost, fn) {
+    var gen = hpQ.gen;
     hpQ.backlog += cost;
     hpQ.chain = hpQ.chain.then(function () {
       if (gen !== hpQ.gen) return;
-      var x = new QCtx(gen, hpQ.backlog > 3000 ? 0.35 : 1);   // 待ちが長すぎるときは早送り
-      return hpRun(s, x).catch(function (e) { if (e !== CANCEL) console.error('[stage] hp', e); });
+      var x = new QCtx(gen, hpQ.backlog > 3000 + cost ? 0.35 : 1);   // 前の待ちが長すぎるときは早送り
+      return Promise.resolve(fn(x)).catch(function (e) { if (e !== CANCEL) console.error('[stage] hp', e); });
     }).then(function () { if (gen === hpQ.gen) hpQ.backlog -= cost; });
-    return hpQ.chain;                            // この攻防が見せ終わるまで（lock のステップは slot.js が待つ）
+    return hpQ.chain;
+  }
+  H.hp = function (s) {
+    var cost = hpCost(s) + (BF ? BF.cost(s) : 0);
+    return enqueue(cost, function (x) { return hpRun(s, x); });   // この攻防が見せ終わるまで（lock のステップは slot.js が待つ）
   };
   // 攻防の順番待ちが終わるまで待つ（最大 ms）
   function hpDone(ms) { return Promise.race([hpQ.chain, new Promise(function (r) { setTimeout(r, (ms || 4000) / spd()); })]); }
@@ -453,6 +482,8 @@
   H.battle = async function (s, x) {
     var c = s.color | 0, d;
     if (s.hp && s.phase !== 'finish') hpBars(s.hp, s.enemy);
+    if (BF && s.hp && s.phase !== 'finish' && s.phase !== 'chance') BF.lever(s, hpBars(null, s.enemy));   // 仲間・ゲージ・戦場（ゲームをまたいで残す）
+    if (BF && s.phase === 'finish') BF.finish(s);
     if (s.promo) $('#cab').classList.add('promo-bt');   // AT の上の昇格バトル: 液晶のアバターをうすくして HP バーの攻防を見せる（数字は残す）
     if (s.phase === 'finish' && s.to) {
       // 最後の一撃（サーバーの KO。勝ち = 敵 0・負け = こちら 0）。こちらが瀕死なら「逆転」、敵があと少しなら「あと一撃…」
@@ -623,6 +654,7 @@
   // バトルが終わった（このゲームはバトルではない）: HP バーを片付ける
   function endBattle() {
     init(); Array.prototype.forEach.call(L.lcd.querySelectorAll('.hpw'), function (n) { n.remove(); });
+    if (BF) BF.end();
     var l = $('#cab'); if (l) l.classList.remove('promo-bt');
   }
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
@@ -632,6 +664,9 @@
     pushActive: function () { return !!push; }, types: function () { return Object.keys(H); },
     // slot-stage-at.js 用の小道具
     _: { $: $, sleep: sleep, esc: esc, mk: mk, gone: gone, snd: snd, shake: shake, burst: burst, confetti: confetti, restart: restart,
-         layer: function (k) { init(); return L[k]; }, cfg: cfg, COLOR_TEXT: COLOR_TEXT }
+         layer: function (k) { init(); return L[k]; }, cfg: cfg, COLOR_TEXT: COLOR_TEXT,
+         // js/slot-stage-battle.js 用
+         setBattleFx: function (o) { BF = o; }, enqueue: enqueue, fighters: fighters, dash: dash, dmgPop: dmgPop, setBars: setBars,
+         hpBars: hpBars, fxAt: fxAt, shot: shot, CANCEL: CANCEL }
   };
 })();
