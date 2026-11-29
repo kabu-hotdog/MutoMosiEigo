@@ -1,0 +1,230 @@
+{
+  "year": 2026,
+  "grade": 4,
+  "exam": "後期中間試験",
+  "subject": "ロボティクス",
+  "title": "ロボティクス ・ ⑪ 過去問B(そっくり原本)",
+  "subtitle": "年度不明の過去問Bを、問題文・数値・配点・図そのままで。配点は100点満点(年度不明)",
+  "eyebrow": "ロボティクス ・ 過去問",
+  "description": "ロボティクス中間試験の過去問B(年度不明)の全8問。数値の問題は答えを入力、行列・式は書いてから自己採点。",
+  "storageKey": "robo_chukan_11_kakoB_v1",
+  "pointsPerQ": 100,
+  "katex": true,
+  "tip": "<b>過去問B(年度不明)を、問題文・数値・配点・図そのままで出す。</b>有効数字4桁で計算し、3桁で解答。$g=9.81$ m/s²。数値の問題は答えを打ち込む(複数あれば欄が分かれる)。行列・式を書かせる問題は、紙に書いてから「答えを見る」を押し、自分で○×をつける。三角関数の値は電卓で出す。原本に先生の答えが無いので、「トラ解」は先生の答えが無いのでトラが解いた答え。写真の右端が切れていた問(問3・問4・問7・問8)は、文脈と数値から復元した。",
+  "footer": "ロボティクス 後期中間試験(11/30) ・ 出題: 過去問B(年度不明)",
+  "sections": [
+    {
+      "id": "s0",
+      "no": "00",
+      "title": "過去問B 全問",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問1(12点)】ある3自由度ロボットアームのエンドエフェクタの位置が式①によって与えられる。式②に定義されるヤコビ行列 $\\boldsymbol{J}$ を求めよ。<br>${}^0\\boldsymbol{P}_E=\\begin{bmatrix}l_2\\sin\\theta\\sin\\varphi\\\\l_1+l_2\\cos\\varphi\\\\l_2\\cos\\theta\\sin\\varphi\\end{bmatrix}\\cdots①\\qquad\\begin{bmatrix}\\dot x\\\\\\dot y\\\\\\dot z\\end{bmatrix}=\\boldsymbol{J}\\begin{bmatrix}\\dot\\theta\\\\\\dot\\varphi\\\\\\dot l_1\\end{bmatrix}\\cdots②$<br>【ヒント(原本の冒頭)】右図のように直交座標系 $(x_0,y_0,z_0)$ において、$y_0$ 軸まわりに $\\phi$ 回転する場合の座標変換行列が $\\begin{bmatrix}\\cos \\phi&0&\\sin \\phi\\\\0&1&0\\\\-\\sin \\phi&0&\\cos \\phi\\end{bmatrix}$ となる。なお、$x_0,z_0$ 軸まわりの回転ではそれぞれ、$\\begin{bmatrix}1&0&0\\\\0&\\cos \\phi&-\\sin \\phi\\\\0&\\sin \\phi&\\cos \\phi\\end{bmatrix}$、$\\begin{bmatrix}\\cos \\phi&-\\sin \\phi&0\\\\\\sin \\phi&\\cos \\phi&0\\\\0&0&1\\end{bmatrix}$ である。",
+          "answer": "$\\boldsymbol{J}=\\begin{bmatrix}l_2\\cos\\theta\\sin\\varphi&l_2\\sin\\theta\\cos\\varphi&0\\\\0&-l_2\\sin\\varphi&1\\\\-l_2\\sin\\theta\\sin\\varphi&l_2\\cos\\theta\\cos\\varphi&0\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: 各列は $\\partial\\boldsymbol P/\\partial\\theta=(l_2\\cos\\theta\\sin\\varphi,\\ 0,\\ -l_2\\sin\\theta\\sin\\varphi)$、$\\partial\\boldsymbol P/\\partial\\varphi=(l_2\\sin\\theta\\cos\\varphi,\\ -l_2\\sin\\varphi,\\ l_2\\cos\\theta\\cos\\varphi)$、$\\partial\\boldsymbol P/\\partial l_1=(0,1,0)$。(sympy で確認)",
+          "hint": "$\\boldsymbol{J}$ の第1列は $\\theta$、第2列は $\\varphi$、第3列は $l_1$ で、位置ベクトルの各成分を偏微分したもの。$l_1,l_2$ は長さ。",
+          "tag": "過去問B 問1",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-hint.jpg\" alt=\"ヒントの図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問2(1)(12点)】次の問いに答えよ。<br>(1) 以下に示す座標変換における、座標系 $\\Sigma_b$ から座標系 $\\Sigma_{abs}$ への回転変換行列 ${}^{abs}\\boldsymbol{R}_b$ を求めよ。<br>① 座標系 $\\Sigma_{abs}(x,y,z)$ をその $y$ 軸まわりに $150^\\circ$ 回転させ、座標系 $\\Sigma_a(x_a,y_a,z_a)$ を生成。<br>② 次いで、座標系 $\\Sigma_a(x_a,y_a,z_a)$ をその $x_a$ 軸まわりに $-45^\\circ$ 回転させ、座標系 $\\Sigma_b(x_b,y_b,z_b)$ を生成。",
+          "answer": "${}^{abs}\\boldsymbol{R}_b=\\begin{bmatrix}-\\frac{\\sqrt3}{2}&-\\frac{\\sqrt2}{4}&\\frac{\\sqrt2}{4}\\\\0&\\frac{\\sqrt2}{2}&\\frac{\\sqrt2}{2}\\\\-\\frac12&\\frac{\\sqrt6}{4}&-\\frac{\\sqrt6}{4}\\end{bmatrix}\\approx\\begin{bmatrix}-0.8660&-0.3536&0.3536\\\\0&0.7071&0.7071\\\\-0.5000&0.6124&-0.6124\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: ${}^{abs}\\boldsymbol{R}_b=\\boldsymbol{R}(y,150^\\circ)\\boldsymbol{R}(x_a,-45^\\circ)=\\begin{bmatrix}\\cos 150^\\\\circ&0&\\sin 150^\\\\circ\\\\0&1&0\\\\-\\sin 150^\\\\circ&0&\\cos 150^\\\\circ\\end{bmatrix}\\begin{bmatrix}1&0&0\\\\0&\\cos (-45^\\\\circ)&-\\sin (-45^\\\\circ)\\\\0&\\sin (-45^\\\\circ)&\\cos (-45^\\\\circ)\\end{bmatrix}$。掛けた各成分を電卓で出して(上の答え)。(sympy で確認)",
+          "hint": "動く軸まわりの回転は右へ順に掛ける。${}^{abs}\\boldsymbol{R}_b=\\boldsymbol{R}(y,150^\\circ)\\,\\boldsymbol{R}(x_a,-45^\\circ)$。冒頭のヒントの行列を使って記号のまま書き、掛けてから電卓で出す。",
+          "tag": "過去問B 問2(1)"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問2(2)(4点)】(2) 座標系 $\\Sigma_b$ で $(x_b,y_b,z_b)=(6,2,-1)$ の点を座標系 $\\Sigma_{abs}$ で表現せよ。",
+          "answer": "$\\begin{bmatrix}-3\\sqrt3-\\frac{3\\sqrt2}{4}\\\\\\frac{\\sqrt2}{2}\\\\-3+\\frac{3\\sqrt6}{4}\\end{bmatrix}\\approx\\begin{bmatrix}-6.257\\\\0.7071\\\\-1.163\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: 回転だけで平行移動が無いので ${}^{abs}\\boldsymbol{P}={}^{abs}\\boldsymbol{R}_b\\,{}^b\\boldsymbol{P}$。第1行: $\\left(-\\frac{\\sqrt3}{2}\\right)6+\\left(-\\frac{\\sqrt2}{4}\\right)2+\\frac{\\sqrt2}{4}(-1)=-3\\sqrt3-\\frac{3\\sqrt2}{4}$。第2行: $0+\\frac{\\sqrt2}{2}\\cdot2+\\frac{\\sqrt2}{2}(-1)=\\frac{\\sqrt2}{2}$。第3行: $-3+\\frac{\\sqrt6}{4}\\cdot2+\\left(-\\frac{\\sqrt6}{4}\\right)(-1)=-3+\\frac{3\\sqrt6}{4}$。(sympy で確認)",
+          "hint": "(1) の ${}^{abs}\\boldsymbol{R}_b$ に、点の座標の列ベクトル $(6,2,-1)^T$ を左から掛ける。",
+          "tag": "過去問B 問2(2)"
+        },
+        {
+          "type": "numeric",
+          "q": "【過去問B 問3(8点)】長さ 1 m のまっすぐな棒 AB の一端 A を回転自由にして止める。A 端を回転中心として棒を完全に 1 回転させるには、棒が鉛直のとき【状態①】の点 B の速度 $v_B$ をいかほどにすればよいか。<br>(有効数字4桁で計算し、3桁で解答。$g=9.81$ m/s²。写真の右端が切れていたので、問題文の末尾「完全に1回転させるには」を復元。必要な最小の速さを答える)",
+          "parts": [
+            {
+              "ans": 7.67,
+              "unit": "m/s",
+              "abs": 0.015,
+              "label": "$v_B$"
+            }
+          ],
+          "note": "<b>トラ解</b>: 写真の右端が切れていたので復元(「完全に1回転させるには」)。重心は $l/2$ 下から $l/2$ 上へ、$l$ だけ上がる。最上点で止まるぎりぎりの速さが答え: $\\frac12\\cdot\\frac{ml^2}{3}\\omega^2=mgl$、$v_B=l\\omega$ より $v_B=\\sqrt{6gl}=\\sqrt{6\\times9.81\\times1}=\\sqrt{58.86}=7.672$ → 7.67 m/s(これ以上なら回りきる)。",
+          "reveal": [
+            "最下点→最上点で重心が $l$ 上がる: $\\dfrac12I_A\\omega^2=mgl$、$I_A=\\dfrac{ml^2}{3}$",
+            "$\\dfrac12\\cdot\\dfrac{ml^2}{3}\\cdot\\dfrac{v_B^2}{l^2}=mgl$ → $v_B^2=6gl$",
+            "$v_B=\\sqrt{6\\times9.81\\times1}=\\sqrt{58.86}=7.672$ → 7.67 m/s"
+          ],
+          "hint": "エネルギー保存。最下点の運動エネルギー $\\frac12I_A\\omega^2$($I_A=ml^2/3$、$v_B=l\\omega$)が、最上点まで重心を $l$ 持ち上げる位置エネルギー $mgl$ 以上あればよい。",
+          "tag": "過去問B 問3",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q3.jpg\" alt=\"問3の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "numeric",
+          "q": "【過去問B 問4(8点)】一端(図中の O)が回転支持された質量 $m=1$ kg、長さ $l=1$ m の静止した棒に距離 $a=0.7$ m の位置に力積 $Ft=12$ Ns を加えた。このときの棒の角速度 $\\omega$ と距離 $a$ の位置の棒の速度 $v$ を求めよ。<br>(有効数字4桁で計算し、3桁で解答。写真の右端が切れていたので、「を加えた」以降の文を復元)",
+          "parts": [
+            {
+              "ans": 25.2,
+              "unit": "rad/s",
+              "abs": 0.15,
+              "label": "$\\omega$"
+            },
+            {
+              "ans": 17.6,
+              "unit": "m/s",
+              "abs": 0.15,
+              "label": "$v$"
+            }
+          ],
+          "note": "<b>トラ解</b>: 写真の右端が切れていたので問題文の末尾を復元。$I_O=\\dfrac{ml^2}{3}=0.3333$、$I_O\\omega=Ft\\cdot a$ より $\\omega=\\dfrac{12\\times0.7}{0.3333}=25.20$ rad/s。$v=a\\omega=0.7\\times25.20=17.64$ → 17.6 m/s。",
+          "reveal": [
+            "$I_O=\\dfrac{ml^2}{3}=\\dfrac{1\\times1^2}{3}=0.3333$ kgm²",
+            "$I_O\\omega=Ft\\cdot a$ → $\\omega=\\dfrac{12\\times0.7}{0.3333}=25.20$ rad/s(答え 25.2)",
+            "$v=a\\omega=0.7\\times25.20=17.64$ → 17.6 m/s"
+          ],
+          "hint": "O まわりの角運動量の変化 = 力積のモーメント $Ft\\cdot a$。棒の $I_O=ml^2/3$。位置 $a$ の速度は $v=a\\omega$。",
+          "tag": "過去問B 問4",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q4.jpg\" alt=\"問4の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "numeric",
+          "q": "【過去問B 問5(18点)】下図のように一様な太さ、長さ $L=1$ m、質量 $m_2$ の静止している棒に、質量 $m_1=1$ kg の球が衝突位置 $a=0.4$ m で速度 $v_1=4$ m/s で衝突した。衝突後の棒の衝突点の速度が $v_2'=5.4$ m/s であるとき、棒の質量 $m_2$、衝突後の棒の重心の速度 $v_G$、棒の重心の角速度 $\\omega$、ならびに衝突後の球の速度 $v_1'$ を求めよ。ただし、反発係数は $e=0.6$ である。<br>(有効数字4桁で計算し、3桁で解答。$a$ は重心から衝突点まで)",
+          "parts": [
+            {
+              "ans": 0.541,
+              "unit": "kg",
+              "abs": 0.0015,
+              "label": "$m_2$"
+            },
+            {
+              "ans": 1.85,
+              "unit": "m/s",
+              "abs": 0.015,
+              "label": "$v_G$"
+            },
+            {
+              "ans": 8.88,
+              "unit": "rad/s",
+              "abs": 0.015,
+              "label": "$\\omega$"
+            },
+            {
+              "ans": 3.0,
+              "unit": "m/s",
+              "abs": 0.015,
+              "label": "$v_1'$"
+            }
+          ],
+          "note": "<b>トラ解</b>: $e=\\dfrac{v_2'-v_1'}{v_1}$ から $v_1'=5.4-0.6\\times4=3.000$ m/s。力積 $Ft=m_1(v_1-v_1')=1.000$ より $m_2v_G=1.000$。重心まわり: $Ft\\cdot a=\\dfrac{m_2L^2}{12}\\omega$ から $m_2\\omega=\\dfrac{12\\times0.4}{1}=4.800$。$v_2'=v_G+a\\omega=\\dfrac{1.000+0.4\\times4.800}{m_2}=\\dfrac{2.920}{m_2}=5.4$ より $m_2=0.5407$、$v_G=1.849$、$\\omega=8.877$。",
+          "reveal": [
+            "反発係数: $e=\\dfrac{v_2'-v_1'}{v_1-0}$ → $v_1'=v_2'-ev_1=5.4-0.6\\times4=3.000$ m/s(答え 3.00)",
+            "力積 $Ft=m_1(v_1-v_1')=1\\times(4-3.000)=1.000$ Ns。棒の運動量: $m_2v_G=Ft=1.000$",
+            "重心まわりの角運動量: $Ft\\cdot a=I_G\\omega$、$I_G=\\dfrac{m_2L^2}{12}$ → $m_2\\omega=\\dfrac{12\\times0.4\\times1.000}{1^2}=4.800$",
+            "$v_2'=v_G+a\\omega$: $5.4=\\dfrac{1.000+0.4\\times4.800}{m_2}=\\dfrac{2.920}{m_2}$ → $m_2=0.5407$ → 0.541 kg",
+            "$v_G=\\dfrac{1.000}{0.5407}=1.849$ → 1.85 m/s、$\\omega=\\dfrac{4.800}{0.5407}=8.877$ → 8.88 rad/s"
+          ],
+          "hint": "反発係数で $v_1'$ が出る。次に、運動量保存 $m_1v_1=m_1v_1'+m_2v_G$、重心まわりの角運動量 $m_1(v_1-v_1')a=I_G\\omega$($I_G=m_2L^2/12$)、$v_2'=v_G+a\\omega$ を組み合わせる。",
+          "tag": "過去問B 問5",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q5.jpg\" alt=\"問5の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問6(1)(6点)】下図の3つのリンク $L_1$,$L_2$ と $L_3$、2関節($\\theta_1,\\theta_2$)のロボットアームを考える。以下の問いに答えよ。<br>(1) 座標系 $\\Sigma_1(x_1,y_1,z_1)$ をベース座標系 $\\Sigma_0(x_0,y_0,z_0)$ で表す同次変換行列 ${}^0\\boldsymbol{A}_1$ を求めよ。",
+          "answer": "${}^0\\boldsymbol{A}_1=\\begin{bmatrix}\\cos\\theta_1&-\\sin\\theta_1&0&0\\\\\\sin\\theta_1&\\cos\\theta_1&0&0\\\\0&0&1&L_1\\\\0&0&0&1\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: $\\Sigma_1$ は $z_0$ 方向に $L_1$、$z$ 軸まわりに $\\theta_1$ 回転。回転部 $\\boldsymbol{R}(z,\\theta_1)$ と並進 $(0,0,L_1)^T$ を並べた行列が答え。⚠️ 図の読み(トラ解): $\\Sigma_1$ は $\\Sigma_0$ の真上 $L_1$、$z$ 軸まわり $\\theta_1$。$\\Sigma_2$ は $\\Sigma_1$ から $y_1$ の正の向きに $L_2$、$y$ 軸まわり $\\theta_2$。エンドエフェクタは $x_2$ 軸方向に $L_3$。",
+          "hint": "$\\Sigma_0\\to\\Sigma_1$ は、$z$ 軸まわりに $\\theta_1$ 回転し、$z$ 方向に $L_1$ 並進。左上 3×3 が回転、右の列が並進。",
+          "tag": "過去問B 問6(1)",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q6.jpg\" alt=\"問6の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問6(2)(6点)】(2) 座標系 $\\Sigma_2(x_2,y_2,z_2)$ をベース座標系 $\\Sigma_1(x_1,y_1,z_1)$ で表す同次変換行列 ${}^1\\boldsymbol{A}_2$ を求めよ。",
+          "answer": "${}^1\\boldsymbol{A}_2=\\begin{bmatrix}\\cos\\theta_2&0&\\sin\\theta_2&0\\\\0&1&0&L_2\\\\-\\sin\\theta_2&0&\\cos\\theta_2&0\\\\0&0&0&1\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: $\\Sigma_2$ は図で $\\Sigma_1$ の $y_1$ の正の向きに $L_2$。回転 $\\boldsymbol{R}(y,\\theta_2)$ と並進 $(0,L_2,0)^T$ を並べる。⚠️ 図の読み(トラ解): $\\Sigma_1$ は $\\Sigma_0$ の真上 $L_1$、$z$ 軸まわり $\\theta_1$。$\\Sigma_2$ は $\\Sigma_1$ から $y_1$ の正の向きに $L_2$、$y$ 軸まわり $\\theta_2$。エンドエフェクタは $x_2$ 軸方向に $L_3$。",
+          "hint": "$\\Sigma_1\\to\\Sigma_2$ は、$y_1$ 軸まわりに $\\theta_2$ 回転し、$y_1$ 方向へ $L_2$ 並進。冒頭のヒントの $y$ 軸まわりの回転行列を使う。",
+          "tag": "過去問B 問6(2)",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q6.jpg\" alt=\"問6の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問6(3)(6点)】(3) 座標系 $\\Sigma_2(x_2,y_2,z_2)$ をベース座標系 $\\Sigma_0(x_0,y_0,z_0)$ で表す同次変換行列 ${}^0\\boldsymbol{A}_2$ を求めよ。",
+          "answer": "${}^0\\boldsymbol{A}_2=\\begin{bmatrix}\\cos\\theta_1\\cos\\theta_2&-\\sin\\theta_1&\\cos\\theta_1\\sin\\theta_2&-L_2\\sin\\theta_1\\\\\\sin\\theta_1\\cos\\theta_2&\\cos\\theta_1&\\sin\\theta_1\\sin\\theta_2&L_2\\cos\\theta_1\\\\-\\sin\\theta_2&0&\\cos\\theta_2&L_1\\\\0&0&0&1\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: ${}^0\\boldsymbol{A}_2={}^0\\boldsymbol{A}_1\\,{}^1\\boldsymbol{A}_2$。回転部は $\\boldsymbol{R}(z,\\theta_1)\\boldsymbol{R}(y,\\theta_2)=\\begin{bmatrix}\\cos\\theta_1\\cos\\theta_2&-\\sin\\theta_1&\\cos\\theta_1\\sin\\theta_2\\\\\\sin\\theta_1\\cos\\theta_2&\\cos\\theta_1&\\sin\\theta_1\\sin\\theta_2\\\\-\\sin\\theta_2&0&\\cos\\theta_2\\end{bmatrix}$。位置の列: $\\boldsymbol{R}(z,\\theta_1)(0,L_2,0)^T+(0,0,L_1)^T=(-L_2\\sin\\theta_1,\\ L_2\\cos\\theta_1,\\ L_1)^T$。⚠️ 図の読み(トラ解): $\\Sigma_1$ は $\\Sigma_0$ の真上 $L_1$、$z$ 軸まわり $\\theta_1$。$\\Sigma_2$ は $\\Sigma_1$ から $y_1$ の正の向きに $L_2$、$y$ 軸まわり $\\theta_2$。エンドエフェクタは $x_2$ 軸方向に $L_3$。(sympy で確認)",
+          "hint": "${}^0\\boldsymbol{A}_2={}^0\\boldsymbol{A}_1\\,{}^1\\boldsymbol{A}_2$ の積。(1)・(2) の答えを掛ける。",
+          "tag": "過去問B 問6(3)",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q6.jpg\" alt=\"問6の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【過去問B 問6(4)(4点)】(4) 座標系 $\\Sigma_0$ でのエンドエフェクタの位置ベクトル ${}^0\\boldsymbol{P}_E$ を求めよ。",
+          "answer": "$\\begin{bmatrix}{}^0\\boldsymbol{P}_E\\\\1\\end{bmatrix}=\\begin{bmatrix}L_3\\cos\\theta_1\\cos\\theta_2-L_2\\sin\\theta_1\\\\L_3\\sin\\theta_1\\cos\\theta_2+L_2\\cos\\theta_1\\\\L_1-L_3\\sin\\theta_2\\\\1\\end{bmatrix}$",
+          "check": true,
+          "note": "<b>トラ解</b>: エンドエフェクタは $\\Sigma_2$ で $(L_3,0,0)^T$。${}^0\\boldsymbol{P}_E={}^0\\boldsymbol{A}_2(L_3,0,0,1)^T$ なので、${}^0\\boldsymbol{A}_2$ の第1列を $L_3$ 倍して第4列を足す。検算: $\\theta_2=90^\\circ$ なら $L_3$ は真下を向き、$z=L_1-L_3$ になる。⚠️ 図の読み(トラ解): $\\Sigma_1$ は $\\Sigma_0$ の真上 $L_1$、$z$ 軸まわり $\\theta_1$。$\\Sigma_2$ は $\\Sigma_1$ から $y_1$ の正の向きに $L_2$、$y$ 軸まわり $\\theta_2$。エンドエフェクタは $x_2$ 軸方向に $L_3$。(sympy で確認)",
+          "hint": "図で、エンドエフェクタが $\\Sigma_2$ のどの軸方向に $L_3$ だけ離れているか確認する。その位置を ${}^0\\boldsymbol{A}_2$ に掛ける。",
+          "tag": "過去問B 問6(4)",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q6.jpg\" alt=\"問6の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "numeric",
+          "q": "【過去問B 問7(8点)】下図のように、$\\theta=30^\\circ$ の角をなす斜面上を半径 $r=0.2$ m の球が速度 $v_1=3$ m/s ですべることなく転がっている。距離 $s=5$ m 移動後の球の速度 $v_2$ を求めよ。<br>(有効数字4桁で計算し、3桁で解答。$g=9.81$ m/s²。写真の右端が切れていたので、「距離 s=5m 移動後の球の速度 v2 を求めよ」を復元。球は中身の詰まった一様な球と読む)",
+          "parts": [
+            {
+              "ans": 6.64,
+              "unit": "m/s",
+              "abs": 0.015,
+              "label": "$v_2$"
+            }
+          ],
+          "note": "<b>トラ解</b>: 写真の右端が切れていたので復元。球は図で斜面を下っている。運動エネルギー $=\\frac12mv^2+\\frac12\\cdot\\frac25mr^2\\left(\\frac vr\\right)^2=\\frac7{10}mv^2$。エネルギー保存 $\\frac7{10}v_1^2+gs\\sin30^\\circ=\\frac7{10}v_2^2$ より $v_2^2=v_1^2+\\frac{10}{7}gs\\sin30^\\circ=9.000+35.04=44.04$、$v_2=6.636$ → 6.64 m/s。",
+          "reveal": [
+            "球の運動エネルギー: $\\dfrac12mv^2+\\dfrac12\\cdot\\dfrac25mr^2\\left(\\dfrac vr\\right)^2=\\dfrac7{10}mv^2$",
+            "下った高さ $h=s\\sin30^\\circ=5\\times\\sin30^\\circ=2.500$ m。エネルギー保存 $\\dfrac7{10}v_1^2+gh=\\dfrac7{10}v_2^2$",
+            "$v_2^2=v_1^2+\\dfrac{10}{7}gh=9.000+\\dfrac{10}{7}\\times9.81\\times2.500=9.000+35.04=44.04$",
+            "$v_2=\\sqrt{44.04}=6.636$ → 6.64 m/s"
+          ],
+          "hint": "斜面を $s$ だけ下ると高さは $s\\sin30^\\circ$ 下がる。転がる球の運動エネルギーは並進+回転で、$I=\\frac25mr^2$、$\\omega=v/r$ とすると $v$ だけの式になる。",
+          "tag": "過去問B 問7",
+          "svg": "<img src=\"/lessons/img/kakomon/robo-B-q7.jpg\" alt=\"問7の図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "numeric",
+          "q": "【過去問B 問8(8点)】静止している質量 0.5 kg の物体 A に、質量 $m_B$ の物体 B が 4 m/s の速度で衝突したとき、物体 B は静止して物体 A は速度 2 m/s で動き出した。物体 B の質量 $m_B$ と反発係数 $e$ の値を求めよ。<br>(有効数字4桁で計算し、3桁で解答。写真の右端が切れていたので、「物体B は静止して物体A」以降を復元)",
+          "parts": [
+            {
+              "ans": 0.25,
+              "unit": "kg",
+              "abs": 0.0015,
+              "label": "$m_B$"
+            },
+            {
+              "ans": 0.5,
+              "unit": "",
+              "abs": 0.0015,
+              "label": "$e$"
+            }
+          ],
+          "note": "<b>トラ解</b>: 写真の右端が切れていたので復元。運動量保存 $m_B\\times4=0.5\\times2$ より $m_B=0.2500$ kg。$e=\\dfrac{v_A'-v_B'}{v_B-v_A}=\\dfrac{2-0}{4-0}=0.5000$。",
+          "reveal": [
+            "運動量保存: $m_B\\times4+0.5\\times0=m_B\\times0+0.5\\times2$ → $m_B=\\dfrac{1.000}{4}=0.2500$ kg",
+            "反発係数: $e=\\dfrac{v_A'-v_B'}{v_B-v_A}=\\dfrac{2-0}{4-0}=0.5000$"
+          ],
+          "hint": "運動量保存則 $m_Bv_B+m_Av_A=m_Bv_B'+m_Av_A'$ で $m_B$。反発係数は $e=\\dfrac{v_A'-v_B'}{v_B-v_A}$。",
+          "tag": "過去問B 問8"
+        }
+      ]
+    }
+  ],
+  "order": 11,
+  "roadmap": "roadmaps/robotics-2026-kouki-chukan.json"
+}

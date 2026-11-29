@@ -456,11 +456,14 @@ function buildQuestion(q, qi, key, secId) {
   if (q.type === 'selfgrade') {
     const shown = !!_state[key + '_shown'] || _state[key] !== undefined;
     if (!shown) {
+      inner += hintBox(q, true);
       inner += `<div class="fc-actions"><button class="btn" onclick="sgShow('${key}','${secId}')">書いた → 答えを見る</button></div>`;
     } else {
       inner += `<div class="sg-ans"><div class="sg-lab">正解</div><div class="sg-val">${q.answer}</div></div>`;
       if (_state[key] === undefined) {
-        inner += `<div class="sg-ask">自分の答えは、綴りまで1文字も違わず合っていた?</div><div class="fc-actions"><button class="btn" onclick="sgMark('${key}','${secId}',1)">○ 合ってた</button><button class="btn ghost" onclick="sgMark('${key}','${secId}',-1)">× 違った</button></div>`;
+        inner += q.check
+          ? `<div class="sg-ask">自分で解いて、答えと合ってた?</div><div class="fc-actions"><button class="btn" onclick="sgMark('${key}','${secId}',1)">☑ できました</button><button class="btn ghost" onclick="sgMark('${key}','${secId}',-1)">☐ まだ(解き直す)</button></div>`
+          : `<div class="sg-ask">自分の答えは、綴りまで1文字も違わず合っていた?</div><div class="fc-actions"><button class="btn" onclick="sgMark('${key}','${secId}',1)">○ 合ってた</button><button class="btn ghost" onclick="sgMark('${key}','${secId}',-1)">× 違った</button></div>`;
       }
     }
   }
@@ -472,7 +475,7 @@ function buildQuestion(q, qi, key, secId) {
   }
   if (q.type === 'selfgrade' && _state[key] !== undefined) {
     const ok = _state[key] === 1;
-    inner += `<div class="fb show"><span class="verdict ${ok ? 'g' : 'b'}">${ok ? '✓ 合ってた' : '✗ 違った(正しい綴りを紙にもう一度書く)'}</span>${q.note ? `<div class="note">${q.note}</div>` : ''}</div>`;
+    inner += `<div class="fb show"><span class="verdict ${ok ? 'g' : 'b'}">${q.check ? (ok ? '☑ できました' : '☐ まだ(解説を読んで、もう一度解く)') : (ok ? '✓ 合ってた' : '✗ 違った(正しい綴りを紙にもう一度書く)')}</span>${q.note ? `<div class="note">${q.note}</div>` : ''}</div>`;
   }
   inner += `</div></div>`;
   div.innerHTML = inner;

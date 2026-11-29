@@ -1,0 +1,286 @@
+{
+  "year": 2026,
+  "grade": 4,
+  "exam": "後期中間試験",
+  "subject": "制御工学Ⅱ",
+  "title": "制御工学Ⅱ ・ ⑨ 過去問 2024年度後期中間(そっくり原本)",
+  "subtitle": "2024.12.4実施・90分・100点満点。問1 選択10問(30点)+ 問2〜問4 記述(70点)。原本の順・配点のまま。",
+  "eyebrow": "制御工学Ⅱ ・ 過去問",
+  "description": "2024年度 制御工学Ⅱ 後期中間試験(2024.12.4・90分・100点)の問題を、問題文・数値・配点・順序そのままに再現した模試。問1は4択10問(1問3点)、問2〜問4は記述(二次遅れ要素の過渡応答、過渡特性の定義とRL回路のインディシャル応答、G(s)=100/(2+8s) の周波数特性・ナイキスト線図・ボード線図)。記述は紙に書いてから答えを見て○×をつける。",
+  "storageKey": "seigyo2_chukan_t9_kako2024_v1",
+  "pointsPerQ": 100,
+  "katex": true,
+  "tip": "<b>これは2024年度の本物の問題。90分・100点満点なので、時間を測り、問1から順に解く</b>(目安: 問1 約20分、問2 約10分、問3 約20分、問4 約35分)。配点は各問の見出し【2024 問○ ○点】に出る。問1は選択式(A.B.C.…は画面の記号、原本の番号は ①②… の方)。問2〜問4は<b>紙に書いてから「答えを見る」を押し、自分で○×</b>(関数電卓は使用可、角度は度、答えは有効数字3桁)。<br><b>用語</b>: <b>インパルス応答</b>=ごく短い衝撃(δ入力)を入れた時の出力、<b>インディシャル応答</b>=ステップ入力(0 から 1 に切り替える)を入れた時の出力、<b>ランプ応答</b>=一定の速さで増える入力 $r(t)=t$ に対する出力。いずれも「出力 $=\\mathcal L^{-1}[G(s)\\times$入力のラプラス変換$]$」で、入力のラプラス変換は順に $1,\\ 1/s,\\ 1/s^2$。<b>ベクトル軌跡</b>=$\\omega$ を $0\\to\\infty$ にしたときの $G(j\\omega)$ の複素平面上の軌跡。<br><b>答えの出所</b>: 原本の「解答」は採点済みの答案(○×・減点つき)で、先生の模範解答ではない。採点で○の答え・減点の指摘と、トラが解いた結果(sympy 検算)を突き合わせて作った。 図は原本の問題用紙から切り出している。",
+  "footer": "制御工学Ⅱ 2024年度後期中間試験(2024.12.4)の再現。問題文・配点・順序は原本どおり。解答は採点済みの答案と、トラによる検算(sympy・math)から。⚠️問1(5)③は原本の範囲の印字が手書きと重なって読みにくい(誤りの判定は変わらない)。問1の答えは採点済み答案の○×とトラの検算が全問一致。⚠️問2・問3(2)・問4(4)(5)は図を描く問いなので、答えは式から導いた文章と座標で示した。",
+  "sections": [
+    {
+      "id": "s1",
+      "no": "問1",
+      "title": "選択(10問・30点)",
+      "qs": [
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(1) 3点】</div><div>二次遅れ要素の<b>ランプ応答</b>を求める式として正しいのはどれですか。</div>",
+          "opts": [
+            "① $\\mathcal{L}^{-1}\\left[\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_n s+\\omega_n^2}\\cdot 1\\right]$",
+            "② $\\mathcal{L}^{-1}\\left[\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_n s+\\omega_n^2}\\cdot\\dfrac1s\\right]$",
+            "③ $\\mathcal{L}^{-1}\\left[\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_n s+\\omega_n^2}\\cdot\\dfrac1{s^2}\\right]$",
+            "④ $\\mathcal{L}^{-1}\\left[\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_n s+\\omega_n^2}\\cdot\\dfrac1{s^3}\\right]$"
+          ],
+          "ans": "③ $\\mathcal{L}^{-1}\\left[\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_n s+\\omega_n^2}\\cdot\\dfrac1{s^2}\\right]$",
+          "hint": "出力 $=\\mathcal L^{-1}[\\,G(s)\\times(\\text{入力のラプラス変換})\\,]$。ランプ入力 $r(t)=t$ のラプラス変換が $1,\\ 1/s,\\ 1/s^2,\\ 1/s^3$ のどれかを思い出す。",
+          "note": "答え: ③。<br>出力は $y(t)=\\mathcal L^{-1}[G(s)X(s)]$($X(s)$ は入力のラプラス変換)。ランプ(傾斜)入力 $r(t)=t$ のラプラス変換は $1/s^2$ なので ③。<br>① $X=1$ はインパルス入力 $\\delta(t)$ なのでインパルス応答。② $X=1/s$ は単位ステップ入力 $u(t)$ なのでインディシャル応答。④ $1/s^3$ は放物線入力 $t^2/2$ の変換で、ランプではない。",
+          "tag": "問1(1) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(2) 3点】</div><div>ゲイン定数が $K$ である<b>積分要素</b>のインパルス応答はどれですか。</div>",
+          "opts": [
+            "① $K\\cdot\\delta(t)$",
+            "② $K\\cdot u(t)$",
+            "③ $K\\cdot r(t)$",
+            "④ $\\dfrac{K}{T}\\varepsilon^{-\\frac tT}$"
+          ],
+          "ans": "② $K\\cdot u(t)$",
+          "hint": "積分要素は $G(s)=K/s$。インパルス入力のラプラス変換は $1$。$G(s)\\cdot 1=K/s$ を逆ラプラス変換する。",
+          "note": "答え: ②。<br>積分要素 $G(s)=\\dfrac Ks$。インパルス応答は $\\mathcal L^{-1}[\\dfrac Ks\\cdot1]=K\\,u(t)$($1/s$ の逆変換が単位ステップ $u(t)$)。②。<br>① $K\\delta(t)$ は比例要素のインパルス応答。③ $K\\,r(t)=Kt$ は積分要素の<b>インディシャル応答</b>(ステップ入力に対する出力)。④ $\\dfrac KT\\varepsilon^{-t/T}$ は一次遅れ要素 $\\dfrac{K}{1+Ts}$ のインパルス応答。",
+          "tag": "問1(2) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(3) 3点】</div><div>時間応答の対応関係として<b>正しくない</b>のはどれですか。</div>",
+          "opts": [
+            "① ランプ応答が $t-T\\left(u(t)-\\varepsilon^{-\\frac tT}\\right)$ である制御系のインパルス応答は $\\dfrac1T\\cdot\\varepsilon^{-\\frac tT}$ である。",
+            "② ランプ応答が $t-T\\left(u(t)-\\varepsilon^{-\\frac tT}\\right)$ である制御系のインディシャル応答は $u(t)-\\varepsilon^{-\\frac tT}$ である。",
+            "③ インパルス応答を1階積分するとインディシャル応答が得られる。ただし、積分定数を考慮する。",
+            "④ インディシャル応答を2階微分するとインパルス応答が得られる。"
+          ],
+          "ans": "④ インディシャル応答を2階微分するとインパルス応答が得られる。",
+          "hint": "3つの応答の関係は「インパルス → (積分) → インディシャル → (積分) → ランプ」。逆向きは微分。インディシャルからインパルスへ戻るのに微分が何回要るか数える。",
+          "note": "答え: ④。<br>時間応答は、入力が $\\delta(t)\\to u(t)\\to r(t)$ と1段ずつ積分されるので、応答も1回積分するごとに「インパルス → インディシャル → ランプ」と進む。逆に戻るには1回微分するごと。<br>④ × インディシャル応答からインパルス応答に戻るのは<b>1階</b>微分($u(t)$ を微分すると $\\delta(t)$ と同じ関係)。2階微分ではない。<br>① ○ 与えられたランプ応答($t\\ge0$)を2回微分すると $\\dfrac1T\\varepsilon^{-t/T}$。② ○ 1回微分すると $1-\\varepsilon^{-t/T}=u(t)-\\varepsilon^{-t/T}$(一次遅れ $\\dfrac1{1+Ts}$ のインディシャル応答)。③ ○ 積分すると定数が出るので「積分定数を考慮」と書いてある。(sympy で確認済み)",
+          "tag": "問1(3) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(4) 3点】</div><div>伝達関数と周波数伝達関数に関連する説明文として、<b>不適切</b>なのはどれですか。</div>",
+          "opts": [
+            "① $s$ 平面の横軸は $\\sigma$、縦軸は $j\\omega$ である。",
+            "② 伝達関数は $G(s)$ で表され、周波数伝達関数は $G(j\\omega)$ で表される。",
+            "③ 伝達関数は正弦波関数入力にのみ対応するが、周波数伝達関数は全ての関数入力に対応している。",
+            "④ 周波数伝達関数は、その中にゲイン及び位相を同時に含めて制御系の入出力の関係を表している。"
+          ],
+          "ans": "③ 伝達関数は正弦波関数入力にのみ対応するが、周波数伝達関数は全ての関数入力に対応している。",
+          "hint": "伝達関数 $G(s)$ は $s=\\sigma+j\\omega$ の関数、周波数伝達関数 $G(j\\omega)$ は $s$ に $j\\omega$(虚軸上の点)だけを入れたもの。どちらが「正弦波だけ」に対応するか考える。",
+          "note": "答え: ③。<br>③ × 逆。伝達関数 $G(s)$ はラプラス変換に基づくので、ステップ・ランプ・インパルスなど<b>どんな入力</b>にも使える。周波数伝達関数 $G(j\\omega)$ は $s=j\\omega$ とおいたもので、<b>正弦波入力</b>に対する定常応答だけを表す。<br>① ○ $s=\\sigma+j\\omega$ なので横軸(実軸)が $\\sigma$、縦軸(虚軸)が $j\\omega$。② ○ 記号のとおり。④ ○ $|G(j\\omega)|$ がゲイン(振幅比)、$\\angle G(j\\omega)$ が位相ずれで、1つの複素数にまとまっている。(第3回 p.20、第4回 p.7)",
+          "tag": "問1(4) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(5) 3点】</div><div>周波数特性の図式表示法に関して、<b>間違っている</b>のはどれですか。</div>",
+          "opts": [
+            "① ボード線図は、横軸に角周波数の常用対数、縦軸に位相とゲインのデシベル表示を設定し、周波数伝達関数変化を描く。",
+            "② ナイキスト線図は、角周波数を $-\\infty$ から $+\\infty$ に変化させた時の周波数伝達関数の変化を複素平面上に描いた線図である。",
+            "③ ベクトル軌跡は、角周波数を $-\\infty$ から $0$ に変化させた時の周波数伝達関数の変化を $s$ 平面上に描いた線図である。",
+            "④ ゲイン-位相線図は、横軸に位相、縦軸にゲインのデシベル表示を設定し、角周波数に伴う周波数伝達関数の変化を描く。"
+          ],
+          "ans": "③ ベクトル軌跡は、角周波数を $-\\infty$ から $0$ に変化させた時の周波数伝達関数の変化を $s$ 平面上に描いた線図である。",
+          "hint": "3つの図の違いは「$\\omega$ をどの範囲で動かすか」と「どの平面に描くか」。ベクトル軌跡は $\\omega=0\\to\\infty$、描く先は $G(j\\omega)$ の値を置く複素平面。",
+          "note": "答え: ③。<br>③ × ベクトル軌跡は角周波数を <b>$0$ から $\\infty$</b> に変化させたときの $G(j\\omega)$ の軌跡を、$G(j\\omega)$ の複素平面(実部-虚部の平面)に描く。$s$ 平面(極と零点を描く平面)ではない。<br>② ○ ナイキスト線図は $-\\infty\\to+\\infty$ の全部を描く(ベクトル軌跡の下半分と、実軸について対称な上半分の両方)。① ○ ボード線図は横軸が $\\log\\omega$、ゲイン(dB)と位相の2枚。④ ○ ゲイン-位相線図(ニコルス線図)は横軸が位相、縦軸がゲイン(dB)。<br>⚠️ 原本の③は手書きと重なって、範囲の印字(「$-\\infty$ から $0$」)が読みにくい。どう読んでも「$s$ 平面」の部分で誤りになる。",
+          "tag": "問1(5) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(6) 3点】</div><div><b>積分要素</b>の位相として適切なのはどれですか。</div>",
+          "opts": [
+            "① $-180^\\circ$",
+            "② $-90^\\circ$",
+            "③ $0^\\circ$",
+            "④ $90^\\circ$"
+          ],
+          "ans": "② $-90^\\circ$",
+          "hint": "積分要素は $G(s)=K/s$。$s=j\\omega$ を入れて、$1/j=-j$ から位相(偏角)を読む。",
+          "note": "答え: ②。<br>$G(j\\omega)=\\dfrac{K}{j\\omega}=-j\\dfrac K\\omega$。実部が $0$、虚部が負なので、位相は<b>$-90^\\circ$</b>(どの $\\omega$ でも一定)。②。<br>参考: 微分要素 $G=Ks$ は $+90^\\circ$(④)、比例要素 $G=K$ は $0^\\circ$(③)、$-180^\\circ$ は積分要素を2つつなげたもの。",
+          "tag": "問1(6) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(7) 3点】</div><div>一次遅れ要素の周波数特性に関して、<b>正しくない</b>説明はどれですか。</div>",
+          "opts": [
+            "① ベクトル軌跡は、$K/2$ を中心として、$K$ から $0$ に向かう半径 $K/2$ の円の下半分である。",
+            "② ナイキスト線図は、$K/2$ を中心として、$0$ から $K$ に向かう半径 $K/2$ の円の上半分である。",
+            "③ ボード線図の折点角周波数は、$1/T$ である。",
+            "④ ボード線図の位相特性は、$0\\sim-90$ [deg] で変化し、低角周波数では $0$ [deg]、高角周波数では $-90$ [deg] である。"
+          ],
+          "ans": "② ナイキスト線図は、$K/2$ を中心として、$0$ から $K$ に向かう半径 $K/2$ の円の上半分である。",
+          "hint": "$G(j\\omega)=\\dfrac{K}{1+j\\omega T}$ に $\\omega=0,\\ 1/T,\\ \\infty$ を入れて3点を出す。ナイキスト線図は $\\omega$ が負の側も含めて描くことを思い出す。",
+          "note": "答え: ②。<br>② × ナイキスト線図は $\\omega$ を $-\\infty\\to+\\infty$ に動かして描くので<b>円全体</b>(中心 $K/2$、半径 $K/2$)。「上半分だけ」は $\\omega<0$ の側の半分にすぎない。(授業のスライドでは、下半分だけがベクトル軌跡、円全体がナイキスト線図。第6回 p.8)<br>① ○ $\\omega=0$ で $K$、$\\omega=1/T$ で $\\dfrac K2-j\\dfrac K2$、$\\omega\\to\\infty$ で $0$。実軸上の $K$ から $0$ に向かう下半円。<br>③ ○ 折点は $\\omega T=1$ のところで $\\omega=1/T$。④ ○ 位相は $-\\tan^{-1}\\omega T$ で、$0^\\circ\\to-90^\\circ$。<br>(採点済みの答案でも ② が正解、④ と答えると×になっている。)",
+          "tag": "問1(7) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(8) 3点】</div><div>一次進み要素の周波数特性をボード線図の折れ線近似した場合の誤差に関して、<b>誤った</b>内容の説明文はどれですか。</div>",
+          "opts": [
+            "① 位相特性の最大誤差は、折点角周波数で生じる。",
+            "② ゲイン特性の最大誤差は、折点角周波数で生じる。",
+            "③ 位相特性の最大誤差は、$11.3$ [deg] である。",
+            "④ 位相特性が $45$ [deg] である時、位相特性の折れ線近似と真値では誤差がない。"
+          ],
+          "ans": "① 位相特性の最大誤差は、折点角周波数で生じる。",
+          "hint": "折れ線近似では、ゲインは折点 $1/T$ で折れ曲がる。位相は $\\dfrac1{5T}$ から $\\dfrac5T$ の間を直線でつなぐ。それぞれ、誤差が最も大きい点がどこかを考える。",
+          "note": "答え: ①。<br>① × 位相の折れ線は $\\omega=\\dfrac1{5T}$(真値 $\\tan^{-1}0.2=11.3^\\circ$ なのに折れ線は $0^\\circ$)と $\\omega=\\dfrac5T$($\\tan^{-1}5=78.7^\\circ$ なのに折れ線は $90^\\circ$)で最も大きく外れる。誤差が最大になるのは<b>折点 $1/T$ ではない</b>。<br>② ○ ゲインは折点 $1/T$ で、真値 $20\\log\\sqrt2=3.01$ dB に対し折れ線は $0$ dB なので最大誤差 3.01 dB。③ ○ 上のとおり最大 $11.3^\\circ$。④ ○ $\\omega=1/T$ で真値も折れ線も $45^\\circ$ なので誤差ゼロ($45^\\circ$ になるのは折点のとき)。<br>(第6回 p.9。採点済みの答案でも ① が正解。)",
+          "tag": "問1(8) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(9) 3点】</div><div>ゲイン定数が $10$、時定数が $20$ である<b>一次微分要素</b>の周波数伝達関数はどれですか。</div>",
+          "opts": [
+            "① $10\\cdot(1+j20\\omega)$",
+            "② $\\dfrac{j200\\omega}{20+j\\omega}$",
+            "③ $\\dfrac{j10\\omega}{0.05+j\\omega}$",
+            "④ $\\dfrac{j10\\omega}{1+j20\\omega}$"
+          ],
+          "ans": "③ $\\dfrac{j10\\omega}{0.05+j\\omega}$",
+          "hint": "一次微分要素は $G(s)=\\dfrac{KTs}{1+Ts}$。$K=10,\\ T=20,\\ s=j\\omega$ を入れ、分子と分母を $20$ で割って選択肢の形に合わせる。",
+          "note": "答え: ③。<br>一次微分要素 $G(s)=\\dfrac{KTs}{1+Ts}$ に $K=10,\\ T=20,\\ s=j\\omega$ を代入すると $\\dfrac{200\\,j\\omega}{1+j20\\omega}$。分子・分母を $20$ で割ると $\\dfrac{j10\\omega}{0.05+j\\omega}$。③。(sympy で ③ と一致を確認)<br>① $K(1+j\\omega T)$ は<b>一次進み</b>要素の形。② $\\dfrac{j200\\omega}{20+j\\omega}$ は分母の定数に $20$ を置いた誤りで、$T=0.05$ になってしまう。④ $\\dfrac{j10\\omega}{1+j20\\omega}$ は時定数は $20$ だが分子が $KT\\omega=200\\omega$ でなく $10\\omega$(ゲイン定数が $0.5$ になる)。",
+          "tag": "問1(9) 3点",
+          "noShuffle": true
+        },
+        {
+          "type": "single",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問1(10) 3点】</div><div>ゲイン定数が $K$ である<b>一次微分要素</b>のベクトル軌跡の概形として正しいのはどれですか。(図の ①〜④ は左から順。実軸上の $K$ は図中に記入されている。)</div>",
+          "opts": [
+            "① 図の ①",
+            "② 図の ②",
+            "③ 図の ③",
+            "④ 図の ④"
+          ],
+          "ans": "④ 図の ④",
+          "hint": "$G(j\\omega)=\\dfrac{jK\\omega T}{1+j\\omega T}$ を実部と虚部に分けるか、$\\omega=0,\\ 1/T,\\ \\infty$ の3点を代入して、始点・終点と上半面か下半面かを決める。",
+          "note": "答え: ④。<br>$G(j\\omega)=\\dfrac{jK\\omega T}{1+j\\omega T}=K\\dfrac{\\omega^2T^2+j\\omega T}{1+\\omega^2T^2}$。実部も虚部も $\\ge0$ なので<b>上半面</b>。$\\omega=0$ で原点、$\\omega=1/T$ で $\\dfrac K2+j\\dfrac K2$、$\\omega\\to\\infty$ で $K$。つまり原点から $K$ へ向かう、中心 $K/2$・半径 $K/2$ の上半円。矢印の向き(ω が増える向き)が $K$ に着くのは ④。<br>③ は同じ半円だが下半面で、$K$ から原点へ向かう→一次遅れ要素。① と ② は中心が原点付近で、半径が $K$ の円なので違う。",
+          "tag": "問1(10) 3点",
+          "noShuffle": true,
+          "svg": "<img src=\"/lessons/img/kakomon/seigyo-2024-q1-10.jpg\" alt=\"問1(10)の図(左から①〜④)\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "no": "問2",
+      "title": "二次遅れ要素の過渡応答(15点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問2 15点】</div><div>下表の(1)〜(5)に該当する二次遅れ要素の過渡応答を表す名称(用語)を<u>漢字</u>で書き、それぞれに対応する<b>インパルス応答波形</b>の概形を(1)〜(5)の番号を付して、特徴が分かるように<u>線種を変えて</u>図示しなさい。(@3×5=15)<table style=\"border-collapse:collapse;margin:6px 0\"><tr><th style=\"border:1px solid #888;padding:2px 10px\">条件</th><th style=\"border:1px solid #888;padding:2px 10px\">過渡応答状態の名称</th></tr><tr><td style=\"border:1px solid #888;padding:2px 10px\">$1<\\zeta$</td><td style=\"border:1px solid #888;padding:2px 10px\">(1)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 10px\">$\\zeta=1$</td><td style=\"border:1px solid #888;padding:2px 10px\">(2)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 10px\">$0<\\zeta<1$</td><td style=\"border:1px solid #888;padding:2px 10px\">(3)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 10px\">$\\zeta=0$</td><td style=\"border:1px solid #888;padding:2px 10px\">(4)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 10px\">$\\zeta<0$</td><td style=\"border:1px solid #888;padding:2px 10px\">(5)</td></tr></table><div style=\"font-size:12px;opacity:.8\">(横軸 $t$、縦軸 $g(t)$ の1枚のグラフに5本重ねて描く)</div></div>",
+          "answer": "<table style=\"border-collapse:collapse\"><tr><th style=\"border:1px solid #888;padding:2px 8px\">番号</th><th style=\"border:1px solid #888;padding:2px 8px\">名称</th><th style=\"border:1px solid #888;padding:2px 8px\">インパルス応答 $g(t)$ の形(例: 線種)</th></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">(1)</td><td style=\"border:1px solid #888;padding:2px 8px\"><b>過制動</b></td><td style=\"border:1px solid #888;padding:2px 8px\">$0$ から立ち上がり、山を1つだけ作って、振動せず $0$ へゆっくり戻る(例: 破線)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">(2)</td><td style=\"border:1px solid #888;padding:2px 8px\"><b>臨界制動</b></td><td style=\"border:1px solid #888;padding:2px 8px\">山を1つ作って振動せずに $0$ へ戻る。(1)より速く戻る(例: 一点鎖線)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">(3)</td><td style=\"border:1px solid #888;padding:2px 8px\"><b>不足制動</b>(減衰振動)</td><td style=\"border:1px solid #888;padding:2px 8px\">$0$ をはさんで正負に振動し、振幅が指数的に小さくなって $0$ に収まる(例: 点線)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">(4)</td><td style=\"border:1px solid #888;padding:2px 8px\"><b>持続振動</b></td><td style=\"border:1px solid #888;padding:2px 8px\">一定の振幅の正弦波 $K\\omega_n\\sin\\omega_nt$。減衰も増大もしない(例: 実線)</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">(5)</td><td style=\"border:1px solid #888;padding:2px 8px\"><b>発散振動</b></td><td style=\"border:1px solid #888;padding:2px 8px\">正負に振動しながら振幅が指数的に大きくなっていく(例: 二重線)</td></tr></table><div style=\"margin-top:6px\">共通: 二次遅れ要素のインパルス応答は $g(0)=0$(原点から出発)。</div>",
+          "hint": "インパルス応答 $g(t)=\\mathcal L^{-1}[G(s)]$。$G(s)$ の分母 $s^2+2\\zeta\\omega_ns+\\omega_n^2=0$ の2つの根(極)が、実根2つ / 重根 / 複素共役 / 純虚数 / 実部が正の複素共役、のどれになるかで波形が決まる。",
+          "note": "二次遅れ要素 $G(s)=\\dfrac{K\\omega_n^2}{s^2+2\\zeta\\omega_ns+\\omega_n^2}$ の極は $s=\\omega_n\\left(-\\zeta\\pm\\sqrt{\\zeta^2-1}\\right)$。インパルス応答は各条件で次のとおり。<br>(1) $1<\\zeta$: 異なる2つの負の実根。$g=\\dfrac{K\\omega_n}{2\\sqrt{\\zeta^2-1}}\\left(\\varepsilon^{\\omega_n(-\\zeta+\\sqrt{\\zeta^2-1})t}-\\varepsilon^{\\omega_n(-\\zeta-\\sqrt{\\zeta^2-1})t}\\right)$ → 山1つで戻る。<br>(2) $\\zeta=1$: 重根 $-\\omega_n$。$g=K\\omega_n^2\\,t\\,\\varepsilon^{-\\omega_nt}$。<br>(3) $0<\\zeta<1$: 実部が負の複素共役根。$g=\\dfrac{K\\omega_n}{\\sqrt{1-\\zeta^2}}\\varepsilon^{-\\zeta\\omega_nt}\\sin\\left(\\omega_n\\sqrt{1-\\zeta^2}\\,t\\right)$。<br>(4) $\\zeta=0$: 純虚数根 $\\pm j\\omega_n$。$g=K\\omega_n\\sin\\omega_nt$。<br>(5) $\\zeta<0$: 実部が正の複素共役根。(3)と同じ式だが $-\\zeta\\omega_n>0$ なので指数が増大する。<br>(sympy で (1)〜(5) の式を確認済み。表5.1・第2回 p.19。⚠️波形は図なので、原本の答案の線種・描き方は手書きの採点しか手がかりがない。上の記述は式から導いた)",
+          "tag": "問2 15点",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "no": "問3",
+      "title": "過渡特性・RL回路のインディシャル応答(14点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問3(1) 5点】</div><div>過渡特性に関する以下の各設問に答えなさい。(@5+@9=14)<br>(1) 過渡特性の定量的な指標である ① 立ち上がり時間、② 遅延時間、③ 整定時間、④ 行き過ぎ時間、⑤ 最大行き過ぎ量 の定義について書きなさい。</div>",
+          "answer": "① <b>立ち上がり時間</b> $T_r$: 応答が最終値(定常値)の $10\\%$ から $90\\%$ に達するまでの時間。<br>② <b>遅延時間</b> $T_d$: 応答が時刻 $0$ から最終値の $50\\%$ に達するまでの時間。<br>③ <b>整定時間</b> $T_s$: 応答が時刻 $0$ から最終値の許容範囲($\\pm5\\%$ または $\\pm2\\%$)に<b>入り、以後その範囲に収まり続ける</b>までの時間。<br>④ <b>行き過ぎ時間</b> $T_p$: 応答が時刻 $0$ から最終値を超えて<b>最大値に達する</b>までの時間。<br>⑤ <b>最大行き過ぎ量</b> $P_m$: 応答が最終値を超えて示した最大値と最終値との差(振幅差。最終値に対する割合 $\\%$ で表すこともある)。",
+          "hint": "5つとも「何を基準に、どこからどこまでの時間(または量)か」を答える。①②③ は最終値を $100\\%$ として何 $\\%$ か。④⑤ は最大値(山の頂上)に関係する。",
+          "note": "覚え方: <b>立ち上がり</b>=10→90%、<b>遅延</b>=50%、<b>整定</b>=許容範囲(±5%)に入って出ない、<b>行き過ぎ時間</b>=頂上までの時間、<b>最大行き過ぎ量</b>=頂上の高さ(最終値を超えた分)。時間はいずれも時刻 $0$ から測る。<br>よくある不足: ③ を「定常状態になるまでの時間」とだけ書く(許容範囲 $\\pm5\\%$ に入って出ない、が要る)、⑤ を「大きくなるところ」と書く(量=差である)。(例題で学ぶ p.104 図7.1。許容範囲は ±5% を採用。2023年度の問3の設問文が ±5% と書いてあるのに合わせた)",
+          "tag": "問3(1) 5点",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問3(2) 9点】</div><div>(2) 以下に示す電気回路の入出力電圧の関係を表す伝達関数を求めなさい。つぎに、その伝達関数を用いて、<b>インディシャル応答</b>を求め、それをグラフとして図示しなさい。(@9)</div>",
+          "answer": "回路: $v_i=Ri+L\\dfrac{di}{dt}$、$v_o=L\\dfrac{di}{dt}$。ラプラス変換(初期値 $0$): $V_i(s)=(R+Ls)I(s)$、$V_o(s)=LsI(s)$。<br>伝達関数: $\\boxed{G(s)=\\dfrac{V_o(s)}{V_i(s)}=\\dfrac{Ls}{R+Ls}}$ $\\left(=\\dfrac{Ts}{1+Ts},\\ T=\\dfrac LR\\right)$(一次微分要素)<br>インディシャル応答: $y(t)=\\mathcal L^{-1}\\left[G(s)\\cdot\\dfrac1s\\right]=\\mathcal L^{-1}\\left[\\dfrac{L}{R+Ls}\\right]=\\mathcal L^{-1}\\left[\\dfrac{1}{s+R/L}\\right]$<br>$\\boxed{y(t)=\\varepsilon^{-\\frac RLt}\\,u(t)}$<br>グラフ: $t=0$ で $1$ から始まり、指数関数的に $0$ へ減っていく。$t=T=\\dfrac LR$ で $\\varepsilon^{-1}\\fallingdotseq0.368$、$t=3T$ でほぼ $0.05$ 以下。縦軸の最大値は $1$、定常値は $0$。",
+          "hint": "電流 $i$ を通して回路の式を2本立てる(入力側と出力側のコイル電圧)。ラプラス変換して割り算 $V_o/V_i$ で $I$ を消す。インディシャル応答は $G(s)\\times\\dfrac1s$ を逆ラプラス変換。",
+          "note": "手順: ① 回路の式(キルヒホッフ) → ② ラプラス変換 → ③ $V_o/V_i$ で $I$ が約分されて $G(s)$ → ④ ステップ入力 $1/s$ を掛けて部分分数 → ⑤ 逆変換。<br>注意: 分子の $s$ を落として $\\dfrac{L}{R+Ls}$ としない(それは一次遅れ要素の形)。出力はコイルの電圧なので、直流(定常)では電圧が $0$ になる = 応答が $1$ から $0$ に落ちる。<br>部分分数の途中: $\\dfrac{L}{R+Ls}=\\dfrac{1}{s+R/L}$ なので、$s$ の係数を $1$ にそろえるのがコツ。(sympy で逆変換 $\\varepsilon^{-Rt/L}$ を確認済み)",
+          "tag": "問3(2) 9点",
+          "svg": "<img src=\"/lessons/img/kakomon/seigyo-2024-q3.jpg\" alt=\"問3(2)の回路図\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "no": "問4",
+      "title": "一次遅れ系の周波数特性(41点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問4(1) 9点】</div><div>伝達関数が $G(s)=\\dfrac{100}{2+8s}$ である制御系に関連して、以下の各設問に答えなさい。(@9+@4×2+@12×2=41)<br>(1) $8$ [cm] を $1,2,\\cdots,9,10$ の1桁に対応した<b>常用対数の計算</b>をし、その値を用いて直線上に(ボード線図の横軸に用いられる)<b>対数目盛</b>を作成しなさい。</div>",
+          "answer": "$8\\,\\text{cm}$ が1桁(1→10)なので、数 $n$ の位置は左端から $8\\log_{10}n$ [cm]。<br><table style=\"border-collapse:collapse\"><tr><th style=\"border:1px solid #888;padding:2px 6px\">$n$</th><th style=\"border:1px solid #888;padding:2px 6px\">1</th><th style=\"border:1px solid #888;padding:2px 6px\">2</th><th style=\"border:1px solid #888;padding:2px 6px\">3</th><th style=\"border:1px solid #888;padding:2px 6px\">4</th><th style=\"border:1px solid #888;padding:2px 6px\">5</th><th style=\"border:1px solid #888;padding:2px 6px\">6</th><th style=\"border:1px solid #888;padding:2px 6px\">7</th><th style=\"border:1px solid #888;padding:2px 6px\">8</th><th style=\"border:1px solid #888;padding:2px 6px\">9</th><th style=\"border:1px solid #888;padding:2px 6px\">10</th></tr><tr><td style=\"border:1px solid #888;padding:2px 6px\">$\\log_{10}n$</td><td style=\"border:1px solid #888;padding:2px 6px\">0.0000</td><td style=\"border:1px solid #888;padding:2px 6px\">0.3010</td><td style=\"border:1px solid #888;padding:2px 6px\">0.4771</td><td style=\"border:1px solid #888;padding:2px 6px\">0.6021</td><td style=\"border:1px solid #888;padding:2px 6px\">0.6990</td><td style=\"border:1px solid #888;padding:2px 6px\">0.7782</td><td style=\"border:1px solid #888;padding:2px 6px\">0.8451</td><td style=\"border:1px solid #888;padding:2px 6px\">0.9031</td><td style=\"border:1px solid #888;padding:2px 6px\">0.9542</td><td style=\"border:1px solid #888;padding:2px 6px\">1.0000</td></tr><tr><td style=\"border:1px solid #888;padding:2px 6px\">位置 [cm]</td><td style=\"border:1px solid #888;padding:2px 6px\">0.00</td><td style=\"border:1px solid #888;padding:2px 6px\">2.41</td><td style=\"border:1px solid #888;padding:2px 6px\">3.82</td><td style=\"border:1px solid #888;padding:2px 6px\">4.82</td><td style=\"border:1px solid #888;padding:2px 6px\">5.59</td><td style=\"border:1px solid #888;padding:2px 6px\">6.23</td><td style=\"border:1px solid #888;padding:2px 6px\">6.76</td><td style=\"border:1px solid #888;padding:2px 6px\">7.22</td><td style=\"border:1px solid #888;padding:2px 6px\">7.63</td><td style=\"border:1px solid #888;padding:2px 6px\">8.00</td></tr></table><div style=\"margin-top:6px\">直線を引き、左端を $1$($0$ cm)、右端を $10$($8$ cm)として、上の位置に目盛と数字を記入する。目盛は右へ行くほど詰まる(等間隔ではない)。</div>",
+          "hint": "対数目盛は「$n$ の位置 = 1桁の長さ × $\\log_{10}n$」。$n=2,3,5$ の $\\log_{10}$ は覚えておくか電卓で出す($\\log_{10}2=0.3010$)。$4,6,8,9$ は $2,3$ の組み合わせでも出せる。",
+          "note": "$\\log_{10}4=2\\log_{10}2$、$\\log_{10}6=\\log_{10}2+\\log_{10}3$、$\\log_{10}8=3\\log_{10}2$、$\\log_{10}9=2\\log_{10}3$。位置は $8\\times$ 常用対数。<br>$10$ の位置が丁度 $8$ cm になるのが検算(右端と一致しなければ計算違い)。電卓 fx-375ES A で $\\log$ ボタンから出せる。(math で確認済み)",
+          "tag": "問4(1) 9点",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問4(2) 4点】</div><div>(2) 周波数伝達関数を示しなさい。</div>",
+          "answer": "$G(s)=\\dfrac{100}{2+8s}$ の $s$ に $j\\omega$ を代入し、分子分母を $2$ で割る。<br>$\\boxed{G(j\\omega)=\\dfrac{100}{2+j8\\omega}=\\dfrac{50}{1+j4\\omega}}$<br>実部と虚部に分けると $G(j\\omega)=\\dfrac{50(1-j4\\omega)}{1+16\\omega^2}=\\dfrac{50-j200\\omega}{1+16\\omega^2}$。",
+          "hint": "$s\\to j\\omega$ を代入する。次に、一次遅れ要素の標準形 $\\dfrac{K}{1+j\\omega T}$ になるよう分母の定数項を $1$ にする。",
+          "note": "分母の定数項を $1$ にするため分子分母を $2$ で割る($100/2=50$、$8/2=4$)。$K=50$、$T=4$。<br>実部・虚部が必要な場面(次の問4(4) のナイキスト線図)に備えて、共役複素数 $1-j4\\omega$ を分子分母に掛けて分母を実数にした形も覚えておく。(sympy で確認済み)",
+          "tag": "問4(2) 4点",
+          "check": true
+        },
+        {
+          "type": "numeric",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問4(3) 4点】</div><div>(3) <b>単位を含めた折点角周波数の値</b>と、<b>ゲイン定数の値</b>を示しなさい。(折点角周波数は rad/s、有効数字3桁)</div>",
+          "parts": [
+            {
+              "ans": 0.25,
+              "unit": "rad/s",
+              "abs": 0.0015,
+              "label": "折点角周波数 $\\omega_c$"
+            },
+            {
+              "ans": 50,
+              "unit": "",
+              "abs": 0.3,
+              "label": "ゲイン定数 $K$"
+            }
+          ],
+          "hint": "周波数伝達関数を $\\dfrac{K}{1+j\\omega T}$ の形にすると、折点角周波数は $\\omega_c=\\dfrac1T$。ゲイン定数 $K$ は $\\omega=0$ での $|G|$。",
+          "note": "$G(j\\omega)=\\dfrac{50}{1+j4\\omega}$ より $K=50$、$T=4$ s。折点角周波数 $\\omega_c=\\dfrac1T=\\dfrac14=0.250$ rad/s($\\omega_cT=1$ となる $\\omega$)。<br>$K=50$ は、元の式の直流ゲイン $\\dfrac{100}{2}=50$ と同じ。(採点済み答案では ω=0.25 rad/s、K=50 が○)",
+          "reveal": [
+            "$G(j\\omega)=\\dfrac{50}{1+j4\\omega}$ → $K=50$、$T=4$",
+            "$\\omega_c=\\dfrac1T=0.250$ rad/s"
+          ],
+          "tag": "問4(3) 4点"
+        },
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問4(4) 12点】</div><div>(4) この制御系の<b>ナイキスト線図</b>の概形をできるだけ精確に描きなさい。ただし、特徴的な<u>最低4個所の角周波数と座標の値</u>を具体的に示しなさい。(@12)</div>",
+          "answer": "$G(j\\omega)=\\dfrac{50-j200\\omega}{1+16\\omega^2}$($\\text{Re}=\\dfrac{50}{1+16\\omega^2}$、$\\text{Im}=\\dfrac{-200\\omega}{1+16\\omega^2}$)。軌跡は<b>中心 $(25,\\,0)$、半径 $25$ の円</b>(検算: $(\\text{Re}-25)^2+\\text{Im}^2=625$)。<br><table style=\"border-collapse:collapse\"><tr><th style=\"border:1px solid #888;padding:2px 8px\">$\\omega$ [rad/s]</th><th style=\"border:1px solid #888;padding:2px 8px\">(Re, Im)</th></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$0$</td><td style=\"border:1px solid #888;padding:2px 8px\">$(50,\\ 0)$ 出発点</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$0.125$</td><td style=\"border:1px solid #888;padding:2px 8px\">$(40,\\ -20)$</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$0.25$(折点 $1/T$)</td><td style=\"border:1px solid #888;padding:2px 8px\">$(25,\\ -25)$ 円の一番下</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$0.5$</td><td style=\"border:1px solid #888;padding:2px 8px\">$(10,\\ -20)$</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$1$</td><td style=\"border:1px solid #888;padding:2px 8px\">$(2.94,\\ -11.8)$</td></tr><tr><td style=\"border:1px solid #888;padding:2px 8px\">$\\infty$</td><td style=\"border:1px solid #888;padding:2px 8px\">$(0,\\ 0)$ 原点に近づく</td></tr></table><div style=\"margin-top:6px\">$\\omega=0\\to\\infty$ で下半円($(50,0)$ から $(0,0)$ へ、矢印は原点向き)。ナイキスト線図は $\\omega=-\\infty\\to\\infty$ なので、$\\omega<0$ の側は実軸について対称な<b>上半円</b>になり、これも描いて<b>円全体</b>にする(例: $\\omega=-0.25$ で $(25,\\ +25)$)。</div>",
+          "hint": "実部 $\\dfrac{50}{1+16\\omega^2}$ と虚部 $\\dfrac{-200\\omega}{1+16\\omega^2}$ に $\\omega$ を代入して表にする。$\\omega=0$、折点 $1/T=0.25$、$\\omega\\to\\infty$ は必ず入れる。一次遅れ要素の軌跡は「中心 $K/2$、半径 $K/2$ の円」。",
+          "note": "一次遅れ要素 $\\dfrac{K}{1+j\\omega T}$ の軌跡は中心 $K/2$、半径 $K/2$ の円($K=50$ なので中心 $25$、半径 $25$)。折点 $\\omega=1/T$ では $\\dfrac K2(1-j)=25-j25$ で、位相 $-45^\\circ$、ゲイン $\\dfrac{K}{\\sqrt2}=35.4$。<br>ナイキスト線図は $\\omega$ が負の部分も含むので円全体。下半円だけで終わると減点(採点済み答案では、下半円だけで部分点だった)。表の値は sympy で全部確認済み。",
+          "tag": "問4(4) 12点",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "<div style='font-weight:700;margin-bottom:4px'>【2024 問4(5) 12点】</div><div>(5) この制御系の<b>ボード線図</b>を<b>折れ線近似</b>により解答用紙3枚目にできるだけ精確に描きなさい。ボード線図には、特徴的な角周波数の値やゲイン特性の傾きなどを明示しなさい。(@12)</div>",
+          "answer": "$G(j\\omega)=\\dfrac{50}{1+j4\\omega}$($K=50$、$T=4$、折点 $\\omega_c=0.25$ rad/s)。<br><b>ゲイン特性</b>(縦軸 dB):<br>・低角周波数: 水平線 $20\\log_{10}50=\\mathbf{34.0}$ dB($\\omega<0.25$)<br>・折点 $\\omega=0.25$ rad/s で折れ曲がる<br>・高角周波数: $\\mathbf{-20}$ dB/dec の直線($\\omega=2.5$ で $14.0$ dB、$\\omega=25$ で $-6.0$ dB、$\\omega=1$ で約 $22.0$ dB)<br>・(真値は折点で $34.0-3.01=31.0$ dB。折れ線近似との最大誤差 $3.01$ dB)<br><b>位相特性</b>(縦軸 度):<br>・$\\omega\\le\\dfrac1{5T}=0.05$ rad/s: $0^\\circ$ の水平線<br>・$\\omega\\ge\\dfrac5T=1.25$ rad/s: $-90^\\circ$ の水平線<br>・$0.05\\sim1.25$ rad/s の間を直線(片対数で)でつなぐ。折点 $0.25$ で $-45^\\circ$ を通る<br>・(真値は $-\\tan^{-1}4\\omega$、折れ線との最大誤差は $0.05$ と $1.25$ での $11.3^\\circ$)<br>横軸は常用対数目盛の $\\omega$($0.01$〜$10$ rad/s 程度)、上段にゲイン、下段に位相の2枚を縦に並べて描く。",
+          "hint": "$20\\log_{10}K$ で低域のゲイン(dB)が決まる。折点 $1/T$ からゲインは $-20$ dB/dec(1桁で $-20$ dB)。位相は $\\dfrac1{5T}$ から $\\dfrac5T$ まで直線で $0^\\circ\\to-90^\\circ$。",
+          "note": "作図の手順: ① $K=50\\to20\\log50=34.0$ dB の水平線 → ② 折点 $0.25$ rad/s → ③ そこから $-20$ dB/dec → ④ 位相の折点 $0.05$ と $1.25$ rad/s を求めて、$0^\\circ$ から $-90^\\circ$ へ斜めの線。<br>ゲインは「$\\omega$ が $10$ 倍で $-20$ dB」で座標を決める。位相の斜めの線は、折点 $0.25$ の前後 $1/5$ 倍と $5$ 倍(0.05〜1.25)で $0^\\circ\\to-90^\\circ$。(第6回 p.9、p.12。値は math で確認済み)",
+          "tag": "問4(5) 12点",
+          "check": true
+        }
+      ]
+    }
+  ],
+  "order": 9
+}
