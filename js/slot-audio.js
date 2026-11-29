@@ -6,7 +6,7 @@
     'telop', 'cutin', 'stepup', 'push_appear', 'push_press', 'battle_hit', 'kyuin', 'gako', 'blackout', 'freeze',
     'uwanose_small', 'uwanose_big', 'seven_get', 'heartbeat', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare', 'premium', 'kiwami_fanfare',
     'parry', 'magic_fire', 'magic_ice', 'magic_thunder', 'ally_in',
-    'coin', 'thunder', 'herd', 'crack', 'shatter', 'timestop', 'countdown_zero', 'pencil', 'notif', 'page'];
+    'coin', 'thunder', 'herd', 'crack', 'shatter', 'timestop', 'countdown', 'countdown_zero', 'pencil', 'notif', 'page'];
   var BGMS = ['bgm_at', 'bgm_kiwami', 'bgm_special'];
   var KEY = 'slotAudio';
 
@@ -164,7 +164,20 @@
     crack: function (d, t) { noise(d, t, 0.05, 0.6, { f: 4500, ftype: 'highpass' }); noise(d, t + 0.04, 0.08, 0.4, { f: 2500, ftype: 'bandpass', q: 3 }); tone(d, t, 1800, 0.04, 'square', 0.12, { end: 900 }); },
     shatter: function (d, t) { noise(d, t, 0.6, 0.6, { f: 6000, fend: 1500, ftype: 'highpass' }); for (var i = 0; i < 6; i++) tone(d, t + 0.05 + i * 0.05, 3000 + i * 400, 0.12, 'sine', 0.08); tone(d, t, 90, 0.4, 'sine', 0.4, { end: 40 }); },
     timestop: function (d, t) { tone(d, t, 880, 0.6, 'sine', 0.25, { end: 55 }); tone(d, t, 1320, 0.5, 'triangle', 0.1, { end: 80 }); noise(d, t, 0.3, 0.2, { f: 3000, fend: 100 }); },
-    countdown_zero: function (d, t) { tone(d, t, 988, 0.12, 'square', 0.16); tone(d, t + 0.14, 1976, 0.3, 'sine', 0.2); },
+    // 先読みカウントダウン: 鼓動（ドクン）＋カチッ。o.n が小さいほど高く・大きく
+    countdown: function (d, t, o) {
+      var n = Math.max(1, Math.min(5, (o && o.n) | 0 || 3)), k = 5 - n, v = 0.5 + k * 0.12, f = 880 * Math.pow(2, k * 3 / 12);
+      tone(d, t, 75 + k * 6, 0.13, 'sine', v, { end: 40 }); tone(d, t + 0.17, 66 + k * 6, 0.15, 'sine', v * 0.8, { end: 36 });
+      tone(d, t, f, 0.05, 'square', 0.08 + k * 0.025); noise(d, t, 0.03, 0.2 + k * 0.06, { f: 3000 + k * 700, ftype: 'highpass' });
+      if (n <= 2) tone(d, t + 0.02, f * 2, 0.22, 'sine', 0.06 + (2 - n) * 0.05, { vib: [9, 14] });
+    },
+    // 0: ドン＋上へ駆け上がる音＋きらっとした和音（はじける）
+    countdown_zero: function (d, t) {
+      tone(d, t, 110, 0.6, 'sine', 0.7, { end: 30 }); noise(d, t, 0.5, 0.5, { f: 2500, fend: 120 });
+      tone(d, t, 300, 0.35, 'sawtooth', 0.14, { end: 2400 });
+      [1319, 1661, 1976, 2637].forEach(function (f, i) { tone(d, t + 0.28 + i * 0.02, f, 0.6, 'sine', 0.1, { vib: [6, 8] }); });
+      noise(d, t + 0.28, 0.6, 0.25, { f: 7000, fend: 3000, ftype: 'highpass' });
+    },
     pencil: function (d, t) { noise(d, t, 0.02, 0.35, { f: 3500, ftype: 'bandpass', q: 6 }); tone(d, t, 2400, 0.02, 'square', 0.08); },
     notif: function (d, t, o) { var p = Math.pow(2, (((o && o.pitch) | 0)) / 12); tone(d, t, 1568 * p, 0.09, 'sine', 0.22); tone(d, t + 0.09, 2093 * p, 0.18, 'sine', 0.22); },
     page: function (d, t) { noise(d, t, 0.18, 0.35, { f: 2500, fend: 6000, ftype: 'bandpass', q: 1 }); },

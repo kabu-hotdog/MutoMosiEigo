@@ -112,7 +112,7 @@
     // 先読みカウントダウン（サーバーの cue.countdown: 3..0）
     if (c.cue && typeof c.cue.countdown === 'number') {
       var n = Math.max(0, Math.min(9, c.cue.countdown | 0));
-      h.add(out, 'lever', { type: 'countdown', n: n, color: 0, sound: n === 0 ? 'countdown_zero' : null });
+      h.add(out, 'lever', { type: 'countdown', n: n, color: 0, sound: n === 0 ? 'countdown_zero' : 'countdown' });
     }
     if (rng() < AMB[H]) {
       var a = ambient(c, rng);

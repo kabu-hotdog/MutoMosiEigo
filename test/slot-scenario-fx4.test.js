@@ -79,13 +79,13 @@ test('追加演出: AT 中・継続チャレンジ・決定フェーズ・バト
   }
 });
 
-test('先読みカウントダウン: cue.countdown があればレバーで数字（0 は音つき）', () => {
+test('先読みカウントダウン: cue.countdown があればレバーで数字（毎回音つき・0 は別の音）', () => {
   const rng = seeded(33);
   for (const n of [3, 2, 1, 0]) {
     const sc = S.build({ mode: 'normal', heat: 1, koyaku: 'miss', cue: { heat: 1, countdown: n }, events: [] }, rng);
     const c = sc.lever.filter(s => s.type === 'countdown');
     assert.equal(c.length, 1); assert.equal(c[0].n, n); assert.equal(c[0].block, false);
-    assert.equal(c[0].sound, n === 0 ? 'countdown_zero' : null);
+    assert.equal(c[0].sound, n === 0 ? 'countdown_zero' : 'countdown');
   }
   assert.equal(S.build({ mode: 'normal', heat: 1, koyaku: 'miss', cue: { heat: 1 }, events: [] }, rng).lever.filter(s => s.type === 'countdown').length, 0);
 });

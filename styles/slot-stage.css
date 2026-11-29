@@ -596,9 +596,67 @@
 .bgprop.k-star.c2 i{background:linear-gradient(90deg,#c8ffd8,rgba(40,200,90,0));box-shadow:0 0 8px var(--h2)}
 @keyframes star{from{transform:rotate(-30deg) translateX(60px);opacity:0}20%{opacity:1}to{transform:rotate(-30deg) translateX(-220px);opacity:0}}
 #lever.coin-glint .lv-base{box-shadow:0 0 10px 3px #ffe58a,inset 0 1px 0 rgba(255,255,255,.6)}
-.cdown{position:absolute;right:8px;bottom:6px;min-width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;color:#fff;font-weight:900;font-size:.85rem;line-height:18px;text-align:center;pointer-events:none}
-.cdown.tick{animation:pop calc(350ms / var(--slot-speed,1))}
-.cdown.zero{background:#fff;color:#111;box-shadow:0 0 12px #fff}
+/* 先読みカウントダウン（js/slot-stage-fx4.js）: 数字ごとの色 --cdc・光 --cdg・鼓動の速さ --cdp */
+.cdbig,.cdown{--cdc:#fff;--cdg:rgba(255,255,255,.8);--cdp:1300ms}
+.cdbig.n5{--cdc:#fff;--cdg:rgba(255,255,255,.75);--cdp:1400ms}
+.cdbig.n4,.cdown.n4{--cdc:#fff6b0;--cdg:rgba(255,236,120,.8);--cdp:1200ms}
+.cdbig.n3,.cdown.n3{--cdc:#ffe14d;--cdg:rgba(255,210,0,.9);--cdp:950ms}
+.cdbig.n2,.cdown.n2{--cdc:#ff9a2e;--cdg:rgba(255,120,0,.95);--cdp:650ms}
+.cdbig.n1,.cdown.n1{--cdc:#ff3b30;--cdg:rgba(255,30,20,1);--cdp:400ms}
+.cdbig.n0{--cdc:#fff;--cdg:rgba(255,255,255,1)}
+.cdbig{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;transform:translate(-50%,-50%);will-change:transform,opacity;
+  font:900 128px/1 system-ui,sans-serif;color:var(--cdc);-webkit-text-stroke:3px rgba(0,0,0,.55);paint-order:stroke fill;
+  text-shadow:0 0 14px var(--cdg),0 0 34px var(--cdg),0 0 60px var(--cdg);
+  animation:cdbig calc(1000ms / var(--slot-speed,1)) cubic-bezier(.3,.7,.4,1) forwards}
+.cdbig b{display:block;font:inherit}
+.cdbig.n2,.cdbig.n1{font-size:140px}
+/* 数字の後ろ: 暗い円（明るい背景でも数字が浮く）と、数字の色の輪が広がる */
+.cdbig::before{content:'';position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(0,0,0,.6) 0,rgba(0,0,0,.4) 38%,rgba(0,0,0,0) 70%);animation:cdbg calc(1000ms / var(--slot-speed,1)) linear forwards}
+.cdbig::after{content:'';position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;z-index:-1;
+  border:4px solid var(--cdc);box-shadow:0 0 16px var(--cdg),inset 0 0 12px var(--cdg);opacity:0;animation:cdring1 calc(600ms / var(--slot-speed,1)) ease-out calc(90ms / var(--slot-speed,1)) forwards}
+.cdbig.n0::before{animation-duration:calc(500ms / var(--slot-speed,1))}
+.cdbig.n0::after{display:none}
+@keyframes cdbg{0%,60%{opacity:1}100%{opacity:0}}
+@keyframes cdring1{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.cdbig.n1 b{animation:cdjit calc(90ms / var(--slot-speed,1)) linear 6}
+@keyframes cdbig{
+  0%{transform:translate(-50%,-50%) scale(3.2);opacity:0;filter:blur(6px)}
+  12%{transform:translate(-50%,-50%) scale(.82);opacity:1;filter:none}
+  20%{transform:translate(-50%,-50%) scale(1.14)}
+  28%{transform:translate(-50%,-50%) scale(1)}
+  66%{transform:translate(-50%,-50%) scale(1);opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px))) scale(.36);opacity:.85}}
+@keyframes cdjit{0%,100%{transform:none}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+/* 0: 大きく出てからはじける＋衝撃波の輪 */
+.cdbig.n0{font-size:150px;animation:cdzero calc(1100ms / var(--slot-speed,1)) cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes cdzero{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+  25%{transform:translate(-50%,-50%) scale(.95);opacity:1}40%{transform:translate(-50%,-50%) scale(1);opacity:1}70%{transform:translate(-50%,-50%) scale(1.9);opacity:.8}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}
+.cdwave{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;z-index:5;pointer-events:none;
+  border:5px solid #fff;box-shadow:0 0 18px #fff,inset 0 0 14px #fff;opacity:0;will-change:transform,opacity;
+  animation:cdwave calc(750ms / var(--slot-speed,1)) cubic-bezier(.2,.7,.3,1) calc(400ms / var(--slot-speed,1)) forwards}
+.cdwave.w2{border-color:#ffe14d;box-shadow:0 0 18px #ffb000;animation-delay:calc(530ms / var(--slot-speed,1))}
+@keyframes cdwave{0%{transform:scale(.4);opacity:1}100%{transform:scale(9);opacity:0}}
+/* 隅のバッジ（左の真ん中・HP バーや天井表示と重ならない）。大きい数字が着いたところで出て、ゆっくり鼓動する */
+.cdown{position:absolute;left:10px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;z-index:5;pointer-events:none;
+  background:radial-gradient(circle at 50% 40%,rgba(40,20,0,.75),rgba(0,0,0,.85));border:2px solid var(--cdc);color:var(--cdc);
+  display:flex;align-items:center;justify-content:center;font:900 1.45rem/1 system-ui,sans-serif;text-shadow:0 0 8px var(--cdg);
+  box-shadow:0 0 10px var(--cdg),inset 0 0 8px var(--cdg);
+  animation:cdin calc(250ms / var(--slot-speed,1)) ease-out calc(900ms / var(--slot-speed,1)) backwards,cdpulse var(--cdp) ease-in-out calc(1150ms / var(--slot-speed,1)) infinite}
+.cdown::before{content:'';position:absolute;inset:-7px;border-radius:50%;border:2px solid var(--cdc);box-shadow:0 0 12px var(--cdg);opacity:.7;
+  animation:cdring var(--cdp) ease-out calc(1150ms / var(--slot-speed,1)) infinite}
+.cdown.n2,.cdown.n1{box-shadow:0 0 16px 2px var(--cdg),inset 0 0 10px var(--cdg)}
+.cdown.n1{width:44px;height:44px;margin-top:-22px;font-size:1.6rem}
+@keyframes cdin{from{transform:scale(1.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes cdpulse{0%,100%{transform:none}14%{transform:scale(1.16)}28%{transform:scale(.98)}42%{transform:scale(1.08)}}
+@keyframes cdring{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .cdbig,.cdbig.n0{animation:cdfade calc(800ms / var(--slot-speed,1)) ease-in forwards!important;filter:none!important}
+  .cdbig b,.cdbig::after,.cdwave,.cdown,.cdown::before{animation:none!important}
+  .cdbig::after{display:none}
+  .cdwave{display:none}
+}
+@keyframes cdfade{0%,60%{opacity:1}100%{opacity:0}}
 .herd{position:absolute;inset:0;pointer-events:none}
 .herd i{position:absolute;right:-40px;font-style:normal;font-size:24px;line-height:1;will-change:transform;animation:herd calc(1100ms / var(--slot-speed,1)) linear forwards}
 .herd.c4 i{filter:drop-shadow(0 0 4px #ffc61a)}

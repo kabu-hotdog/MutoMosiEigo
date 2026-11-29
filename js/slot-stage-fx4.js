@@ -43,15 +43,32 @@
     var a = $('#lcd-ava'); if (!a) return;
     for (var k = 0; k < Math.max(1, Math.min(2, s.n | 0)); k++) { restart(a, 'jump', 520); snd('navi', { pitch: k, volume: 0.35 }); await x.sleep(560); }
   });
-  // ── 8-5 先読みカウントダウン（cue.countdown）: 液晶の隅の数字。0 で光と音（何が起きるかは次の演出しだい） ──
+  // ── 8-5 先読みカウントダウン（cue.countdown）: レバーで数字が液晶の真ん中に大きく出て、隅のバッジへ飛ぶ。
+  //    5・4 白→黄 / 3 黄 / 2 橙 / 1 赤（減るほど光が強く、鼓動が速い）。0 は画面が光って「0」がはじけ、バッジは消える
+  //    （何が起きるかは次の演出しだい）。止めボタンを待たせない: 要素は x.mk で作らず（次のタイミングで消されない）、
+  //    動きは CSS（n 倍速）・片付けは gone。バッジは .keep でゲームの終わりまで残り、次のレバーで作り直す。
   S.register('countdown', function (s, x) {
-    var old = lcd().querySelector('.cdown'); if (old) old.remove();
-    var n = Math.max(0, s.n | 0);
-    var d = x.mk(lcd(), 'cdown keep' + (n === 0 ? ' zero' : ''), String(n));
-    restart(d, 'tick', 500);
-    if (n === 0) { var f = x.mk(lcd(), 'flash c0'); gone(f, 500); }
-    return x.sleep(n === 0 ? 450 : 0);
-  }, false);
+    var L = lcd(), n = Math.max(0, s.n | 0), cls = 'n' + Math.min(5, n);
+    Array.prototype.forEach.call(L.querySelectorAll('.cdown,.cdbig,.cdwave'), function (d) { d.remove(); });
+    snd(s.sound || (n === 0 ? 'countdown_zero' : 'countdown'), { n: n });
+    var big = U.mk(L, 'cdbig ' + cls, '<b>' + n + '</b>');
+    if (n === 0) {
+      var f = U.mk(L, 'flash c0'); gone(f, 500);
+      var w = U.mk(L, 'cdwave'); gone(w, 1200);
+      var w2 = U.mk(L, 'cdwave w2'); gone(w2, 1350);
+      gone(big, 1150);
+      return x.sleep(450);
+    }
+    var badge = U.mk(L, 'cdown keep ' + cls, '<b>' + n + '</b>');
+    // 大きい数字の飛ぶ先 = バッジの位置（液晶の中の相対位置）
+    var lr = rect(L), br = rect(badge);
+    if (lr && br) {
+      big.style.setProperty('--dx', Math.round(br.left + br.width / 2 - (lr.left + lr.width / 2)) + 'px');
+      big.style.setProperty('--dy', Math.round(br.top + br.height / 2 - (lr.top + lr.height / 2)) + 'px');
+    }
+    gone(big, 1100);
+    return x.sleep(0);
+  }, true);
   // ── 8-6 群れ予告（赤・人数が多いほど熱い）: ホールの他の人のアバターが大群で走り抜ける ──
   S.register('herd', async function (s, x) {
     var n = Math.max(3, Math.min(18, s.n | 0)), box = x.mk(lcd(), 'herd c' + (s.color | 0));
