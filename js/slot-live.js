@@ -112,7 +112,11 @@
       seen[key] = true;
       var old = before && before[key];
       // AT に入った・極になった瞬間だけ光らせる（最初の読み込みと、新しく出てきた行は光らせない）
-      if (old && ((inAT(p.status) && !inAT(old.status)) || (p.kiwami && !old.kiwami))) flashUntil[key] = now + FLASH_MS;
+      if (old && ((inAT(p.status) && !inAT(old.status)) || (p.kiwami && !old.kiwami))) {
+        flashUntil[key] = now + FLASH_MS;
+        // 速報の合図（js/slot-stage-fx6.js のホール速報）。中身は生の値（受け取る側で esc する）
+        emit({ kind: p.kiwami && !old.kiwami ? 'kiwami' : 'at', name: tu(p.username), avatar: p.avatar || '', machineId: n(p.machineId) });
+      }
       prev[key] = { status: p.status, kiwami: !!p.kiwami };
       var el = rows.get(key), fresh = !el;
       if (fresh) {
@@ -225,5 +229,10 @@
   // 戻る/進むでページがそのまま戻ってきた（bfcache）ときは、離れる前の設定で再開する
   window.addEventListener('pageshow', function (e) { if (e.persisted && cfg && !running) start(cfg); });
 
-  window.SlotLive = { start: start, stop: stop, _render: function (players) { render(players); } };
+  // 他の人が AT・極に入った瞬間の合図（最初の読み込みと新しく出てきた行では出さない）。on(fn) で受ける・off(fn) で外す
+  var listeners = [];
+  function emit(e) { listeners.slice().forEach(function (fn) { try { fn(e); } catch (err) { /* 受け手の失敗で止めない */ } }); }
+  window.SlotLive = { start: start, stop: stop, _render: function (players) { render(players); },
+                      on: function (fn) { if (typeof fn === 'function' && listeners.indexOf(fn) < 0) listeners.push(fn); },
+                      off: function (fn) { listeners = listeners.filter(function (f) { return f !== fn; }); } };
 })();
