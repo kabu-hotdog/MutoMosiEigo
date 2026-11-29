@@ -342,7 +342,7 @@ function simulate(modelId, games, seed) {
       bump('normalLeverOnly', leverOnly);
       if (!win && r.cue.heat === 0) bump('normalHeat0Loss', any);
     }
-    if (hidden === 'zencho') { bump('zencho', any); bump('zenchoMultiStop', stopFx && !r.cue.battle); }
+    if (hidden === 'zencho') { bump('zencho', any); bump('zenchoMultiStop', stopFx && !r.cue.battle); if (!r.cue.battle) bump('zenchoNoBattle', any); }
     if (['cz', 'decide', 'at', 'challenge'].includes(hidden)) bump(hidden, any);
     st = r.pendingStop ? Engine.settleStop(model, 6, r.state, r.navi || null, rng).state : r.state;
   }
@@ -356,8 +356,10 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     const r = simulate(m, 60000, seed);
     assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
     assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
-    // 前兆中はバトル（毎ゲーム攻防）が最大 20G と長いので高め
+    // 前兆中はバトル（毎ゲーム攻防・前兆のゲームの 約25〜30%）が最大 20G と長いので高め（実測 A 約0.76・B 約0.79。
+    // 上限 0.86 ≒ バトルのないゲームの上限 0.80 × 7 割 + バトル 3 割）。バトルのないゲームだけなら従来どおり 62〜80%
     assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.86, m + ' zencho ' + JSON.stringify(r.zencho));
+    assert.ok(r.zenchoNoBattle.rate >= 0.62 && r.zenchoNoBattle.rate <= 0.80, m + ' zencho (no battle) ' + JSON.stringify(r.zenchoNoBattle));
     // 停止ごとの発展は熱いゲームだけ（通常時 2.5〜8%。熱いゲームの一部はカットイン（レバー）になる）。ほとんどはレバーだけの軽い予告
     assert.ok(r.normalMultiStop.rate >= 0.025 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
     // PUSH はアツいときだけ: 通常時 1% 未満、決着のゲームでも半分以下

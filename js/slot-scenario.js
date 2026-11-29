@@ -26,9 +26,9 @@
 //   - 停止ごとの発展（カットイン 1→2→3・ステップアップ・消灯・止まらない）は頂点が赤以上だけ（通常時 約5〜6%）。
 //     緑以下はレバーで軽いもの（telop / serif / flash）を1つだけ。reelDelay は赤以上・reelHold は金以上。
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./slot-scenario-fx4'));
-  else root.SlotScenario = factory(root.SlotScenarioFx4);
-})(typeof self !== 'undefined' ? self : this, function (FX4) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./slot-scenario-fx4'), require('./slot-scenario-battle'));
+  else root.SlotScenario = factory(root.SlotScenarioFx4, root.SlotScenarioBattle);
+})(typeof self !== 'undefined' ? self : this, function (FX4, BX) {
   var TIMINGS = ['lever', 'stop1', 'stop2', 'stop3', 'after'];
   var CHAIN_T = ['lever', 'stop1', 'stop2', 'stop3'];
   var RARE = ['cherry', 'watermelon', 'chance'];
@@ -457,8 +457,9 @@
       plan = battlePlan(ctx);
       var lv = { type: 'battle', phase: b === 1 ? 'start' : isFinal(cue) ? 'final' : 'round', round: b, enemy: ctx.enemy,
                  color: 0, sound: 'battle_hit' };
-      if (plan) lv.hp = plan.start;
+      if (plan) { lv.hp = plan.start; if (BX) Object.assign(lv, BX.decorate(plan, ctx, rng, false)); }   // 仲間・ゲージ・戦場・違和感（js/slot-scenario-battle.js）
       add(out, 'lever', lv);
+      out.lever.unshift(out.lever.pop());   // バトルの画面（HP バー・仲間・戦場）はレバーの最初に（サプライズナビなどより先）
       if (H >= 3) leverExtras(out, H, rng);
       // 停止ごとの攻防（サーバーの展開。止まらない）
       if (plan) ['stop1', 'stop2', 'stop3'].forEach(function (t) { plan.stops[t].forEach(function (st) { add(out, t, st); }); });
@@ -566,12 +567,12 @@
   // AT 本編の昇格バトル（サーバーの cue.promoBattle・battle・battleTurn・battleFinal）: 前兆バトルと同じ HP バトルを AT の上で見せる。
   // 最初のゲームだけ「極への昇格バトル」の帯。決着ゲームも見た目は同じ（予告しない）。勝ち = kiwami_up(battle) → 大演出、負け = 「……」で静かに続く。
   // 攻防の色は金まで（虹は KO の後の告知だけ）
-  function promoBattle(out, ctx, ev) {
+  function promoBattle(out, ctx, ev, rng) {
     var cue = ctx.cue;
     if (!cue.promoBattle || !cue.battle) return null;
     var plan = battlePlan(ctx);
     var lv = { type: 'battle', phase: cue.battle === 1 ? 'promoStart' : 'round', promo: true, round: cue.battle, enemy: ctx.enemy, color: 0, sound: 'battle_hit' };
-    if (plan) lv.hp = plan.start;
+    if (plan) { lv.hp = plan.start; if (BX) Object.assign(lv, BX.decorate(plan, ctx, rng || Math.random, true)); }
     add(out, 'lever', lv);
     if (plan) ['stop1', 'stop2', 'stop3'].forEach(function (t) {
       plan.stops[t].forEach(function (st) { st.color = Math.min(st.color | 0, 4); st.promo = true; add(out, t, st); });
@@ -590,7 +591,7 @@
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
     naviHidden(out, ctx);
-    if (!promoBattle(out, ctx, ev)) atTeaser(out, ctx, rng);   // バトル中はバトルが主役（予告の発展は出さない）
+    if (!promoBattle(out, ctx, ev, rng)) atTeaser(out, ctx, rng);   // バトル中はバトルが主役（予告の発展は出さない）
     var ups = allEv(ctx.events, 'uwanose');
     var seven = sevenLineUw(out, ctx, ups, rng);
     for (var u = 0; u < ups.length && !seven; u++) {
