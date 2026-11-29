@@ -113,6 +113,20 @@
     zawa: [function (H) { return H >= 3 ? 2 : 0; }, function (out, c, rng, h) {
       var gold = c.heat >= 4 && rng() < 0.6; h.add(out, 'lever', { type: 'zawa', n: gold ? 14 : 5 + Math.floor(rng() * 4), color: gold ? 4 : 3, hold: gold });
     }],
+    // B1 意外な場所の数字（震える = 青・色が変わる = 緑・桁が回る = 赤・777 = 金 hold。虹は確定 = confirm）
+    numberFx: [function (H) { return H >= 1 ? 2 : 0; }, function (out, c, rng, h) {
+      var col = Math.min(c.heat, 4), k = col >= 4 && rng() < 0.6 ? 'seven' : col >= 3 && rng() < 0.6 ? 'roll' : col >= 2 && rng() < 0.6 ? 'tint' : 'shake';
+      var kc = { shake: 1, tint: 2, roll: 3, seven: 4 }[k];
+      h.add(out, 'lever', { type: 'numberFx', kind: k, target: ['medals', 'net', 'games', 'points'][Math.floor(rng() * 4)], color: kc, hold: k === 'seven' });
+    }],
+    // B2 通知が鳴り止まない（赤〜金。終わるまで停止不可。999 は確定 = confirm）
+    notifFlood: [function (H) { return H >= 3 ? 2 : 0; }, function (out, c, rng, h) {
+      var gold = c.heat >= 4 && rng() < 0.6; h.add(out, 'lever', { type: 'notifFlood', n: gold ? 160 : 100 + Math.floor(rng() * 30), color: gold ? 4 : 3, hold: true });
+    }],
+    // B3 回転ボタン（金・激アツ）: リールが回らず停止ボタンが「回転」に。押し順ベル（小役 bell・ナビ）では出さない
+    spinButtons: [function (H, c) { return H >= 4 && noBell(c) ? 1.5 : 0; }, function (out, c, rng, h) { h.add(out, 'lever', { type: 'spinButtons', color: 4 }); }],
+    // B4 影が突き破る（金 hold。虹は確定 = confirm）
+    shadowBreak: [function (H) { return H >= 4 ? 1.5 : 0; }, function (out, c, rng, h) { h.add(out, 'lever', { type: 'shadowBreak', color: 4, hold: true }); }],
   };
 
   // ── 確定（当たりのときだけ・告知の手前） ──
@@ -121,8 +135,13 @@
     redPen: [2, function () { return { type: 'redPen', marks: ['o', 'o', 'hana'], color: 5, announce: true }; }],   // A16 花丸
     perfectPapers: [2, function () { return { type: 'perfectPapers', color: 5, sound: 'kyuin', announce: true }; }], // A17 満点の答案が舞う
     ovation: [2, function () { return { type: 'ovation', color: 5, announce: true }; }],                             // A18 スタンディングオベーション
+    numberFx: [2, function (c, rng) { return { type: 'numberFx', kind: 'rainbow', target: ['medals', 'net', 'games', 'points'][Math.floor(rng() * 4)], color: 5, announce: true }; }],   // B1 虹
+    notifFlood: [2, function () { return { type: 'notifFlood', n: 999, color: 5, announce: true }; }],              // B2 999
+    shadowBreak: [2, function () { return { type: 'shadowBreak', color: 5, announce: true }; }],                    // B4 虹
+    fake777: [2, function (c) { return c.mode === 'normal' ? { type: 'fake777', color: 5, sound: 'kyuin', announce: true } : null; }],   // B5 偽の 7 揃い（通常時）
+    avatarLine: [2, function () { return { type: 'avatarLine', color: 5, sound: 'kyuin', announce: true }; }],      // B6 プレイヤーの図柄揃い
   };
-  var ALWAYS_CONFIRM = ['perfectPapers', 'ovation'];
+  var ALWAYS_CONFIRM = ['perfectPapers', 'ovation', 'fake777', 'avatarLine'];
 
   function rows(table, H, c) { return Object.keys(table).map(function (k) { return [k, table[k][0](H, c)]; }); }
 

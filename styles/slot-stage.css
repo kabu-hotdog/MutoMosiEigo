@@ -1151,5 +1151,39 @@ html.f5-flipping,html.f5-flipping body{overflow-x:clip}
 .f6-news .tx{overflow:hidden;text-overflow:ellipsis}
 .f6-news.kw .tx{color:#ffd34d}
 @keyframes f6news{0%{transform:translateY(100%)}8%,90%{transform:none}100%{transform:translateY(100%)}}
+.f6-numhide{color:transparent!important;text-shadow:none!important}
+.f6-num{display:flex;align-items:center;justify-content:flex-start;white-space:nowrap;z-index:200}
+.f6-num b{font:inherit;color:#fff;display:inline-block}
+.f6-num.k-shake b{animation:f5buzz calc(60ms / var(--slot-speed,1)) linear 12;color:#9cf}
+.f6-num.k-tint b{color:#5fe08a;text-shadow:0 0 8px #2fbf5f}
+.f6-num.k-roll b{color:#ff6a6a}
+.f6-num.k-seven b{color:#ffd34d;text-shadow:0 0 10px #f80}
+.f6-num.k-rainbow b{color:transparent;background:var(--rainbow);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 6px #fff)}
+.f6-num.hit b{animation:pop calc(300ms / var(--slot-speed,1))}
+.f6-flood{inset:0;overflow:hidden}
+.f6-flood .stack{position:absolute;left:50%;top:18%;width:min(220px,80%);transform:translateX(-50%)}
+.f6-flood .nf{position:absolute;left:0;right:0;top:0;display:flex;gap:6px;align-items:center;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.95);color:#222;font-size:.7rem;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);transform:translateY(var(--y,0))}
+.f6-flood .nf.in{animation:f6nf calc(260ms / var(--slot-speed,1)) ease-out}
+@keyframes f6nf{from{opacity:0;transform:translateY(calc(var(--y,0px) - 20px)) scale(.9)}to{opacity:1;transform:translateY(var(--y,0))}}
+.f6-flood .cnt{position:absolute;right:10px;top:24px;min-width:34px;padding:2px 8px;border-radius:14px;background:#e0102a;color:#fff;font-size:1rem;text-align:center;box-shadow:0 0 10px var(--hg)}
+.f6-flood .cnt.max{background:var(--rainbow);font-size:1.4rem;animation:pop calc(300ms / var(--slot-speed,1))}
+.cab.f6-spin .ctrl .stop{background:linear-gradient(180deg,#ffe58a,#d9a400);color:#4a2a00;box-shadow:0 0 12px #ffd34d}
+.ctrl .stop.spin-mode{font-weight:900}
+.f6-shadow{overflow:hidden;border-radius:8px}
+.f6-shadow .sil{position:absolute;left:50%;top:50%;font-style:normal;font-size:80px;transform:translate(-50%,-50%) scale(.9);opacity:.0;filter:brightness(0);animation:f6sil calc(900ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f6sil{to{opacity:.55;transform:translate(-50%,-50%) scale(1)}}
+.f6-shadow .crack{position:absolute;inset:0;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.9) 0 6%,transparent 7%),repeating-conic-gradient(from 10deg,rgba(255,255,255,.8) 0 2deg,transparent 2deg 30deg)}
+.f6-shadow.break .crack{animation:f6crack calc(600ms / var(--slot-speed,1)) ease-out forwards}
+.f6-shadow.break .sil{animation:f6burst calc(800ms / var(--slot-speed,1)) cubic-bezier(.2,1.4,.4,1) forwards;filter:brightness(0) drop-shadow(0 0 12px var(--hc,#ffc61a))}
+@keyframes f6crack{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes f6burst{from{transform:translate(-50%,-50%) scale(1);opacity:.6}to{transform:translate(-50%,-50%) scale(2.6);opacity:1}}
+.f6-shadow.c5 .sil{filter:none;animation-name:f6sil}
+.f6-shadow.c5.break .sil{filter:drop-shadow(0 0 14px #fff);animation-name:f6burst}
+.f6-fake7{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:6px;animation:f5all7 calc(250ms / var(--slot-speed,1)) ease-out}
+.f6-fake7 b{font-family:Georgia,serif;font-size:46px;color:#d0101a;text-shadow:0 0 10px #ffd34d}
+.f6-black{position:absolute;inset:0;z-index:40;background:#000;border-radius:14px}
+.f6-avaline{display:flex;flex-direction:column;justify-content:space-around;align-items:center;background:#fff;border-radius:6px;animation:f5all7 calc(250ms / var(--slot-speed,1)) ease-out}
+.f6-avaline b{font-size:36px;line-height:1;filter:drop-shadow(0 0 6px #ffd34d)}
 html.page-hidden .stg-fly [class*="f6-"],html.page-hidden .stg-fly [class*="f6-"] *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){[class*="f6-"],[class*="f6-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}

@@ -267,7 +267,7 @@
     return h;
   }
   var stopBtns = Array.prototype.slice.call(document.querySelectorAll('.stop'));
-  function setStopsEnabled() { stopBtns.forEach(function (b, i) { b.disabled = !game || game.pressed[i] || game.holding; }); }
+  function setStopsEnabled() { stopBtns.forEach(function (b, i) { b.disabled = !game || game.pressed[i] || game.holding || !!game.autoSeq || !!(game.spinBtn && game.spun[i]); }); }
   function sameOrder(a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
 
   function fmtMedals(v) { return v.toLocaleString(); }
@@ -319,6 +319,8 @@
   // block: true の演出（止まらない・遅れ）だけは見せ終わるまでリールを止めない（熱い合図）
   function stopReel(i) {
     var g = game;
+    if (g && g.spinBtn) { spinPress(g, i); return; }            // 回転ボタン（演出）: 押したリールが回り始める
+    if (g && g.autoSeq && !g.seqCall) return;                    // 回転ボタンの後の自動停止の途中は押せない
     if (g && g.merge && !g.merging) { mergeStop(g); return; }   // 停止ボタンの合体（演出）: どれを押しても 3 リールが続けて止まる
     if (!g || g.pressed[i] || g.holding) return;
     g.pressed[i] = true;
@@ -350,6 +352,38 @@
         await sleep(110);
       }
     } finally { g.merging = false; }
+  }
+  // 回転ボタン（演出・仕様 §15-B3）: レバーで結果（spin）は済んでいる。リールは止まって見え、停止ボタンは「回転」。
+  // 押したリール（J/K/L・オートも同じ）から回り始め、3 本とも回ったら 左→中→右 で自動で止まる（停止の演出は 1 本ずつ待つ）。
+  // 押し順ベル（ナビ・/stop を待つゲーム）では使わない（mergeOk と同じ条件）
+  var SPIN_LABEL = '回転';
+  function spinStart(g) {
+    g.spinBtn = true; g.spun = [false, false, false];
+    strips.forEach(function (el) { el.classList.remove('spinning'); });
+    stopBtns.forEach(function (b) { b._label = b.textContent; b.textContent = SPIN_LABEL; b.classList.add('spin-mode'); });
+  }
+  function spinLabels() { stopBtns.forEach(function (b) { if (b._label != null) b.textContent = b._label; b._label = null; b.classList.remove('spin-mode'); }); }
+  function spinPress(g, i) {
+    if (g.spun[i] || g.holding) return;
+    g.spun[i] = true;
+    strips[i].classList.add('spinning');
+    stopBtns[i].textContent = '';
+    Audio.play('lever', { volume: 0.6 });
+    if (g.spun.every(Boolean)) {
+      g.spinBtn = false; g.autoSeq = true; spinLabels(); setStopsEnabled();
+      (async function () {
+        await sleep(600);
+        for (var r = 0; r < 3; r++) {
+          while (game === g && g.holding) await sleep(30);
+          if (game !== g) return;
+          if (g.pressed[r]) continue;
+          g.seqCall = true; try { stopReel(r); } finally { g.seqCall = false; }
+          await sleep(260);
+        }
+        g.autoSeq = false;
+        if (game === g) setStopsEnabled();
+      })();
+    } else setStopsEnabled();
   }
   // lock のステップ（バトルの攻防）: リールは止めたうえで、見せ終わるまで停止ボタンを押せない（オートも待つ）
   function lockAfterStop(g, lk) {
@@ -428,7 +462,7 @@
     var before = state;
     // 画面に見えているステージ（後告知の間は当たる前の見た目 = 昼のことがある）。ステージ移動はここから見せる
     var shownStage = shown && shown.mode === 'normal' ? (shown.stage || 'day') : null;
-    View.winLine(-1); View.setHint(''); View.navi(null); Stage.reset();
+    View.winLine(-1); View.setHint(''); View.navi(null); Stage.reset(); spinLabels();
     // レバー: リールと音はすぐ（応答を待たない）。後告知があるゲームはその演出が無音スタートなので鳴らさない
     spinAll();
     if (!pendingNext) Audio.play('lever');
@@ -492,7 +526,7 @@
       await sleep(Math.max(0, 300 - (Date.now() - started)));
       // 停止ボタンの合体は押し順ベル（ナビ・/stop を待つゲーム）では見せない（シナリオも小役 bell には出さない）
       var mergeOk = !res.pendingStop && !res.navi && res.koyaku !== 'bell';
-      if (!mergeOk) sc.lever = sc.lever.filter(function (x) { return x.type !== 'stopMerge'; });
+      if (!mergeOk) sc.lever = sc.lever.filter(function (x) { return x.type !== 'stopMerge' && x.type !== 'spinButtons'; });
       // レバーの演出: 遅れスタート・フリーズ（block）だけ待ち、ほかは停止と並行して見せる
       await Stage.playAll(sc.lever.filter(function (x) { return x.block; }));
       if (stale()) return;
@@ -505,6 +539,7 @@
       g.highStop = hs ? hs.reel | 0 : 0;
       // 停止ボタンの合体（演出）: 押し順ベル（ナビ・/stop を待つゲーム）では使わない（シナリオも出さない）
       g.merge = !g.bell && mergeOk && sc.lever.some(function (x) { return x.type === 'stopMerge'; });
+      if (!g.bell && !g.merge && mergeOk && sc.lever.some(function (x) { return x.type === 'spinButtons'; })) spinStart(g);
       await new Promise(function (resolve) {
         g.done = resolve; game = g;
         setStopsEnabled();
@@ -603,7 +638,8 @@
         await sleep(n === 0 ? 450 : 330); // 1倍のテンポ（レバーから約0.45秒、停止の間は約0.33秒）
         while (game === g && g.holding) await sleep(60); // 停止の演出の再生中は待つ
         if (game !== g || !auto()) return;
-        var next = order.filter(function (r) { return !g.pressed[r]; })[0];
+        while (game === g && g.autoSeq) await sleep(60);   // 回転ボタンの後の自動停止は待つ
+        var next = order.filter(function (r) { return !g.pressed[r] && !(g.spinBtn && g.spun[r]); })[0];
         if (next == null) return;
         stopReel(next);
       }

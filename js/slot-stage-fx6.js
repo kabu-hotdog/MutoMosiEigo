@@ -222,4 +222,93 @@
   var tries = 0;
   (function hook() { if (window.SlotLive && SlotLive.on) SlotLive.on(news); else if (tries++ < 20) setTimeout(hook, 500); })();
 
+  // ════ 15-B ユーザー提案 ════
+  // 1 意外な場所の数字（震える 青・色 緑・桁が回る 赤・777 金・虹 = 当たりのときだけ）。本当の数字の要素の上に重ねるだけで、要素には書かない
+  var NUM = { medals: '#bar-medals', net: '#bar-at', games: '#lcd-msg .big', points: '[data-role="points"]' };
+  function numTarget(t) {
+    var order = [t, 'medals', 'net', 'games'];
+    for (var i = 0; i < order.length; i++) {
+      var el = NUM[order[i]] && document.querySelector(NUM[order[i]]);
+      if (el) { var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) return el; }
+    }
+    return null;
+  }
+  S.register('numberFx', async function (s, x) {
+    var el = numTarget(s.target); if (!el) return;
+    var kind = ['shake', 'tint', 'roll', 'seven', 'rainbow'].indexOf(s.kind) >= 0 ? s.kind : 'shake';
+    var real = el.textContent, cs = getComputedStyle(el);
+    var d = over(x, el, 'f6-num k-' + kind + ' c' + (s.color | 0), '<b></b>'), b = d.querySelector('b');
+    d.style.font = cs.font; d.style.lineHeight = d.style.height;
+    b.textContent = real;
+    el.classList.add('f6-numhide');
+    try {
+      if (kind === 'roll' || kind === 'seven' || kind === 'rainbow') {
+        var digits = real.replace(/[^0-9]/g, '').length || 3;
+        for (var k = 0; k < 10; k++) {
+          var t = ''; for (var j = 0; j < digits; j++) t += Math.floor(Math.random() * 10);
+          b.textContent = real.replace(/[0-9,]+/, t); snd('reel_stop', { volume: 0.2 }); await x.sleep(60);
+        }
+        if (kind === 'roll') b.textContent = real;
+        else { b.textContent = real.replace(/[0-9,]+/, '777'); restart(d, 'hit', 500); snd(kind === 'rainbow' ? 'kyuin' : 'seven_get'); if (kind === 'rainbow') burst(cab(), 5); }
+        await x.sleep(kind === 'roll' ? 300 : 900);
+      } else { snd('notif', { volume: 0.3 }); await x.sleep(900); }
+    } finally {
+      el.classList.remove('f6-numhide');   // 本当の数字に戻す（要素の値には触れていない）
+      d.remove();
+    }
+  });
+  // 2 通知が鳴り止まない（赤〜金。999 = 虹 = 当たりのときだけ）: 要素は 20 枚を使い回し、件数は数字だけ増やす
+  S.register('notifFlood', async function (s, x) {
+    var n = Math.max(20, Math.min(999, s.n | 0)), conf = n >= 999;
+    var d = x.mk(lcd(), 'f6-flood c' + (s.color | 0), '<div class="stack"></div><b class="cnt">0</b>');
+    var st = d.querySelector('.stack'), cnt = d.querySelector('.cnt'), nodes = [], NOTIF = ['見てるよ', 'がんばれ〜', '今どう？', 'そろそろ来る？', '応援してる'];
+    var av = others();
+    for (var i = 0; i < 20; i++) {
+      var e = document.createElement('div'); e.className = 'nf';
+      var ic = document.createElement('span'); ic.textContent = av[i % av.length];
+      var tx = document.createElement('span'); tx.textContent = NOTIF[i % NOTIF.length];
+      e.appendChild(ic); e.appendChild(tx); nodes.push(e);
+    }
+    var shown = 0, steps = 46;
+    for (var k = 1; k <= steps; k++) {
+      var target = Math.round(Math.min(n, conf ? 140 : n) * k / steps);
+      while (shown < target) { var nd = nodes[shown % 20]; nd.style.setProperty('--y', (shown % 20) * -6 + 'px'); st.appendChild(nd); restart(nd, 'in', 300); shown++; }
+      cnt.textContent = shown > 99 ? '99+' : String(shown);
+      if (k % 3 === 0) snd('notif', { pitch: k % 7, volume: 0.35 });
+      await x.sleep(55);
+    }
+    if (conf) { await x.sleep(300); cnt.textContent = '999'; cnt.classList.add('max'); snd('kyuin'); shake(true); burst(lcd(), 5); await x.sleep(1100); }
+    else await x.sleep(500);
+    d.classList.add('out'); gone(d, 300);
+  });
+  // 3 回転ボタン（金）: リールを止めて停止ボタンを「回転」にするのは slot.js（spinStart）。ここはボタンの光
+  S.register('spinButtons', function (s, x) { var c = $('#cab'); if (c) c.classList.add('f6-spin'); snd('push_appear'); return x.sleep(0); });
+  // 4 影が突き破る（金・虹 = 当たりのときだけ）: リールの後ろの影が止まり、リールを突き破って出てくる
+  S.register('shadowBreak', async function (s, x) {
+    var r = $('#reels'); if (!r) return;
+    var d = over(x, r, 'f6-shadow c' + (s.color | 0), '<i class="sil">👤</i><i class="crack"></i>');
+    snd('blackout', { volume: 0.4 });
+    await x.sleep(900); d.classList.add('break'); snd('shatter'); shake(true); burst(cab(), (s.color | 0) >= 5 ? 5 : 4);
+    if ((s.color | 0) >= 5) confetti(cab(), 30, true);
+    await x.sleep(900); d.classList.add('out'); gone(d, 300);
+  });
+  // 5 偽の 7 揃い（確定・当たりのときだけ）: 7-7-7 が揃って見え、一瞬暗転して本当のリールが現れる（リールの値には触れない）
+  S.register('fake777', async function (s, x) {
+    var ds = reels().map(function (rl) { return over(x, rl, 'f6-fake7', '<b>7</b>'); });
+    snd('seven_get'); await x.sleep(900);
+    var bo = x.mk(cab(), 'f6-black'); snd('blackout');
+    await x.sleep(450);
+    ds.forEach(function (d) { if (d) d.remove(); });
+    await x.sleep(350); bo.classList.add('out'); gone(bo, 300); burst(cab(), 5);
+    await x.sleep(300);
+  });
+  // 6 プレイヤーの図柄揃い（確定・当たりのときだけ）: リールの図柄が自分のアバターに化けて揃い、本当の出目に戻る
+  S.register('avatarLine', async function (s, x) {
+    var me = cfg().avatar();
+    var ds = reels().map(function (rl) { var d = over(x, rl, 'f6-avaline', '<b></b><b></b><b></b>'); if (d) Array.prototype.forEach.call(d.querySelectorAll('b'), function (b) { b.textContent = me; }); return d; });
+    snd('kyuin'); burst(cab(), 5); shake(true);
+    await x.sleep(1300);
+    ds.forEach(function (d) { if (d) { d.classList.add('out'); gone(d, 300); } });
+    await x.sleep(300);
+  });
 })();
