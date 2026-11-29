@@ -453,6 +453,7 @@
   H.battle = async function (s, x) {
     var c = s.color | 0, d;
     if (s.hp && s.phase !== 'finish') hpBars(s.hp, s.enemy);
+    if (s.promo) $('#cab').classList.add('promo-bt');   // AT の上の昇格バトル: 液晶のアバターをうすくして HP バーの攻防を見せる（数字は残す）
     if (s.phase === 'finish' && s.to) {
       // 最後の一撃（サーバーの KO。勝ち = 敵 0・負け = こちら 0）。こちらが瀕死なら「逆転」、敵があと少しなら「あと一撃…」
       var w = hpBars(s.from, s.enemy), win0 = s.result === 'win';
@@ -463,9 +464,11 @@
       shake(true);
       await x.sleep(800);
     }
-    if (s.phase === 'start') {
-      d = x.mk(L.lcd, 'battle start', '<div class="bt">BATTLE START!!</div>' + vsHtml(s));
-      shake(false); await x.sleep(1300);
+    if (s.phase === 'start' || s.phase === 'promoStart') {
+      var promo = s.phase === 'promoStart';   // AT 本編の昇格バトル（最初のゲームだけ帯を出す）
+      if (promo && s.hp) hpBars(s.hp, s.enemy);
+      d = x.mk(L.lcd, 'battle start' + (promo ? ' promo' : ''), '<div class="bt">' + (promo ? '極への昇格バトル' : 'BATTLE START!!') + '</div>' + vsHtml(s));
+      shake(false); await x.sleep(promo ? 1500 : 1300);
     } else if (s.phase === 'round' || s.phase === 'final') {
       return;                                   // 途中・決着のゲームは HP バーと攻防だけ（帯は出さない）
     } else if (s.phase === 'chance') {
@@ -476,7 +479,7 @@
     } else {
       var win = s.result === 'win';
       d = x.mk(L.lcd, 'battle finish ' + (win ? 'win' : 'lose') + (s.special ? ' special' : ''),
-        vsHtml(s, win ? 'act' : 'down', win ? 'boom' : 'act') + '<div class="bt">' + (win ? (s.special ? '必殺！！撃破！！' : '撃破！！') : '敗北……') + '</div>');
+        vsHtml(s, win ? 'act' : 'down', win ? 'boom' : 'act') + '<div class="bt">' + (win ? (s.special ? '必殺！！撃破！！' : '撃破！！') : s.promo ? '……' : '敗北……') + '</div>');
       if (win) { shake(true); burst(L.lcd, s.special ? 4 : 3); }
       await x.sleep(win ? 1400 : 1300);
     }
@@ -618,7 +621,10 @@
   var hooks = { step: [], reset: [] };
   function on(evt, fn) { if (hooks[evt]) hooks[evt].push(fn); }
   // バトルが終わった（このゲームはバトルではない）: HP バーを片付ける
-  function endBattle() { init(); Array.prototype.forEach.call(L.lcd.querySelectorAll('.hpw'), function (n) { n.remove(); }); }
+  function endBattle() {
+    init(); Array.prototype.forEach.call(L.lcd.querySelectorAll('.hpw'), function (n) { n.remove(); });
+    var l = $('#cab'); if (l) l.classList.remove('promo-bt');
+  }
   function register(type, fn, ownSound) { H[type] = fn; if (ownSound) OWN_SOUND[type] = 1; }
 
   window.SlotStage = {

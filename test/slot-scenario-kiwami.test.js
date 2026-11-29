@@ -93,3 +93,56 @@ test('バトルの攻防: 仲間（ally）はこちらの味方（敵が受け�
   }
   for (const k of ['counter', 'magic', 'ally']) assert.ok(seen[k] > 0, k);
 });
+
+// ── AT 本編の昇格バトル（サーバーの cue.promoBattle）──
+function promoGames(rng, { win, games, heat, enemy }) {
+  let bs = Battle.start(enemy, rng);
+  const out = [];
+  for (let b = 1; b <= games; b++) {
+    const koyaku = KOYAKU[Math.floor(rng() * 6)];
+    const bt = Battle.turn(bs, { win, gamesLeftIncludingThis: games - b + 1, koyaku, heat }, rng);
+    bs = bt.next;
+    const cue = { heat, promoBattle: true, battle: b, enemy, battleTurn: { exchanges: bt.exchanges, after: bt.after, hp: { me: bs.me, meMax: bs.meMax, en: bs.en, enMax: bs.enMax } } };
+    if (b === games) cue.battleFinal = true;
+    const events = b === games ? [win ? { type: 'kiwami_up', reason: 'battle' } : { type: 'promo_lose' }] : [];
+    const sc = S.build({ mode: 'at', heat, koyaku, cue, events, navi: koyaku === 'bell' ? [0, 1, 2] : null }, rng);
+    out.push({ sc, cue, koyaku });
+  }
+  return out;
+}
+
+test('昇格バトル: 最初のゲームだけ帯・攻防は停止ごと（lock）・色は金まで・決着は全停止後。勝ち = 大演出 1 回、負け = 「……」', () => {
+  const rng = seeded(21);
+  for (let i = 0; i < 400; i++) {
+    const win = i % 2 === 0, games = i % 7 === 0 ? 1 : 5 + (i % 6), heat = win ? 1 + (i % 5) : i % 5;
+    const g = promoGames(rng, { win, games, heat, enemy: 1 + (i % 3) });
+    g.forEach(({ sc, cue, koyaku }, k) => {
+      const lv = sc.lever.filter(s => s.type === 'battle');
+      assert.equal(lv.length, 1);
+      assert.equal(lv[0].phase, k === 0 ? 'promoStart' : 'round');   // 決着ゲームも見た目は同じ
+      if (koyaku === 'bell') assert.ok(sc.lever.some(s => s.type === 'navi'), 'AT のナビは続く');
+      const hp = ['stop1', 'stop2', 'stop3'].flatMap(t => sc[t].filter(s => s.type === 'hp'));
+      assert.ok(hp.length >= 3);
+      for (const s of hp) { assert.equal(s.lock, true); assert.equal(s.block, false); assert.ok((s.color | 0) <= 4); }
+      const fin = sc.after.filter(s => s.type === 'battle' && s.phase === 'finish');
+      const grand = steps(sc).filter(s => s.type === 'kiwamiGrand');
+      if (!cue.battleFinal) {
+        assert.equal(fin.length, 0); assert.equal(grand.length, 0);
+        assert.ok(!steps(sc).some(s => s.color === 5), '決着前に虹');
+      } else {
+        assert.equal(fin.length, 1); assert.equal(fin[0].result, win ? 'win' : 'lose');
+        if (win) { assert.equal(fin[0].to.enemy, 0); } else { assert.equal(fin[0].to.me, 0); }
+        assert.equal(grand.length, win ? 1 : 0);
+        if (win) assert.ok(sc.after.indexOf(grand[0] && sc.after.find(s => s.type === 'kiwamiGrand')) > sc.after.indexOf(fin[0]));
+        else assert.ok(sc.after.some(s => s.type === 'telop' && s.text === '……'));
+        // 決着の前の停止に虹はない
+        assert.ok(!['lever', 'stop1', 'stop2', 'stop3'].some(t => sc[t].some(s => s.color === 5)));
+      }
+    });
+  }
+  // バトルではない AT のゲームには出ない
+  for (let i = 0; i < 500; i++) {
+    const sc = S.build({ mode: 'at', heat: i % 6, koyaku: KOYAKU[i % 6], cue: { heat: i % 6, promoStart: i % 2 === 0 }, events: [] }, rng);
+    assert.ok(!steps(sc).some(s => s.type === 'battle' || s.type === 'hp'));
+  }
+});

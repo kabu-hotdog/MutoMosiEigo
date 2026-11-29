@@ -563,11 +563,34 @@
     if (end) add(out, 'after', { type: 'decideTotal', total: end.games | 0, sound: 'fanfare', kiwami: !!ctx.kiwami });
   }
 
+  // AT 本編の昇格バトル（サーバーの cue.promoBattle・battle・battleTurn・battleFinal）: 前兆バトルと同じ HP バトルを AT の上で見せる。
+  // 最初のゲームだけ「極への昇格バトル」の帯。決着ゲームも見た目は同じ（予告しない）。勝ち = kiwami_up(battle) → 大演出、負け = 「……」で静かに続く。
+  // 攻防の色は金まで（虹は KO の後の告知だけ）
+  function promoBattle(out, ctx, ev) {
+    var cue = ctx.cue;
+    if (!cue.promoBattle || !cue.battle) return null;
+    var plan = battlePlan(ctx);
+    var lv = { type: 'battle', phase: cue.battle === 1 ? 'promoStart' : 'round', promo: true, round: cue.battle, enemy: ctx.enemy, color: 0, sound: 'battle_hit' };
+    if (plan) lv.hp = plan.start;
+    add(out, 'lever', lv);
+    if (plan) ['stop1', 'stop2', 'stop3'].forEach(function (t) {
+      plan.stops[t].forEach(function (st) { st.color = Math.min(st.color | 0, 4); st.promo = true; add(out, t, st); });
+    });
+    if (cue.battleFinal) {
+      var win = allEv(ev, 'kiwami_up').some(function (e) { return e.reason === 'battle'; });
+      add(out, 'after', { type: 'battle', phase: 'finish', result: win ? 'win' : 'lose', promo: true, enemy: ctx.enemy, color: 0, sound: 'battle_hit' });
+      if (plan) attachKo(out, plan);
+      if (win) kiwamiSteps(out, ev, ['battle']);
+      else add(out, 'after', { type: 'telop', color: 0, text: '……', sound: null });
+    }
+    return plan || true;
+  }
+
   function sceneAt(out, ctx, ev, rng) {
     var H = ctx.heat;
     if (ctx.navi) add(out, 'lever', { type: 'navi', order: ctx.navi.slice(), sound: 'navi' });
     naviHidden(out, ctx);
-    atTeaser(out, ctx, rng);
+    if (!promoBattle(out, ctx, ev)) atTeaser(out, ctx, rng);   // バトル中はバトルが主役（予告の発展は出さない）
     var ups = allEv(ctx.events, 'uwanose');
     var seven = sevenLineUw(out, ctx, ups, rng);
     for (var u = 0; u < ups.length && !seven; u++) {

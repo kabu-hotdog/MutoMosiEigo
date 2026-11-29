@@ -692,3 +692,9 @@
 .cab .keys{text-align:left;padding-right:80px;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (hover:none) and (pointer:coarse){.cab .keys{visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#auto.auto-btn .led{animation:none!important}}
+
+/* AT 本編の昇格バトル（最初のゲームの帯） */
+.battle.start.promo .bt{background:linear-gradient(90deg,#3a2400,#c89200 40%,#fff2a8 50%,#c89200 60%,#3a2400);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px #ffb300) drop-shadow(0 2px 2px #000)}
+.cab.promo-bt .lcd-ava{opacity:.18;transition:opacity calc(200ms / var(--slot-speed,1))}
+.cab.promo-bt .lcd-msg{opacity:.85}
+.cab.promo-bt .hp-act{top:24%}
