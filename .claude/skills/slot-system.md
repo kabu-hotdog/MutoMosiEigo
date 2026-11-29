@@ -5,7 +5,7 @@
 
 ## 通貨: メダル（users.medals）
 - points / season_points とは別。ポイントには戻せない。
-- 入手: POST /api/points で points が増えた量の 3/10（server/slot-routes.js addMedalsForPoints。best-effort でポイント加算を壊さない）、
+- 入手: POST /api/points で points が増えた量の 1/4（server/slot-routes.js addMedalsForPoints。best-effort でポイント加算を壊さない）、
   1日1回 +250（GET /api/slot/hall を開いた時・users.medal_bonus_day）、
   0枚救済（POST /api/slot/rescue・3枚未満なら100枚に・1日1回・users.medal_rescue_day）。
 - メダルを変える新機能はサーバー側で users.medals を更新する（ヘッダーの points 表示とは無関係）。

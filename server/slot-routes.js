@@ -46,9 +46,9 @@ async function initSlotDB(pool) {
   for (const sql of stmts) await pool.query(sql).catch(e => console.error('[slot] initSlotDB', e.message));
 }
 
-// POST /api/points で points が gain 増えた時に呼ぶ（増加量の 3/10 をメダルに）
+// POST /api/points で points が gain 増えた時に呼ぶ（増加量の 1/4 をメダルに。100pt→25枚、20pt→5枚）
 async function addMedalsForPoints(pool, userId, gain) {
-  const n = Math.floor(gain * 3 / 10);
+  const n = Math.floor(gain / 4);
   if (n > 0) await pool.query('UPDATE users SET medals = COALESCE(medals,0) + $1 WHERE id = $2', [n, userId])
     .catch(e => console.error('[slot] medals', e.message)); // ポイント加算を壊さない（best-effort）
 }
