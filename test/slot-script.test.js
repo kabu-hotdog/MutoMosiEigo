@@ -46,17 +46,37 @@ test('forceReversal で必ず逆転継続', () => {
   assert.equal(r.reversal, true);
 });
 
-test('前兆の台本: 8〜32G、stageAt は 1..total、battle なら total>=4', () => {
+test('前兆の台本: バトルなしは 8〜32G。バトルありは長さ 3〜20G ＋前置き 3G 以上（合計 8〜36G）・バトルまでに前兆ステージ', () => {
   for (const dest of ['at', 'cz', 'fake']) {
     for (let i = 0; i < 2000; i++) {
       const z = S.zenchoScript(dest, Math.random);
-      assert.ok(z.total >= 8 && z.total <= 32);
       assert.equal(z.left, z.total);
       assert.equal(z.dest, dest);
       assert.ok(z.stageAt >= 1 && z.stageAt <= z.total);
       assert.equal(typeof z.battle, 'boolean');
+      if (z.battle) {
+        assert.ok(z.battleLen >= 3 && z.battleLen <= 20, 'len ' + z.battleLen);
+        assert.ok(z.total >= 8 && z.total <= 36 && z.total >= z.battleLen + 3, JSON.stringify(z));
+        assert.ok(z.stageAt >= z.battleLen - 1, 'バトルの前に前兆ステージ');
+      } else {
+        assert.ok(z.total >= 8 && z.total <= 32);
+        assert.equal(z.battleLen, undefined);
+      }
     }
   }
+});
+
+test('バトルの長さ: 3〜20G・中央値 約10G・長いバトル（15G 以上）もそこそこ。min 指定で下限を上げられる', () => {
+  const xs = [];
+  for (let i = 0; i < 20000; i++) xs.push(S.battleLength(Math.random, 3));
+  xs.sort((a, b) => a - b);
+  assert.equal(xs[0], 3); assert.equal(xs[xs.length - 1], 20);
+  const med = xs[xs.length >> 1];
+  assert.ok(med >= 9 && med <= 11, 'median ' + med);
+  const long = xs.filter(x => x >= 15).length / xs.length;
+  assert.ok(long > 0.12 && long < 0.3, 'long ' + long);
+  for (let i = 0; i < 2000; i++) { const v = S.battleLength(Math.random, 5); assert.ok(v >= 5 && v <= 20); }
+  assert.equal(S.battleLength(() => 0, 3), 3); assert.equal(S.battleLength(() => 0.9999, 3), 20);
 });
 
 test('前兆の台本: 当たり(at)の方がステージ移行が早い（stageAt が大きい）傾向', () => {

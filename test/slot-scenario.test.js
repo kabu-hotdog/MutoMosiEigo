@@ -356,7 +356,8 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     const r = simulate(m, 60000, seed);
     assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
     assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
-    assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
+    // 前兆中はバトル（毎ゲーム攻防）が最大 20G と長いので高め
+    assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.86, m + ' zencho ' + JSON.stringify(r.zencho));
     // 停止ごとの発展は熱いゲームだけ（通常時 2.5〜8%。熱いゲームの一部はカットイン（レバー）になる）。ほとんどはレバーだけの軽い予告
     assert.ok(r.normalMultiStop.rate >= 0.025 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
     // PUSH はアツいときだけ: 通常時 1% 未満、決着のゲームでも半分以下

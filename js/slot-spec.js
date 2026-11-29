@@ -23,13 +23,14 @@
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
       watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
       chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
+      battleChanceMult: 8,                                        // バトル中（前兆バトル・昇格バトル）のチャンス目は 8 倍（仲間の参戦専用・ハズレから）
       atOnRare: { cherry: 0.01, watermelon: 0.03, chance: 0.15 }, // レア小役での AT 当選（前兆 dest at）
       czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
       fakeZencho: 1 / 150,                                        // 外れ前兆（ガセ）
       czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 6,                                            // 決定フェーズのゲーム数
       decideBase: 0,
-      atDirect: [1/1300, 1/1000, 1/870, 1/770, 1/700, 1/650],     // 通常時の AT 直撃 → 前兆(dest at)
+      atDirect: [1/1500, 1/1000, 1/870, 1/770, 1/700, 1/650],     // 通常時の AT 直撃 → 前兆(dest at)
       czRate: [1/440, 1/370, 1/325, 1/290, 1/265, 1/245],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
@@ -37,7 +38,7 @@
       atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.032, 0.034, 0.036, 0.038, 0.04],
       kiwamiOnReversal: 0.08,
-      kiwamiOnContinue: [0.066, 0.068, 0.067, 0.066, 0.067, 0.068], // 継続のたびの極への昇格
+      kiwamiOnContinue: [0.066, 0.068, 0.067, 0.066, 0.067, 0.064], // 継続のたびの極への昇格
       naviHide: { hit: 0.25, miss: 0.015 },                        // AT 中のナビ消失（上乗せ・極昇格のあるゲーム / それ以外）
       surpriseNavi: { hit: 0.15, miss: 0.02 },                    // 通常時・前兆中の押し順ベルで突然ナビ（本物の前兆 / それ以外）
       decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）
@@ -63,13 +64,14 @@
       cherry: [1/60, 1/60, 1/60, 1/60, 1/60, 1/60],
       watermelon: [1/90, 1/86, 1/82, 1/78, 1/74, 1/70],           // 設定差（推理材料）
       chance: [1/300, 1/285, 1/270, 1/255, 1/240, 1/225],         // 設定差（推理材料）
+      battleChanceMult: 8,                                        // バトル中（前兆バトル・昇格バトル）のチャンス目は 8 倍（仲間の参戦専用・ハズレから）
       atOnRare: { cherry: 0.01, watermelon: 0.03, chance: 0.15 }, // レア小役での AT 当選（前兆 dest at）
       czOnRare: { cherry: 0.10, watermelon: 0.20, chance: 0.40 }, // レア小役での CZ 当選（前兆 dest cz）
       fakeZencho: 1 / 300,                                        // 外れ前兆（ガセ）
       czGames: 6, czWin: 0.05, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 3,                                            // 決定フェーズのゲーム数
       decideBase: 0,
-      atDirect: [1/190, 1/162, 1/138, 1/122, 1/113, 1/110],
+      atDirect: [1/190, 1/162, 1/138, 1/122, 1/113, 1/113],
       czRate: [1/205, 1/182, 1/168, 1/155, 1/145, 1/140],
       ceiling: 500,
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
@@ -77,7 +79,7 @@
       atUwanose: { cherry: [0.05, 10], watermelon: [0.10, 10], chance: [0.3, 15] },                   // AT 本編のレア上乗せ [確率, G]
       kiwamiOnChance: [0.03, 0.033, 0.036, 0.039, 0.042, 0.045],
       kiwamiOnReversal: 0.08,
-      kiwamiOnContinue: [0.095, 0.095, 0.09, 0.083, 0.075, 0.062],
+      kiwamiOnContinue: [0.105, 0.115, 0.09, 0.083, 0.075, 0.058],
       naviHide: { hit: 0.25, miss: 0.015 },                        // AT 中のナビ消失（上乗せ・極昇格のあるゲーム / それ以外）
       surpriseNavi: { hit: 0.15, miss: 0.02 },                    // 通常時・前兆中の押し順ベルで突然ナビ（本物の前兆 / それ以外）
       decideSmall: [[1, 30], [2, 25], [3, 20], [4, 15], [5, 10]],           // 決定フェーズで毎ゲームかならず上乗せ（G, 重み）

@@ -78,17 +78,35 @@
     return { script: wb.script, reversal: false, reach: wb.reach };
   }
 
-  // 前兆の台本。dest = 'at' | 'cz' | 'fake'
-  function zenchoScript(dest, rng) {
-    var total = ri(rng, 8, 32);
-    var stageAt = Math.round(total * 0.4) + ri(rng, -2, 2);
-    if ((dest === 'at' || dest === 'cz') && rng() < 0.4) stageAt = Math.round(total * 0.7);
-    if (stageAt < 1) stageAt = 1;
-    if (stageAt > total) stageAt = total;
-    var p = dest === 'at' ? 0.7 : dest === 'cz' ? 0.5 : 0.35;
-    var battle = total >= 4 && rng() < p;
-    return { left: total, total: total, dest: dest, stageAt: stageAt, battle: battle, freeze: false };
+  // バトルの長さ（3〜20G）の重み。中央値は約 10G（長いバトルもそこそこ出る）
+  var BATTLE_LEN = [[3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 8], [9, 8], [10, 8], [11, 7], [12, 6], [13, 5], [14, 5],
+                    [15, 4], [16, 3], [17, 3], [18, 2], [19, 2], [20, 2]];
+  // バトルの長さを 1 回の rng で引く（min 以上の行だけ。昇格バトルは 5〜）
+  function battleLength(rng, min) {
+    var rows = BATTLE_LEN.filter(function (x) { return x[0] >= (min || 3); }), t = 0, i;
+    for (i = 0; i < rows.length; i++) t += rows[i][1];
+    var r = rng() * t;
+    for (i = 0; i < rows.length; i++) { if (r < rows[i][1]) return rows[i][0]; r -= rows[i][1]; }
+    return rows[rows.length - 1][0];
   }
 
-  return { sevenScript: sevenScript, zenchoScript: zenchoScript };
+  // 前兆の台本。dest = 'at' | 'cz' | 'fake'
+  // バトルのある前兆は、バトルの長さ battleLen（3〜20G）＋前置き 3〜16G（合計 8G 以上・平均はバトルなしの前兆と同じ約 20G）。バトルのない前兆は 8〜32G。
+  // 前兆ステージ（stageAt）はバトルが始まるまでに入る（stageAt >= battleLen - 1）
+  function zenchoScript(dest, rng) {
+    var p = dest === 'at' ? 0.7 : dest === 'cz' ? 0.5 : 0.35;
+    var battle = rng() < p, battleLen = 0, total;
+    if (battle) { battleLen = battleLength(rng, 3); total = Math.max(8, battleLen + ri(rng, 3, 16)); }
+    else total = ri(rng, 8, 32);
+    var stageAt = Math.round(total * 0.4) + ri(rng, -2, 2);
+    if ((dest === 'at' || dest === 'cz') && rng() < 0.4) stageAt = Math.round(total * 0.7);
+    if (battle && stageAt < battleLen - 1) stageAt = battleLen - 1;
+    if (stageAt < 1) stageAt = 1;
+    if (stageAt > total) stageAt = total;
+    var z = { left: total, total: total, dest: dest, stageAt: stageAt, battle: battle, freeze: false };
+    if (battle) z.battleLen = battleLen;
+    return z;
+  }
+
+  return { sevenScript: sevenScript, zenchoScript: zenchoScript, battleLength: battleLength, BATTLE_LEN: BATTLE_LEN };
 });

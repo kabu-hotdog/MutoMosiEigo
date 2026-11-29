@@ -36,13 +36,14 @@
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
   // atMode = AT 中（decide/at/challenge）。AT 中は押し順ベルが atBell、極なら atBellKiwami に上がる（その分ハズレが減る）
-  function drawKoyaku(m, s, rng, force, atMode, kiwami) {
+  // battle = バトルのゲーム（前兆バトル・昇格バトル）。チャンス目が battleChanceMult 倍（その分ハズレが減る）
+  function drawKoyaku(m, s, rng, force, atMode, kiwami, battle) {
     if (force && KOYAKU.indexOf(force) >= 0) return force;
     var r = rng();
     var bell = m.bell;
     if (atMode && m.atBell) bell = kiwami && m.atBellKiwami ? m.atBellKiwami : m.atBell;
     var table = [['replay', m.replay], ['bell', bell], ['cherry', m.cherry[s]],
-                 ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
+                 ['watermelon', m.watermelon[s]], ['chance', m.chance[s] * (battle && m.battleChanceMult ? m.battleChanceMult : 1)]];
     for (var i = 0; i < table.length; i++) {
       if (r < table[i][1]) return table[i][0];
       r -= table[i][1];
@@ -119,6 +120,14 @@
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
+  }
+
+  // 画面に渡すバトルの 1 ゲーム分（長さ・残り・勝敗は入れない）
+  function battleCue(t) {
+    return { exchanges: t.exchanges, after: t.after,
+             hp: { me: t.next.me, meMax: t.next.meMax, en: t.next.en, enMax: t.next.enMax },
+             allies: t.allies || [], joins: t.joins || [], gauge: t.gauge | 0, enemyCharge: !!t.enemyCharge,
+             combo: t.combo | 0, phase: t.phase || 'early' };
   }
 
   // 上乗せの G 数を引く。[G, 重み] の表。0G（なし）は最後に並べる（rng が大きいほど「なし」）
@@ -234,9 +243,16 @@
     var hk = mode === 'hikimodoshi' ? st.hiki : null;
     var hikiWinGame = !!hk && hk.win && hk.left - 1 === hk.winLeft;
     var forcedKoyaku = !!force && KOYAKU.indexOf(force) >= 0;
+    // バトルのゲームか（小役を引く前に決まっている = 結果の乱数 rng だけで決まる）。前兆バトルの長さは台本（rng）で決まる。
+    // 長さのない古い前兆（DB に残っているもの）はここで rng で引く（残り G 以下）
+    var zb = mode === 'zencho' && st.zencho && st.zencho.battle ? st.zencho : null;
+    if (zb && typeof zb.battleLen !== 'number') zb.battleLen = Math.max(1, Math.min(Script.battleLength(rng, 3), zb.left | 0));
+    var battleGame = !!(zb && zb.left - 1 < zb.battleLen) || (mode === 'at' && !!st.promo && st.promo.total > 0);
     var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
       : hk && !forcedKoyaku ? drawKoyakuZone(model, s, rng, hikiWinGame, hikiP)
-      : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
+      : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami, battleGame);
+    // バトル中のチャンス目は仲間の参戦専用（AT/CZ の抽選・上乗せ・極昇格・新しいバトルはない。払い出しはふつう）
+    var battleChance = battleGame && koyaku === 'chance';
     var truth = false, decideG = 0, push = false, battleZ = null;
     // AT 本編の昇格バトル: promoZ = このゲームで攻防を出すバトル、promoFinal = 決着ゲーム、promoOne = 1G の決戦（このゲームで始まって決着）
     var promoZ = null, promoFinal = false, promoOne = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
@@ -305,16 +321,13 @@
       st.sinceHit += 1;
       z.left -= 1;
       if (z.left <= z.stageAt) st.stage = 'zencho';
-      // バトルの準備は「最長 6G のバトルが始まりうる最初のゲーム」（残り 5 以下）に fxRng を 1 回だけ引いて決める:
-      // 長さ 3〜6G・敵の強さ・バトルの展開用の乱数（z.bseed から作る専用の乱数）。fxRng を引く回数は
-      // 1 前兆あたり 1 回（従来の敵の抽選と同じ）なので、その後の演出の乱数の並びは変わらない
-      if (z.battle && typeof z.battleLen !== 'number' && z.left <= 5) {
-        var bu = fxRng();
-        z.battleLen = Math.min(Math.max(1, z.left + 1), 3 + Math.floor(bu * 4));
-        z.bseed = Math.floor(bu * 4294967296) | 0;
-        z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[(z.dest === 'at' || z.dest === 'cz') ? 'win' : 'lose'], battleRng(z));
-      }
+      // バトルの長さ（battleLen・3〜20G）は台本（rng）で決まっている。バトルの最初のゲームで fxRng を 1 回だけ引いて
+      // 敵の強さ・展開用の乱数の種（z.bseed から作る専用の乱数）を決める（1 前兆あたり 1 回）
       if (z.battle && typeof z.battleLen === 'number' && z.left < z.battleLen) {
+        if (typeof z.bseed !== 'number') {
+          z.bseed = Math.floor(fxRng() * 4294967296) | 0;
+          z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[(z.dest === 'at' || z.dest === 'cz') ? 'win' : 'lose'], battleRng(z));
+        }
         cue.battle = z.battleLen - Math.max(0, z.left);   // バトルの何ゲーム目か（1..）。長さは出さない
         if (z.left <= 0) cue.battleFinal = true;           // 決着ゲームだけ
         battleZ = z;
@@ -384,11 +397,12 @@
       }
     } else if (mode === 'at') {
       st.atLeft -= 1;
-      var u = model.atUwanose[koyaku];
+      var u = battleChance ? null : model.atUwanose[koyaku];
       if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); truth = true; }
       // チャンス目からの極昇格は「昇格バトル」で見せる。勝敗（= 極になるか）と長さはチャンス目のゲームで rng で決め（確率は従来の
-      // kiwamiOnChance のまま）、次のゲームから L G（5〜10・残り G 以下）のバトル、決着ゲームで極に昇格（kiwami_up reason battle）
-      // か promo_lose。残り 3G 未満ならそのゲームで 1G の決戦。バトル中のチャンス目は新しいバトルを始めない（上乗せ抽選だけ）。
+      // kiwamiOnChance のまま）、次のゲームから L G（5〜20・残り G 以下）のバトル、決着ゲームで極に昇格（kiwami_up reason battle）
+      // か promo_lose。残り 3G 未満ならそのゲームで 1G の決戦。バトル中のチャンス目（battleChanceMult 倍）は仲間の参戦専用:
+      // 新しいバトル・上乗せ・極昇格の抽選はしない。
       // 熱さの真実は バトル中 = 勝敗
       var pr = st.promo && st.promo.total > 0 ? st.promo : null;
       if (pr) {
@@ -402,7 +416,7 @@
         } else {
           // 長さは結果の乱数（rng）で引く: 極になるゲーム（= 極のベル確率に変わるゲーム）が決まるので結果の一部。
           // 敵・展開の乱数の種は下で fxRng から決める
-          st.promo = { left: 0, total: 0, win: pwin, len: Math.min(st.atLeft, 5 + Math.floor(rng() * 6)) };
+          st.promo = { left: 0, total: 0, win: pwin, len: Math.min(st.atLeft, Script.battleLength(rng, 5)) };
           cue.promoStart = true;
           truth = truth || pwin;
         }
@@ -524,8 +538,7 @@
       var bt = Battle.turn(battleZ.bs, { win: truth, gamesLeftIncludingThis: Math.max(0, battleZ.left) + 1,
                                          koyaku: koyaku, heat: cue.heat }, brng);
       battleZ.bs = bt.next;
-      cue.battleTurn = { exchanges: bt.exchanges, after: bt.after,
-                         hp: { me: bt.next.me, meMax: bt.next.meMax, en: bt.next.en, enMax: bt.next.enMax } };
+      cue.battleTurn = battleCue(bt);
     }                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
 
     // 昇格バトルの準備（fxRng を 1 回だけ）: 展開用の乱数の種・敵の強さ（勝つバトルほど弱い敵）
@@ -552,8 +565,7 @@
       cue.battle = promoZ.total - promoZ.left;
       if (promoFinal) cue.battleFinal = true;
       cue.enemy = promoZ.enemy;
-      cue.battleTurn = { exchanges: pt.exchanges, after: pt.after,
-                         hp: { me: pt.next.me, meMax: pt.next.meMax, en: pt.next.en, enMax: pt.next.enMax } };
+      cue.battleTurn = battleCue(pt);
     }
 
     // 6. 液晶ステージの移り変わり（見た目だけの示唆。結果が全部決まった後に fxRng で引く）。

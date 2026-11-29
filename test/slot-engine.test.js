@@ -75,7 +75,7 @@ test('決定フェーズ10G → AT本編（G数 = 合計）', () => {
 
 test('AT 中の押し順ベルはナビが出る', () => {
   const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1 });
-  const r = E.spin(A, 1, st, hi, 'bell');
+  const r = E.spin(A, 1, st, hi, 'bell', () => 0.5);   // ナビ消失（fxRng・まれ）は起こさない
   assert.deepEqual(r.navi, r.state.pending.order);
 });
 
@@ -744,9 +744,9 @@ function battleRun(dest, fx) {
   return games;
 }
 
-test('HPバトル: 長さは 3〜6G でいろいろ。cue.battle は 1,2,… と進み、battleFinal は決着ゲームだけ', () => {
+test('HPバトル: 長さは 3〜20G でいろいろ。cue.battle は 1,2,… と進み、battleFinal は決着ゲームだけ', () => {
   const lens = new Set();
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 600; i++) {
     const g = battleRun(i % 2 ? 'at' : 'fake');
     lens.add(g.length);
     g.forEach((r, k) => {
@@ -755,7 +755,8 @@ test('HPバトル: 長さは 3〜6G でいろいろ。cue.battle は 1,2,… と
       if (k === g.length - 1) assert.ok(r.cue.reveal);
     });
   }
-  assert.deepEqual([...lens].sort(), [3, 4, 5, 6]);
+  assert.ok([...lens].every(n => n >= 3 && n <= 20), [...lens].join());
+  assert.ok(lens.size >= 15 && lens.has(3) && lens.has(20), [...lens].sort((a, b) => a - b).join());
 });
 
 test('HPバトル: 決着ゲームでちょうど KO（AT/CZ なら敵、ガセならこちら）。それまでは両方残る', () => {
@@ -1068,7 +1069,7 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
     return { r0, games, st };
   };
 
-  test('昇格バトル: AT 本編のチャンス目で始まり、L(5〜10)G 続いて決着ゲームで KO。勝てば kiwami_up reason battle', () => {
+  test('昇格バトル: AT 本編のチャンス目で始まり、L(5〜20)G 続いて決着ゲームで KO。勝てば kiwami_up reason battle', () => {
     for (const win of [true, false]) {
       for (let k = 0; k < 30; k++) {
         const { r0, games, st } = playPromo(win, 40, mulberry32(k + 1));
@@ -1076,7 +1077,7 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
         assert.equal(r0.cue.promoStart, true);
         assert.ok(!r0.cue.promoBattle);
         const L = r0.state.promo.total;
-        assert.ok(L >= 5 && L <= 10, 'L ' + L);
+        assert.ok(L >= 5 && L <= 20, 'L ' + L);
         assert.equal(r0.state.promo.win, win);
         const bg = games.slice(1);
         assert.equal(bg.length, L);
@@ -1101,15 +1102,19 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
     }
   });
 
-  test('昇格バトル中のチャンス目では新しいバトルを始めない（上乗せ抽選だけ）', () => {
+  test('昇格バトル中のチャンス目は仲間の参戦専用（新しいバトル・上乗せ・極昇格なし。仲間が 1 人駆けつけて連携攻撃）', () => {
     const r0 = E.spin(A, 1, atSt(40), lo, 'chance', mulberry32(3));
     const p = r0.state.promo;
     const r1 = E.spin(A, 1, r0.state, lo, 'chance', mulberry32(4));
     assert.equal(r1.state.promo.total, p.total);
     assert.equal(r1.state.promo.left, p.left - 1);
     assert.ok(!r1.cue.promoStart);
-    assert.ok(r1.events.some(e => e.type === 'uwanose' && e.phase === 'at'), 'チャンス目の上乗せはふつうに抽選');
+    assert.ok(!r1.events.some(e => e.type === 'uwanose'), 'バトル中のチャンス目は上乗せしない');
     assert.ok(!r1.events.some(e => e.type === 'kiwami_up'));
+    assert.equal(r1.payout, SPEC.PAYOUT.chance);
+    const bt = r1.cue.battleTurn;
+    assert.ok(bt.joins.some(j => j.at === 'stop3'));
+    assert.ok(bt.exchanges.stop3.some(x => x.link && x.who === 'ally'));
   });
 
   test('昇格バトルの長さは残り G 以下。残り 3G 未満ならそのゲームで 1G の決戦', () => {
@@ -1247,5 +1252,126 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
         if (r.pendingStop) st = E.settleStop(A, 6, st, r.navi || [0, 1, 2], rng).state; }
       return log; };
     assert.deepEqual(play(1), play(2));
+  });
+}
+
+// ---- バトルの拡張（最大 20G・仲間・バトル中のチャンス目）----
+{
+  const { mulberry32 } = require('../scripts/slot-sim');
+  const zb = (dest, extra) => Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+    zencho: Object.assign({ left: 20, total: 20, dest, stageAt: 19, battle: true, battleLen: 20, freeze: false }, extra || {}) });
+
+  test('前兆バトル（台本から）: 長さ 3〜20G・前置き 3G 以上・バトル中は前兆ステージ・決着ゲームでちょうど KO', () => {
+    const lens = [];
+    for (let i = 0; i < 600; i++) {
+      const dest = ['at', 'cz', 'fake'][i % 3];
+      let st = E.spin(A, 1, E.initialState(), Math.random, dest === 'at' ? 'zencho_at' : dest === 'cz' ? 'cz' : 'zencho_fake').state;
+      if (st.mode !== 'zencho' || !st.zencho.battle) continue;
+      let lead = 0; const games = [];
+      while (st.mode === 'zencho') {
+        const r = E.spin(A, 1, st, Math.random); st = r.state;
+        if (st.pending) st = E.settleStop(A, 1, st, null).state;
+        if (r.cue.battle) { games.push(r); assert.equal(r.cue.stage === 'zencho' || !!r.cue.reveal, true, 'バトル中は前兆ステージ'); }
+        else { assert.equal(games.length, 0, 'バトルは前兆の最後まで続く'); lead++; }
+      }
+      assert.ok(lead >= 2, 'lead ' + lead);   // 前兆に入ったゲーム（通常時）＋前置き
+      lens.push(games.length);
+      const last = games[games.length - 1].cue.battleTurn.hp;
+      if (dest === 'fake') assert.equal(last.me, 0); else assert.equal(last.en, 0);
+      games.slice(0, -1).forEach(r => assert.ok(r.cue.battleTurn.hp.me > 0 && r.cue.battleTurn.hp.en > 0));
+    }
+    assert.ok(lens.length > 150);
+    assert.ok(Math.min(...lens) >= 3 && Math.max(...lens) <= 20);
+    assert.ok(lens.filter(n => n >= 15).length > 0, '長いバトルも出る');
+  });
+
+  test('バトル中のチャンス目は約 8 倍（前兆バトル・昇格バトル）。バトル外の前兆中はふつう', () => {
+    assert.equal(A.battleChanceMult, 8); assert.equal(B.battleChanceMult, 8);
+    const rate = mk => { let c = 0, n = 0; for (let i = 0; i < 40000; i++) { const r = E.spin(A, 1, mk(), Math.random); n++; if (r.koyaku === 'chance') c++; } return c / n; };
+    const base = A.chance[0];
+    const zBattle = rate(() => zb('fake'));
+    const zPlain = rate(() => zb('fake', { battle: false }));
+    const promo = rate(() => Object.assign(E.initialState(), { mode: 'at', atLeft: 100, atSets: 1,
+      promo: { left: 15, total: 20, win: false, enemy: 2, bseed: 5, bs: null } }));
+    assert.ok(Math.abs(zBattle / base - 8) < 1.3, 'zencho battle ' + zBattle / base);
+    assert.ok(Math.abs(promo / base - 8) < 1.3, 'promo ' + promo / base);
+    assert.ok(zPlain / base < 1.8, 'zencho plain ' + zPlain / base);
+  });
+
+  test('バトル中のチャンス目: 通常の効果なし（AT/CZ・上乗せ・極昇格・新しいバトルなし）。仲間が駆けつけて連携攻撃・払い出しは 1', () => {
+    for (let i = 0; i < 300; i++) {
+      const r = E.spin(A, 1 + (i % 6), zb(i % 2 ? 'at' : 'fake', { left: 10 }), Math.random, 'chance');
+      assert.deepEqual(r.events, []);
+      assert.equal(r.state.mode, 'zencho');
+      assert.equal(r.payout, SPEC.PAYOUT.chance);
+      const bt = r.cue.battleTurn;
+      assert.ok(bt.joins.some(j => j.at === 'stop3'));
+      assert.ok(bt.allies.length >= 1);
+      assert.equal(bt.exchanges.stop3.filter(x => x.link).length, bt.allies.length + 1);
+    }
+    for (const M of [A, B]) for (let i = 0; i < 300; i++) {
+      const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 1,
+        promo: { left: 8, total: 12, win: i % 2 === 0, enemy: 2, bseed: i, bs: null } });
+      const r = E.spin(M, 6, st, () => 0.0001, 'chance');
+      assert.ok(!r.events.some(e => e.type === 'uwanose' || e.type === 'kiwami_up'), JSON.stringify(r.events));
+      assert.equal(r.state.atLeft, 49);
+      assert.equal(r.state.promo.total, 12);
+      assert.ok(r.cue.battleTurn.joins.length >= 1);
+    }
+  });
+
+  test('cue.battleTurn: allies / joins / gauge / enemyCharge / combo / phase（消化ゲーム数だけ）を毎ゲーム出す', () => {
+    for (let i = 0; i < 100; i++) {
+      let st = zb(i % 2 ? 'at' : 'fake'), g = 0, prevAllies = 0;
+      while (st.mode === 'zencho') {
+        const r = E.spin(A, 1, st, Math.random); st = r.state;
+        if (st.pending) st = E.settleStop(A, 1, st, null).state;
+        const bt = r.cue.battleTurn;
+        g++;
+        assert.ok(Array.isArray(bt.allies) && Array.isArray(bt.joins));
+        assert.equal(bt.allies.length, prevAllies + bt.joins.length);
+        bt.allies.forEach((a, k) => { assert.equal(a.slot, k); assert.ok(['combo', 'magic', 'counter'].includes(a.style)); });
+        bt.joins.forEach(j => assert.ok(['start', 'stop1', 'stop2', 'stop3'].includes(j.at)));
+        if (r.koyaku === 'chance' && prevAllies < 3) assert.ok(bt.joins.some(j => j.at === 'stop3'));
+        assert.ok(Number.isInteger(bt.gauge) && bt.gauge >= 0 && bt.gauge <= 99);
+        assert.equal(typeof bt.enemyCharge, 'boolean');
+        assert.ok(Number.isInteger(bt.combo) && bt.combo >= 0);
+        assert.equal(bt.phase, g <= 3 ? 'early' : g <= 9 ? 'mid' : 'late');
+        prevAllies = bt.allies.length;
+      }
+      assert.equal(g, 20);
+    }
+  });
+
+  test('バトルの cue・publicState に長さ・残り・勝敗・計画を出さない', () => {
+    for (let i = 0; i < 150; i++) {
+      let st = i % 3 === 2 ? Object.assign(E.initialState(), { mode: 'at', atLeft: 60, atSets: 1 }) : zb(i % 2 ? 'at' : 'fake');
+      if (st.mode === 'at') st = E.spin(A, 1, st, () => 0.0001, 'chance').state;
+      for (let g = 0; g < 22 && (st.mode === 'zencho' || (st.mode === 'at' && st.promo)); g++) {
+        const r = E.spin(A, 1, st, Math.random); st = r.state;
+        if (st.pending) st = E.settleStop(A, 1, st, null).state;
+        const j = JSON.stringify(r.cue) + (st.mode === 'zencho' || st.mode === 'at' ? JSON.stringify(E.publicState(st)) : '');
+        for (const k of ['arc', 'total', 'battleLen', 'bs', 'bseed', 'dest', 'win', 'left', 'remaining', 'fMe', 'fEn', 'wMe', 'wEn', 'played', 'len']) {
+          if (k === 'left' && st.mode === 'at') continue;   // AT 本編の publicState は decide/challenge 側の left を持ちうる
+          assert.ok(!JSON.stringify(r.cue).includes('"' + k + '"'), 'cue ' + k);
+          if (st.mode === 'zencho') assert.ok(!j.includes('"' + k + '"'), k);
+        }
+      }
+    }
+  });
+
+  test('結果は fxRng によらない（長い前兆バトル・バトル中のチャンス目 8 倍を含む通常時の長い回し）', () => {
+    const play = fxSeed => {
+      const rng = mulberry32(4242), fx = mulberry32(fxSeed);
+      let st = E.initialState(); const log = [];
+      for (let i = 0; i < 20000; i++) {
+        const r = E.lever(A, 6, st, rng, undefined, fx).result;
+        st = r.state;
+        log.push(r.koyaku + st.mode + r.events.map(e => e.type).join(','));
+        if (r.pendingStop) st = E.settleStop(A, 6, st, r.navi || null, rng).state;
+      }
+      return log.join('|');
+    };
+    assert.equal(play(1), play(99));
   });
 }

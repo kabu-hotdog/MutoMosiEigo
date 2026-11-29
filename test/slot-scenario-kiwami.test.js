@@ -89,7 +89,10 @@ test('バトルの攻防: 仲間（ally）はこちらの味方（敵が受け�
       if (s.kind === 'magic' && s.dealt > 0) assert.ok(['fire', 'ice', 'thunder'].includes(s.element));
       assert.ok((s.color | 0) <= heat);
     }
-    if (koyaku === 'chance') assert.deepEqual(hp.map(s => s.who), ['ally', 'me']);
+    if (koyaku === 'chance') {   // 連携攻撃: 仲間全員 → こちら
+      const w = hp.map(s => s.who);
+      assert.ok(w.length >= 2 && w[w.length - 1] === 'me' && w.slice(0, -1).every(x => x === 'ally'), w.join());
+    }
   }
   for (const k of ['counter', 'magic', 'ally']) assert.ok(seen[k] > 0, k);
 });
