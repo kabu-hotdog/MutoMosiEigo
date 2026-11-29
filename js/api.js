@@ -14,7 +14,7 @@
     if (custom) { _token = custom; return _token; }
     try {
       if (!window.supabase) return null;
-      var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      var client = (window.__mutoSb || (window.__mutoSb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))); // ページ全体で1つだけ作って使い回す（作るたびにタイマー等が増えるため）
       var r = await client.auth.getSession();
       _token = (r.data && r.data.session && r.data.session.access_token) || null;
     } catch (e) { /* 未ログイン扱い */ }

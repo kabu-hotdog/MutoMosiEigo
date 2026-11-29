@@ -49,7 +49,7 @@
   function sbClient() {
     if (_sb) return _sb;
     if (!window.supabase) return null;
-    try { _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) { _sb = null; }
+    try { _sb = (window.__mutoSb || (window.__mutoSb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))); } catch (e) { _sb = null; } // ページ全体で1つだけ（api.js などと共有）
     return _sb;
   }
 
