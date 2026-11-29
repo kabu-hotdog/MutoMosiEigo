@@ -43,13 +43,16 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - js/slot-stage.js ＋ js/slot-stage-at.js ＋ js/slot-stage-fx.js（第3弾）… 演出の部品（DOM・CSS は styles/slot-stage.css）。`SlotStage.play(step)`。`SlotStage.on('step'|'reset', fn)` で再生ごと・ゲームごとの付け足し（筐体ランプ）。
 - js/slot-audio.js … 音（sounds/manifest.json ＋合成音・初期ミュート・BGM）。
 - js/slot-view.js … 液晶（mode ごと）・ナビ ①②③・7メーター・揃ったラインの光・数字のカウント（`countTo`）・AT 終了画面（window.SlotView）。演出の部品は slot-stage。
-- js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-battle, slot-engine, slot-reels, slot-scenario, slot-audio, slot-view, slot-stage, slot-stage-at, slot。
+- js/slot.js … 制御（通信・リール・押し順・オート・演出の順番）。slot.html の script 順: api, nav, app-shell, util, slot-spec, slot-script, slot-suggest, slot-battle, slot-engine, slot-reels, slot-scenario, slot-audio, slot-view, slot-stage, slot-stage-at, …, slot-live, slot。
 - server/slot-routes.js … テーブル定義 initSlotDB（server.js の initDB から呼ぶ）と API。
+- server/slot-live.js … いま打っている人の要約 `liveSummary(row, state)`（公開 state からだけ）・差枚 `applyNet`/`spinNet`・Realtime の合図 `ping`（test/slot-live.test.js）。
+- js/slot-live.js … 台の画面の「いま打っている人」パネル（window.SlotLive.start/stop。slot.js の enterMachine から。デモは出さない）。
 
 ## DB
 - slot_settings(day, machine_id) → setting。その日最初の spin で 8 台分を生成（cron なし）。day = bonusDay()（JST 5:00 区切り）。最低1台は設定4以上。
 - slot_stats(day, machine_id) … 全員合計の games・at_count・cz_count・kiwami_count・小役回数（推理材料。設定は公開しない）。
 - slot_state(user_id, machine_id) … `data JSONB` にエンジンの state 全体（台本・押し順の正解など秘密を含む）。旧列（mode など）は互換用に更新を続ける（AT 系なら 'at'）。data が null の旧行は旧列から作る。
+- slot_state.net … この台の「今回」の差枚（払い出し − 実際の BET。リプレイの無料ゲームは 0、spin で精算した前のベルの払い出しも入れる。メダルのボーナス・救済・勉強は入れない）。spin のとき、前回の last_spin_at が null か 3 分（`SESSION_GAP_SEC` = 180）以上前なら 0 から（そのとき spin で精算した前の回のベルは前の回の分なので入れない）。stop はリセットしない。index `slot_state_last_spin_idx (last_spin_at)`。
 - slot_feed … AT 終了時に gain>=300・sets>=5・ENDING・極のどれかなら1行（kiwami / ending 列付き）。
 
 ## API（すべて auth・サイトロック中は 423）
@@ -58,6 +61,10 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
   - 1 トランザクション（users FOR UPDATE → slot_state FOR UPDATE → 設定確保 → lever → 保存）。0.4秒未満の連続は 429（DB の時計）。メダル不足は精算前のメダルで判定（400 no_medals）。
 - POST /api/slot/stop `{machineId, order:[i,j,k]}` → `{ payout, correct, order(正解), medals, events, state, stats }`。保留がなければ 400 `no_pending`。連打判定なし。
 - POST /api/slot/rescue
+- hall の myState[] に `net`（3 分以上空いていれば 0）・`ago`（前回 spin からの秒・null）、spin / stop の応答に `net`（保存した差枚）。画面の「今回」（js/slot.js sessionGain）はこれと同じ値: 台に入ったとき myState.net、reconcile（メダルの合わせ込みと同じ所）で `serverNet − 飛んでいる +N`、レバーで前回 spin から 3 分超なら 0 に。デモは net が無いので従来どおり画面だけで数える。
+- GET /api/slot/live → `{ players:[{ userId, username, avatar, machineId, model, status:'normal'|'cz'|'at'|'challenge'|'bonus'|'hiki', kiwami, sets, gain, sinceHit, sevens, net, ago, stage?(通常時だけ day|evening|night|zencho = 本人の液晶) }] }`。last_spin_at が 3 分以内・自分以外・新しい順・30 行まで（(人, 台) ごと）。`Engine.publicState` からだけ作る（前兆は normal・decide は at・ボーナスタイムは bonus。台本・押し順・CZ/引き戻しの成否・昇格バトル・カウントダウンは出さない。テストで確認）。
+- **Realtime の合図**: ゲームが精算まで終わったら（stop の最後、spin は前のベルを精算したか押し順ベルの途中でないとき）、COMMIT の後に `POST ${SUPABASE_URL}/realtime/v1/api/broadcast`（apikey と Bearer に anon key・`{messages:[{topic:'slot-live', event:'changed', payload:{m:台}, private:false}]}`）。中身は台番号だけ。1 プロセス 1 秒に 1 回（間の分は最後に 1 回）、400ms で打ち切り、失敗は握りつぶす（応答は壊さない）。SUPABASE_URL / SUPABASE_ANON_KEY は env で上書き可（既定は js/api.js と同じ公開値）。node --test 中（NODE_TEST_CONTEXT）と SLOT_LIVE_PING=0 では送らない。Vercel では関数が応答後に止まるので trailing の 1 回は届かないことがある（画面の 30 秒ごとの取り直しで追いつく）。2026-11-30 にこのプロジェクトで公開 Broadcast（anon key・REST → supabase-js の購読）が届くことを確認済み。
+- **画面（js/slot-live.js）**: すぐ GET /api/slot/live → `api.sb().channel('slot-live').on('broadcast',{event:'changed'})`。合図で 500ms まとめて取り直す（同時に 1 本）。5 秒で SUBSCRIBED にならない・CHANNEL_ERROR/TIMED_OUT/CLOSED なら 3 秒ポーリング（後で SUBSCRIBED になれば止める）。30 秒ごとの取り直しは常に。document.hidden の間はチャンネルを外してタイマーも止める。pagehide で stop、bfcache 復帰で再開。1000px 以上は台の右の列（#machine を 3 列 grid・台は 440px のまま）、狭い画面は台の下の横スクロール。行は (人,台) を key に要素を使い回し、AT/極になった瞬間だけ `.lv-flash`（::after の opacity 0.8s×2）。名前は esc(tu())。`api.sb()`（js/api.js）は共有の `window.__mutoSb` を返す。
 - **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ（ボーナスタイム中は `{left, got, bonus:true}`）。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
 - **液晶ステージ（昼・夕・夜）は示唆**: 通常時・前兆中（前兆ステージ前）に毎ゲーム fxRng で 1段上がる / 昼に戻る を引く（`SPEC.STAGE_MOVE`: 本物の前兆＝行き先 AT/CZ 中は up 12%・down 1%、それ以外は up 3%・down 4%）。夜ほど本物の前兆が多い（設定1で 本物の前兆の割合 A 昼4%・夕11%・夜20%、B 昼10%・夕24%・夜42%）。天井の 80% 超は夜固定、AT 開始・CZ 終了・ガセ前兆の決着で昼に戻る。結果には影響しない（fxRng）。
 - **cue**: `{ surpriseNavi(通常時の突然ナビ), naviHidden(AT 中のナビ消失・どの押し順でも 8 枚 = pending.autoHit・上乗せのサイン), stage, stageChange('up'|'down'|null・ステージが変わったゲーム), battle(前兆バトルの何ゲーム目か 1..n・長さ n=3〜20 は決着まで出さない), battleFinal(決着ゲームだけ true), battleTurn(下の「バトルの cue」・SlotBattle の展開), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
@@ -155,7 +162,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - **見せ終わるまで停止できない演出**（lever / stop1〜3 の `block: true`。オートも待つ。`SlotScenario.BLOCK_REEL` の種類とステップの `hold: true`）: リールの遅れ・止まらない・フリーズ・カットイン・7予告ルーレット・ステージの切り替え・スマホ通知・宝箱（第3停止で開くときは最後のリールを開き終わるまで止めない）・先読みカウントダウン（真ん中の大きい数字の約1秒だけ・バッジは止めない）・7の雨（継続チャレンジ。レバー = 7 が来る合図「7が来る…!?」（7 があるゲームで多く、0 個は熱いときまれ・ルーレットとはどちらか 1 つ）、第3停止 = 0 個の熱いゲームの「まだまだ！」。同じゲームに両方は出さない）、hold = 役物落下・金のひび割れ（第3停止の割れ）・金の群れ（12 頭以上）・5 人の観戦者・期待度メーター 80%・試験会場ステージ・太陽の予言カード・落雷 2 回。バトルの攻防は `lock`（リールは止めて次の停止を押せない）。全停止後（after / next）の演出はもともと順番に見せる（合格発表・スタンプ・台が逆さま・全部7 など）。
 
 ## テスト
-- `npm test`（node --test "test/*.test.js"）… エンジン（全 mode 遷移・極・エンディング・天井・押し順精算）・台本・示唆・停止形（5ライン・7の個数・bellNext）・演出シナリオ（頻度・色の上限・確定は当たりだけ・block の規則）。
+- `npm test`（node --test "test/*.test.js"）… いま打っている人の要約（秘密が出ない・ステージ・差枚の数え方・合図の間引き/打ち切り）・エンジン（全 mode 遷移・極・エンディング・天井・押し順精算）・台本・示唆・停止形（5ライン・7の個数・bellNext）・演出シナリオ（頻度・色の上限・確定は当たりだけ・block の規則）。
 - `npm run sim` … 機種×設定の機械割・AT 平均獲得・CZ 成功率・極の割合。目標範囲外で exit 1。
 - 画面: `?demo=1` / `?m=N&demo=1` を静的サーバー（`node -e "const e=require('express');e().use(e.static('.')).listen(3000)"`）で開き、強制メニューで各場面を確認。ヘッドレス Chrome を CDP で操作できる。
 - DB なしでサーバーの SQL を確かめる方法: `@electric-sql/pglite` の上に pg.Pool 風の薄い shim（connect/query/release を mutex で直列化）を作り、本物の server/slot-routes.js を express に mount して HTTP で叩く。

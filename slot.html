@@ -117,7 +117,49 @@
   .slot-bar.in-head .wrap{max-width:none;margin:0;padding:0;flex-wrap:nowrap;white-space:nowrap}
   .slot-bar.in-head .wrap>span{flex:none}
   .slot-bar.in-head #bar-stats{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}}
+  /* いま打っている人（js/slot-live.js）: 狭い画面は台の下に横スクロール、横長（1000px〜）は台の右に縦に並べる。台の大きさは変えない */
+  .live{max-width:440px;margin:14px auto 0;min-width:0}
+  .live h2{font-size:.85rem;margin:0 0 6px;color:var(--muted);font-weight:700;display:flex;gap:8px;align-items:baseline}
+  .live h2 .n{font-size:.75rem;color:var(--dim);font-weight:400}
+  .live-list{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:thin}
+  .live-empty{margin:0;font-size:.78rem;color:var(--dim)}
+  .lv-row{position:relative;flex:0 0 214px;scroll-snap-align:start;display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line-strong);color:var(--ink);text-decoration:none;font-size:.76rem;line-height:1.45;min-width:0}
+  .lv-row:hover{border-color:var(--line-strong);background:var(--surface-2)}
+  .lv-row.here{box-shadow:inset 0 0 0 1px var(--accent-line)}
+  .lv-row.lv-cz{border-left-color:#18b7c9}
+  .lv-row.lv-hiki{border-left-color:var(--rose)}
+  .lv-row.lv-at,.lv-row.lv-challenge,.lv-row.lv-bonus{border-left-color:var(--amber)}
+  .lv-row.kw{border-color:#e8c25a;border-left-color:#ffd34d;background:linear-gradient(135deg,rgba(255,211,77,.16),var(--card) 70%)}
+  .lv-row::after{content:'';position:absolute;inset:-1px;border-radius:10px;box-shadow:0 0 0 2px #ffd34d,0 0 14px rgba(255,211,77,.7);opacity:0;pointer-events:none}
+  .lv-row.lv-flash::after{animation:lvflash .8s ease-in-out 2}
+  @keyframes lvflash{50%{opacity:1}}
+  .lv-ava{font-size:22px;line-height:1.1;flex:none}
+  .lv-body{display:flex;flex-direction:column;min-width:0;flex:1}
+  .lv-top{display:flex;gap:6px;align-items:baseline;justify-content:space-between;min-width:0}
+  .lv-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem}
+  .lv-ago{flex:none;font-size:.68rem;color:var(--dim)}
+  .lv-mc{display:flex;gap:6px;flex-wrap:wrap;color:var(--muted)}
+  .lv-net{font-weight:700;color:var(--muted)}
+  .lv-net.up{color:var(--good)}.lv-net.down{color:var(--bad)}
+  .lv-line{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+  .lv-st{font-weight:700}
+  .lv-st.lv-at{color:var(--amber)}.lv-st.lv-cz{color:#4fd3e3}.lv-st.lv-hiki{color:var(--rose)}
+  .lv-kw{background:linear-gradient(180deg,#fff2a8,#d9a400);color:#4a2a00;border-radius:5px;padding:0 5px;font-weight:900;font-size:.72rem}
+  .lv-stage{font-size:.68rem;border-radius:5px;padding:0 5px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)}
+  .lv-sg-day{background:linear-gradient(180deg,#2f8de4,#6fc0f5)}
+  .lv-sg-evening{background:linear-gradient(180deg,#7a2d6a,#e0703e)}
+  .lv-sg-night{background:linear-gradient(180deg,#0d1240,#2b3a7a)}
+  .lv-sg-zencho{background:linear-gradient(135deg,#3a0000,#c02020)}
+  @media (min-width:1000px){
+    #machine:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 440px minmax(0,1fr);column-gap:12px;align-items:start}
+    #machine>*{grid-column:1/-1}
+    #machine>.cab{grid-column:2;grid-row:2;width:440px;box-sizing:border-box}
+    #machine>.live{grid-column:3;grid-row:2;margin:0;max-width:none;position:sticky;top:72px;max-height:calc(100vh - 140px);display:flex;flex-direction:column}
+    #machine>.live[hidden]{display:none}
+    .live-list{flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;padding:0 2px 2px 0}
+    .lv-row{flex:none}
+  }
+  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}.lv-row.lv-flash::after{animation:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -171,6 +213,11 @@
       <button type="button" class="auto-btn" id="auto" aria-pressed="false" title="オート（自動で回す）"><i class="led" aria-hidden="true"></i>AUTO</button>
       <p class="keys">Space = レバー ／ J・K・L = 停止（左・中・右）</p>
     </div>
+    <aside class="live" id="live" hidden aria-label="いま打っている人">
+      <h2>👀 いま打っている人 <span class="n" id="live-count"></span></h2>
+      <div class="live-list" id="live-list"></div>
+      <p class="live-empty" id="live-empty" hidden>いま打っている人はいません</p>
+    </aside>
     <div class="admin-force" id="admin-force" hidden>
       演出確認（管理者）:
       <select id="force">
@@ -233,6 +280,7 @@
 <script src="/js/slot-stage-fx4.js"></script>
 <script src="/js/slot-stage-battle.js"></script>
 <script src="/js/slot-stage-fx5.js"></script>
+<script src="/js/slot-live.js"></script>
 <script src="/js/slot.js"></script>
 </body>
 </html>

@@ -195,6 +195,10 @@
   // 飛んでいる途中の「+N」は次のレバーでも打ち切らない（着いたら足す。レバーの −3 はその上に重ねる）。
   // 合わせ込み（reconcile）は飛んでいる分（p.n）を見込んで、全部着いたときにサーバーの値になるようにする（表示が跳ねない）
   var serverMedals = 0, pops = [];
+  // 「今回」（sessionGain）はサーバーの差枚（slot_state.net。この台で打ち始めてから・3 分空いたら 0 から）と同じ値。
+  // serverNet = サーバーの最新の差枚（デモは null = 画面だけで数える）。reconcile でメダルと一緒に合わせる。
+  // lastSpinMs = 前回 spin の時刻（3 分空いたらサーバーが 0 から数え直すので、レバーの時点で画面も 0 にする）
+  var serverNet = null, lastSpinMs = 0, NET_GAP_MS = 180 * 1000;
   function addPayout(n, where) {
     if (!(n > 0)) return null;
     var p = { landed: false, n: n };
@@ -216,9 +220,11 @@
   function reconcile(server) {
     if (server == null) return;
     var d = server - medalsAll();
-    if (!d) return;
-    medals += d; sessionGain += d;
-    renderBar();
+    var before = sessionGain;
+    if (d) medals += d;
+    if (serverNet != null) sessionGain = serverNet - inFlight();   // 飛んでいる「+N」が着いたらサーバーの差枚になる
+    else sessionGain += d;
+    if (d || sessionGain !== before) renderBar();
   }
   // レバーの −3: 数えている途中でも、表示と行き先をその場で 3 減らす（View.shift）
   // このゲームの BET: 前のゲームがリプレイなら 0（無料の1回転・state.replay）
@@ -401,6 +407,7 @@
     }
     if (r.correct && !g.optimistic) Audio.play('bell');
     serverMedals = r.medals;
+    if (typeof r.net === 'number') serverNet = r.net;
     if (!g.optimistic) addPayout(r.payout, { line: Reels.judge(g.pos).line, koyaku: r.correct ? 'bell' : 'miss' });
     else if (!r.correct) {                              // 先に 8 枚を足したが外れだった（1 枚）
       if (g.optPop && !g.optPop.landed) g.optPop.n = r.payout | 0;
@@ -427,6 +434,7 @@
     if (!pendingNext) Audio.play('lever');
     // 3 枚はレバーを押した時点で減らす（応答を待たない。回せなかったら戻す）
     reconcile(serverMedals);
+    if (serverNet != null && lastSpinMs && Date.now() - lastSpinMs > NET_GAP_MS) { serverNet = 0; sessionGain = 0 - inFlight(); }
     betNow(bet);
     replayLamp(false);
     var started = Date.now(), res;
@@ -458,6 +466,7 @@
         x.from = shownStage;
         return x.from !== x.to;                        // 見えているステージと同じなら移動は見せない
       });
+      if (typeof res.net === 'number') { serverNet = res.net; lastSpinMs = Date.now(); }
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
@@ -735,6 +744,10 @@
     Stage.reset(); Stage.endBattle(); battleBgm = false;   // バトルの画面（HP バー・仲間・戦場・ピンチの心音）は次のバトルのレバーで作り直す
     flushPops();
     medals = hall.medals; serverMedals = medals;
+    // 「今回」= サーバーのこの台の差枚（デモは 0 から画面で数える）
+    serverNet = DEMO ? null : (mine && typeof mine.net === 'number' ? mine.net : 0);
+    sessionGain = serverNet != null ? serverNet : 0;
+    lastSpinMs = mine && mine.ago != null ? Date.now() - mine.ago * 1000 : 0;
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
     // 後告知がまだなら、当たる前の見た目に戻して次のレバーで告知する
     var h = loadHidden(MACHINE.id, state);
@@ -746,6 +759,13 @@
     appShell.dock($('#slot-bar'));
     if (medals < curBet()) noMedals();
     replayLamp(curBet() === 0);
+    startLive();
+  }
+  // いま打っている人（js/slot-live.js）。デモは出さない
+  function startLive() {
+    if (DEMO || !window.SlotLive) return;
+    SlotLive.start({ root: $('#live'), list: $('#live-list'), empty: $('#live-empty'), count: $('#live-count'), machineId: MACHINE.id,
+      fetch: function () { return api.get('/api/slot/live'); }, link: function (id) { return link('m=' + id); } });
   }
 
   // ── 起動 ──────────────────────────────────────────────
@@ -758,6 +778,7 @@
     gen++;
     msg('ログインするとスロットで遊べます（右上からログイン）');
     $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
+    if (window.SlotLive) SlotLive.stop();
     curBgm = null; Audio.bgm(null); battleBgm = false;
     try { Stage.endBattle(); } catch (e) { /* 片付けで止めない */ }
     if (game && game.done) game.done();             // 止める途中のゲームを終わらせる（busy が残らないように）
