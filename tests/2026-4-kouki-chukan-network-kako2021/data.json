@@ -1,0 +1,600 @@
+{
+  "year": 2026,
+  "grade": 4,
+  "exam": "後期中間試験",
+  "subject": "情報ネットワーク工学",
+  "title": "情報ネットワーク工学 ・ 過去問 2021年度中間(そっくり原本)",
+  "subtitle": "通信ネットワーク工学 2021年度 中間試験(2021.12.7)を原本のまま。100点満点",
+  "eyebrow": "情報ネットワーク工学 ・ 過去問(通信ネットワーク工学)",
+  "description": "2021年度 通信ネットワーク工学 中間試験の問題用紙(問1〜問6)を、問題文・配点・図そのままに出す。選択問題はタップで採点、記述問題は紙に書いてから答えを見て○×を付ける。",
+  "storageKey": "network_chukan_kako2021_v1",
+  "pointsPerQ": 100,
+  "katex": false,
+  "tip": "原本どおりの順番で並べてある。問1は選択(タップで採点)。問2〜問6は記述なので、まず紙に自分の答えを書いてから「書いた → 答えを見る」を押し、綴りまで合っていたら「○」。分からない時は「ヒント」。各問の頭の【 】は原本の問番号と配点。答えは先生が採点済みの答案用紙の○を元にした。",
+  "footer": "出典: 2021年度 通信ネットワーク工学 中間試験 問題用紙(2021.12.7)と採点済み答案。通信ネットワーク工学は、このアプリでは情報ネットワーク工学として扱う。",
+  "sections": [
+    {
+      "id": "q1",
+      "no": "01",
+      "title": "問1 選択(@3×10=30点)",
+      "qs": [
+        {
+          "type": "single",
+          "q": "【2021 問1(1) 3点】 一般的な UTP ケーブルを用いた 1 本の LAN ケーブルの最大伝送距離として適切なのはどれですか。",
+          "opts": [
+            "10 [m]",
+            "20 [m]",
+            "50 [m]",
+            "100 [m]",
+            "1 [km]"
+          ],
+          "ans": "100 [m]",
+          "noShuffle": true,
+          "hint": "UTP は Unshielded Twisted Pair(非シールドより対線)、つまり家庭やオフィスのLANで使う普通のLANケーブル。イーサネットの規格が決めた1区間の長さを思い出す。",
+          "note": "UTP ケーブル 1 本の最大長は 100 m(10BASE-T・100BASE-TX・1000BASE-T 共通。それ以上は中継のハブか光ファイバを使う)。1 km は光ファイバ級、10〜50 m は短すぎる。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(2) 3点】 携帯電話の多元接続方式の第 1 世代から第 3.9 世代までの変遷(進歩)の順番として正しいのはどれですか。",
+          "opts": [
+            "FDMA→TDMA/CDMA→CDMA→OFDMA",
+            "CDMA→TDMA/CDMA→FDMA→OFDMA",
+            "OFDMA→CDMA→TDMA/CDMA→FDMA",
+            "TDMA/CDMA→CDMA→FDMA→OFDMA"
+          ],
+          "ans": "FDMA→TDMA/CDMA→CDMA→OFDMA",
+          "noShuffle": true,
+          "hint": "多元接続=1つの周波数帯を多数の利用者で分け合う方法。分け方が「周波数→時間(や符号)→符号→直交周波数」と進化したと考える。第1世代はアナログ(周波数で分ける方式)。",
+          "note": "第1世代=FDMA(Frequency Division Multiple Access 周波数分割多元接続。アナログ)→第2世代=TDMA(時分割)/CDMA→第3世代=CDMA(Code Division 符号分割。W-CDMA など)→第3.9世代=OFDMA(Orthogonal FDMA 直交周波数分割。LTE)。他の選択肢は新旧が入れ替わっている。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(3) 3点】 ディジタル伝送方式のベースバンド方式に該当しないのはどれですか。",
+          "opts": [
+            "NRZ 方式",
+            "RZ 方式",
+            "AMI 方式",
+            "ZZ 方式",
+            "マンチェスタ方式"
+          ],
+          "ans": "ZZ 方式",
+          "noShuffle": true,
+          "hint": "ベースバンド方式=搬送波を使わず、0と1を電圧のパルスの形のまま送る符号の決め方。名前が実在する方式を1つずつ当たって、存在しない名前を探す。",
+          "note": "NRZ(Non Return to Zero)・RZ(Return to Zero)・AMI(Alternate Mark Inversion)・マンチェスタはどれもベースバンド符号。ZZ 方式という方式は無い。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(4) 3点】 交換機を使わずに、電話機 1,000 台を接続すると、回線は何本必要ですか。",
+          "opts": [
+            "499,499 本",
+            "499,500 本",
+            "999,900 本",
+            "999,999 本",
+            "1,000,000 本"
+          ],
+          "ans": "499,500 本",
+          "noShuffle": true,
+          "hint": "全員が全員と1本ずつつながる(網状)。n台のとき、組み合わせの数 n(n-1)/2 を計算する。",
+          "note": "n(n-1)/2 = 1000×999÷2 = 999000÷2 = 499500 本。1000×999 のまま(999,000)や n² を答えない。採点済み答案で○(書き込みの計算メモは「=492500」だったが、これは写し間違いで、選んだ②499,500本が正しい)。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(5) 3点】 ディジタル変調方式に該当しないのはどれですか。",
+          "opts": [
+            "ASK",
+            "FSK",
+            "PSK",
+            "QAM",
+            "SSB"
+          ],
+          "ans": "SSB",
+          "noShuffle": true,
+          "hint": "ディジタル変調=ディジタル信号(0/1)を搬送波に載せる方式。振幅・周波数・位相のどれを0/1で切り替えるかの頭文字が並んでいる。1つだけ、アナログ信号用のものが混じっている。",
+          "note": "ASK(Amplitude Shift Keying 振幅偏移変調)・FSK(Frequency 周波数)・PSK(Phase 位相)・QAM(Quadrature Amplitude Modulation 直交振幅変調。振幅と位相を組み合わせる)はディジタル変調。SSB(Single Side Band 単側波帯)は AM(アナログ振幅変調)の仲間なのでアナログ。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(6) 3点】 多重化技術に該当しない項目はどれですか。",
+          "opts": [
+            "CDM",
+            "FDM",
+            "PCM",
+            "TDM",
+            "WDM"
+          ],
+          "ans": "PCM",
+          "noShuffle": true,
+          "hint": "多重化=1本の伝送路で多数の信号を同時に送ること。DM は Division Multiplexing(分割多重)の略。末尾が DM でない語を探す。",
+          "note": "CDM(Code Division Multiplexing 符号分割多重)・FDM(Frequency 周波数分割多重)・TDM(Time 時分割多重)・WDM(Wavelength 波長分割多重)は多重化。PCM(Pulse Code Modulation パルス符号変調)は、アナログ信号を標本化→量子化→符号化してディジタル化する方式で、多重化ではない。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(7) 3点】 アナログ信号のディジタル化に不要な項目はどれですか。",
+          "opts": [
+            "標本化",
+            "量子化",
+            "符号化",
+            "低域通過フィルタ",
+            "高域通過フィルタ"
+          ],
+          "ans": "高域通過フィルタ",
+          "noShuffle": true,
+          "hint": "アナログ→ディジタルは「標本化→量子化→符号化」の3段階。その前処理で、標本化に邪魔な高い周波数を取り除くフィルタが要る。それは高域を通すか、低域を通すか。",
+          "note": "ディジタル化は 標本化(時間を飛び飛びにする)・量子化(振幅を飛び飛びにする)・符号化(0/1の数字にする)。標本化の前に、LPF(Low Pass Filter 低域通過フィルタ)で高い周波数を除く(折り返し雑音を防ぐ)。高域通過フィルタ(HPF)は使わない。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(8) 3点】 1〜20 [kHz]の帯域幅の信号をディジタル信号に変換するのに必要な最大標本化周期を標本化定理によって求めると、適切なのはどれですか。",
+          "opts": [
+            "60 [μs]",
+            "30 [μs]",
+            "20 [μs]",
+            "0.6 [ms]",
+            "0.4 [ms]"
+          ],
+          "ans": "20 [μs]",
+          "noShuffle": true,
+          "hint": "標本化定理: 標本化周波数 fs は信号に含まれる最大周波数 fmax の 2 倍より大きく。周期 T=1/fs。まず fmax を読み、fs の下限を出し、T の上限を出して、それを満たす選択肢だけ残す。",
+          "note": "fmax=20kHz なので fs>2×20k=40kHz。T=1/fs<1/40000=25μs。つまり 25μs より短い周期でなければならない。選択肢で 25μs 未満なのは 20μs だけ(30μs・60μs・0.4ms・0.6ms は長すぎてだめ)。ちょうど 25μs の選択肢は無いので、条件を満たす 20μs が適切。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(9) 3点】 OSI 参照モデルで中間開放型システムに該当する層として正しいのはどれですか。",
+          "opts": [
+            "第1層〜第3層",
+            "第1層〜第4層",
+            "第5層〜第7層",
+            "第4層〜第5層",
+            "第4層〜第7層"
+          ],
+          "ans": "第1層〜第3層",
+          "noShuffle": true,
+          "hint": "OSI=Open Systems Interconnection(開放型システム間相互接続)。中間開放型=通信の途中で中継する装置(ルータなど)が持つ層。端末と違って、相手のアプリケーションまでは扱わない。下から数える。",
+          "note": "中継装置(ルータ・ブリッジなど)が実装するのは下位 3 層=物理層・データリンク層・ネットワーク層(第1〜第3層)。第4〜第7層は端末同士のやり取り(端末開放型)。採点済み答案で○。"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問1(10) 3点】 MAC アドレスとして表現されているのはどれですか。",
+          "opts": [
+            "240b:13d6:41:89f0:48ac:c8b7:3b5e:f148",
+            "20-23-11-17-7F-AC",
+            "202.231.11.77",
+            "255.255.252.0",
+            "www.goo.ne.jp"
+          ],
+          "ans": "20-23-11-17-7F-AC",
+          "noShuffle": true,
+          "hint": "MAC アドレスは 48 ビット。8 ビット=16進2桁ずつ、6 組を「-」か「:」でつなぐ。形が合う選択肢を探す。",
+          "note": "MAC(Media Access Control)アドレス=ネットワーク機器の固有番号で、16進2桁×6組(20-23-11-17-7F-AC)。1つ目は IPv6 アドレス(8 組の 16 進をコロン区切り)、202.231.11.77 は IPv4 アドレス、255.255.252.0 はサブネットマスク、www.goo.ne.jp はドメイン名。採点済み答案で○。"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "no": "02",
+      "title": "問2 略語の英語名(@2×6=12点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(1) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 1 ) DNS",
+          "answer": "Domain Name System",
+          "hint": "インターネットで、www.goo.ne.jp のような名前を IP アドレスに引き直す仕組み。「領域・名前・仕組み」。(綴りまで書く)",
+          "note": "Domain Name System(ドメイン名とIPアドレスを対応づける仕組み)。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(2) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 2 ) DoS",
+          "answer": "Denial of Service (attack)",
+          "hint": "相手のサービスを使えなくする攻撃。「拒否」にあたる英語から始まる。DDoS はこれを多数の機器でやる版。(綴りまで書く)",
+          "note": "Denial of Service(attack)=サービス不能攻撃。大量のアクセスを送って相手のサービスを止める。末尾の attack は付けても付けなくてもよい(採点済み答案では attack 付きで○)。DDoS=Distributed(分散)DoS。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(3) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 3 ) DHCP",
+          "answer": "Dynamic Host Configuration Protocol",
+          "hint": "パソコンをつなぐと IP アドレスを自動で割り当ててくれる仕組み。頭の D は「動的」。(綴りまで書く)",
+          "note": "Dynamic Host Configuration Protocol(IP アドレスなどを自動設定するプロトコル=約束事)。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(4) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 4 ) HTTP",
+          "answer": "Hyper Text Transfer Protocol",
+          "hint": "Web ページを送るための約束事。ページ本文は「ハイパーテキスト」。(綴りまで書く)",
+          "note": "Hyper Text Transfer Protocol(Web でページを転送するためのプロトコル)。Text と Transfer の綴りに注意。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(5) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 5 ) OSI",
+          "answer": "Open Systems Interconnection",
+          "hint": "通信の機能を 7 層に分けた参照モデルの名前。「開放型システム間相互接続」。(綴りまで書く)",
+          "note": "Open Systems Interconnection(開放型システム間相互接続)。Systems は複数形、Interconnection は 1 語でつなげる。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問2(6) 2点】 通信ネットワーク工学で用いられる重要略語の英語での正式名称を正確に記入しなさい。 ( 6 ) URL",
+          "answer": "Uniform Resource Locator",
+          "hint": "Web ページなどの「場所」を示す文字列 https://… のこと。R は資源、L は位置を示す人。(綴りまで書く)",
+          "note": "Uniform Resource Locator(情報資源の場所を一様な書式で表したもの)。末尾は Locator(Locater と綴らない)。書き込みの答案は Locater と書いていたが、正しくは Locator。",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "q3",
+      "no": "03",
+      "title": "問3 OSI参照モデル(@2×13=26点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)① 2点】 OSI 参照モデルに関連した設問。(1) 下表の①に該当する名称を記入しなさい。",
+          "answer": "物理層",
+          "hint": "電気信号やケーブル・コネクタなど、ビットを運ぶ物理そのもの。一番下。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第1層=物理層(Physical layer)。ケーブル・コネクタ・電気信号。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)② 2点】 OSI 参照モデルに関連した設問。(1) 下表の②に該当する名称を記入しなさい。",
+          "answer": "データリンク層",
+          "hint": "隣り合う機器の間でフレームを確実に届ける層。MAC アドレスを使う。第1層の上。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第2層=データリンク層(Data Link layer)。隣の機器まで届ける。MAC アドレス・ブリッジ・L2SW。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)③ 2点】 OSI 参照モデルに関連した設問。(1) 下表の③に該当する名称を記入しなさい。",
+          "answer": "ネットワーク層",
+          "hint": "IP アドレスで、別のネットワークまで道順を決めて届ける層。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第3層=ネットワーク層(Network layer)。IP・ルータ・L3SW。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)④ 2点】 OSI 参照モデルに関連した設問。(1) 下表の④に該当する名称を記入しなさい。",
+          "answer": "トランスポート層",
+          "hint": "端末どうしで通信の信頼性を担う層。TCP と UDP がここ。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第4層=トランスポート層(Transport layer)。TCP・UDP。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)⑤ 2点】 OSI 参照モデルに関連した設問。(1) 下表の⑤に該当する名称を記入しなさい。",
+          "answer": "セッション層",
+          "hint": "通信の開始から終了まで(会話のまとまり)を管理する層。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第5層=セッション層(Session layer)。接続の確立・維持・終了を管理。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)⑥ 2点】 OSI 参照モデルに関連した設問。(1) 下表の⑥に該当する名称を記入しなさい。",
+          "answer": "プレゼンテーション層",
+          "hint": "データの表現形式(文字コード・圧縮・暗号化)をそろえる層。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第6層=プレゼンテーション層(Presentation layer)。データの表現形式の変換。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(1)⑦ 2点】 OSI 参照モデルに関連した設問。(1) 下表の⑦に該当する名称を記入しなさい。",
+          "answer": "アプリケーション層",
+          "hint": "メールやWebなど、利用者が直接使う機能の層。一番上。覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "note": "第7層=アプリケーション層(Application layer)。メール・Web・ファイル転送。 覚え方: 第1層から順に「物・デ・ネ・ト・セ・プ・ア」(物理・データリンク・ネットワーク・トランスポート・セッション・プレゼンテーション・アプリケーション)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "single",
+          "q": "【2021 問3(2)⑧ 2点】 OSI 参照モデルに関連した設問。(2) 下表の⑧に該当する項目を選択肢 A〜K の中からひとつずつ記入しなさい。",
+          "opts": [
+            "A. CAT-5e",
+            "B. DDoS",
+            "C. Google Chrome",
+            "D. ITU",
+            "E. ISO",
+            "F. L3SW",
+            "G. PON",
+            "H. QAM",
+            "I. UDP",
+            "J. WAN",
+            "K. ブリッジ"
+          ],
+          "ans": "A. CAT-5e",
+          "noShuffle": true,
+          "hint": "第1層(物理層)に当たる物品は、ケーブルやコネクタのような「物」。選択肢で実物のケーブル規格はどれか。",
+          "note": "CAT-5e(カテゴリ5e)は UTP ケーブルの規格で、物理層の物品。DDoS は攻撃、ITU・ISO は標準化団体、QAM は変調方式、WAN は広域ネットワーク、PON は光アクセスの方式(Passive Optical Network)で、どれも違う。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問3(2)⑨ 2点】 OSI 参照モデルに関連した設問。(2) 下表の⑨に該当する項目を選択肢 A〜K の中からひとつずつ記入しなさい。",
+          "opts": [
+            "A. CAT-5e",
+            "B. DDoS",
+            "C. Google Chrome",
+            "D. ITU",
+            "E. ISO",
+            "F. L3SW",
+            "G. PON",
+            "H. QAM",
+            "I. UDP",
+            "J. WAN",
+            "K. ブリッジ"
+          ],
+          "ans": "K. ブリッジ",
+          "noShuffle": true,
+          "hint": "第2層(データリンク層)は MAC アドレスを見てフレームを中継する。LAN と LAN をつなぐ装置はどれか。",
+          "note": "ブリッジ(MAC アドレスを見て LAN 間を中継する装置)はデータリンク層。L3SW は第3層、CAT-5e は物理層なので違う。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問3(2)⑩ 2点】 OSI 参照モデルに関連した設問。(2) 下表の⑩に該当する項目を選択肢 A〜K の中からひとつずつ記入しなさい。",
+          "opts": [
+            "A. CAT-5e",
+            "B. DDoS",
+            "C. Google Chrome",
+            "D. ITU",
+            "E. ISO",
+            "F. L3SW",
+            "G. PON",
+            "H. QAM",
+            "I. UDP",
+            "J. WAN",
+            "K. ブリッジ"
+          ],
+          "ans": "F. L3SW",
+          "noShuffle": true,
+          "hint": "第3層(ネットワーク層)は IP アドレスで経路を決める。名前に「3」が付いている機器がある。",
+          "note": "L3SW(Layer 3 Switch)はルータの機能を持つスイッチで、ネットワーク層。UDP は第4層、ブリッジは第2層。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問3(2)⑪ 2点】 OSI 参照モデルに関連した設問。(2) 下表の⑪に該当する項目を選択肢 A〜K の中からひとつずつ記入しなさい。",
+          "opts": [
+            "A. CAT-5e",
+            "B. DDoS",
+            "C. Google Chrome",
+            "D. ITU",
+            "E. ISO",
+            "F. L3SW",
+            "G. PON",
+            "H. QAM",
+            "I. UDP",
+            "J. WAN",
+            "K. ブリッジ"
+          ],
+          "ans": "I. UDP",
+          "noShuffle": true,
+          "hint": "第4層(トランスポート層)にはプロトコル(通信の約束事)が2つある。TCP と、もう一つ。",
+          "note": "UDP(User Datagram Protocol)は、トランスポート層の簡易なプロトコル(再送などをしない)。もう一つの TCP が選択肢に無いので UDP。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "single",
+          "q": "【2021 問3(2)⑫ 2点】 OSI 参照モデルに関連した設問。(2) 下表の⑫に該当する項目を選択肢 A〜K の中からひとつずつ記入しなさい。",
+          "opts": [
+            "A. CAT-5e",
+            "B. DDoS",
+            "C. Google Chrome",
+            "D. ITU",
+            "E. ISO",
+            "F. L3SW",
+            "G. PON",
+            "H. QAM",
+            "I. UDP",
+            "J. WAN",
+            "K. ブリッジ"
+          ],
+          "ans": "C. Google Chrome",
+          "noShuffle": true,
+          "hint": "第5〜7層の「例」は、利用者が直接使うソフトウェア。選択肢で Web を見るソフトはどれか。",
+          "note": "Google Chrome は Web ブラウザ=アプリケーション(第7層)。第5〜第7層はまとめて上位層で、メッセージ(情報)レベルのやり取りを扱う。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">"
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問3(3) 2点】 OSI 参照モデルで上位層に該当する層とその主要機能(制御機能)を記入しなさい。",
+          "answer": "<b>上位層=第5層〜第7層</b>(セッション層・プレゼンテーション層・アプリケーション層)。<br>主要機能: ・メッセージ(情報)レベルで処理を行う ・情報の伝送制御を行う ・メールやファイル転送などの応用機能を扱う。",
+          "hint": "上位層は、中継装置ではなく端末の側が受け持つ層。第何層から第何層までかを下から数えて、「通信の中身(メッセージ)を扱う」という観点で機能を書く。",
+          "note": "上位層=第5〜第7層(下位層=第1〜第3層は中継、第4層はその間をつなぐ)。上位層は端末が受け持ち、メッセージ(情報)レベルの処理・伝送制御・メールやファイル転送などの応用機能を担当。採点済み答案: 「データ」でなく「情報」と書くよう赤字で直されていたので、「メッセージ(情報)レベル」と書く。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q3.jpg\" alt=\"問3の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "q4",
+      "no": "04",
+      "title": "問4 アクセスネットワーク(@2×4+@1×4=12点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4① 2点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の①(ADSL)のプロトコル等の英語での正式名称を答える。",
+          "answer": "Asymmetric Digital Subscriber Line",
+          "hint": "ADSL の A は「非対称」。上りと下りで速度が違う電話線を使う加入者線。",
+          "note": "Asymmetric Digital Subscriber Line(非対称ディジタル加入者線。下りが速く上りが遅い。電話線を使う)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4② 2点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の②(CATV)のプロトコル等の英語での正式名称を答える。",
+          "answer": "Cable Television",
+          "hint": "ケーブルで放送を送るテレビ。「ケーブル」+「テレビ」。",
+          "note": "Cable Television(ケーブルテレビ。Community Antenna Television とも言う)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4③ 2点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の③(FTTH)のプロトコル等の英語での正式名称を答える。",
+          "answer": "Fiber To The Home",
+          "hint": "光ファイバを家まで引く。「ファイバ→〜へ→その→家」。",
+          "note": "Fiber To The Home(家庭まで光ファイバを引く)。Fiber の綴りに注意。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4④ 2点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の④(ISDN)のプロトコル等の英語での正式名称を答える。",
+          "answer": "Integrated Services Digital Network",
+          "hint": "電話・データなど複数のサービスを 1 本のディジタル回線に統合した網。Integrated=統合された。",
+          "note": "Integrated Services Digital Network(総合サービスディジタル網)。Services は複数形(書き込みの答案は Service と単数で書いていて、正しくは Services)。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4⑤ 1点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の⑤(ADSL)の接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を答える。",
+          "answer": "ADSL モデム",
+          "hint": "ADSL は電話線にディジタル信号を載せる。アナログ線とディジタル信号を変換する装置は?",
+          "note": "ADSL モデム(MODEM=変調・復調装置)。電話線とパソコンの間に置く。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4⑥ 1点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の⑥(CATV)の接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を答える。",
+          "answer": "STB",
+          "hint": "CATV で受信機として家庭の端末(テレビ)につなぐ箱。頭文字 S・T・B(「セット」「トップ」「箱」)。",
+          "note": "STB(Set Top Box セットトップボックス)。テレビの上に置く受信機。採点済み答案で○。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4⑦ 1点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の⑦(FTTH)の接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を答える。",
+          "answer": "ONU",
+          "hint": "光ファイバと、家の中の LAN(電気信号)を変換する終端装置。Optical(光)で始まる頭文字。",
+          "note": "ONU(Optical Network Unit 光回線終端装置)。光信号と電気信号を変換する。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問4⑧ 1点】 アクセスネットワークに関してサービス・プロトコル等の略称に対応する英語での正式名称を①〜④に、接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を⑤〜⑧に記入しなさい。(@2×4+@1×4=12 点)<br>下表の⑧(ISDN)の接続の際に家庭内端末(終端)に使用する機器(装置)の名称(略称)を答える。",
+          "answer": "DSU",
+          "hint": "ISDN のディジタル回線を家庭の機器につなぐ終端装置。頭文字は D・S・U(「ディジタル」「サービス」「ユニット」)。",
+          "note": "DSU(Digital Service Unit ディジタル回線終端装置)。ISDN の回線を家庭側につなぐ。",
+          "svg": "<img src=\"/lessons/img/kakomon/net-2021-q4.jpg\" alt=\"問4の表\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "no": "05",
+      "title": "問5 LANのトポロジー(10点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【2021 問5 10点】 LAN で用いられるトポロジーを 3 種類(順不同)示し、夫々の名称、概略構成図(接続図)と特徴を説明しなさい。(10 点)",
+          "answer": "3種類(順不同)。例:<br><b>① バス型</b> ・ 図: 1本の共通ケーブル(バス)に、枝を出して端末をぶら下げる。 ・ 特徴: ネットワークを止めずに端末を増設・撤去できる。ケーブルが少なくて済む。初期のイーサネットで使われた。同時に送ると衝突(コリジョン)するので CSMA/CD(搬送波検知多重アクセス/衝突検出。使う前に回線が空いているか確かめ、衝突したら待ってやり直す方式)で避ける。<br><b>② リング型</b> ・ 図: 端末を輪になるように順につなぐ。 ・ 特徴: 端末間の距離が長い場合に使われる。光ファイバの FDDI(Fiber Distributed Data Interface。光ファイバ二重リングのLAN)や、UTPケーブルのトークンリングで使われた。送信権(トークン)を順に回すので衝突しない。<br><b>③ スター型</b> ・ 図: 中央のスイッチングハブ(集線装置)から各端末へ放射状につなぐ。 ・ 特徴: スイッチングハブとして現在のイーサネットで使われる。自由度の高い接続ができる。中央のハブが故障すると、つながっている全端末に影響する。<br>(下は先生に満点をもらった答案の図と書き方)<br><img src=\"/lessons/img/kakomon/net-2021-q5-ans.jpg\" alt=\"問5の満点答案の例\" loading=\"lazy\" style=\"display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px\">",
+          "hint": "トポロジー=つなぎ方の形。端末の置き方を「1本の線に並べる/輪にする/真ん中に1台置いて放射状」の3通りで考える。名称・図・特徴(長所か短所を1行)の3点セットで紙に書く。",
+          "note": "3種類のうち、名称・図・特徴の3点を揃えて書く(10点)。LANの形は「共通線(バス)・輪(リング)・中央に集める(スター)」の3つ。それぞれの弱点を1行入れると特徴として強い: バスは衝突、リングは1か所の断線、スターは中央装置の故障。",
+          "check": true
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "no": "06",
+      "title": "問6 用語(@1×10=10点)",
+      "qs": [
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6① 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>① 1969 年に全米規模で構築されたコンピュータネットワークで、インターネットの基礎とも呼ばれるネットワークのこと。",
+          "answer": "ARPANET",
+          "hint": "米国国防総省の研究機関 ARPA が作った、インターネットの前身。名前の頭は ARPA。",
+          "note": "ARPANET(Advanced Research Projects Agency Network)。1969 年、米国で作られたパケット交換ネットワークで、インターネットの原型。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6② 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>② アナログ電話交換で用いられ、接続元と接続先の回線を占有する接続方式のこと。",
+          "answer": "回線交換(方式)",
+          "hint": "通話の間ずっと回線を専用にする交換方式。パケット交換の反対側にあたる。",
+          "note": "回線交換(Circuit Switching)。通話の間、回線を独り占めするのでデータが遅れず届くが、回線の使い方は無駄が多い。パケット交換(データを小包に分けて送る)の対になる語。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6③ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>③ アナログ信号を時間に関して不連続にすること。",
+          "answer": "標本化(サンプリング)",
+          "hint": "ディジタル化の3段階(標本化・量子化・符号化)のうち、「時間」を飛び飛びにする段階はどれか。",
+          "note": "標本化(Sampling)=時間軸で等間隔に値を取り出す。振幅を飛び飛びにするのは量子化。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6④ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>④ 通信で必要となる一連の手順や約束事を定めた「規約」のこと。",
+          "answer": "プロトコル",
+          "hint": "TCP や HTTP の最後の P。英語を日本語で言うと「規約・約束事」。",
+          "note": "プロトコル(Protocol)。TCP・HTTP・DHCP の P。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑤ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑤ 一つの伝送路を介して多数の信号を伝送すること。",
+          "answer": "多重化",
+          "hint": "FDM・TDM・WDM の「DM」にあたる語。",
+          "note": "多重化(Multiplexing)。FDM・TDM・CDM・WDM などの総称。採点済み答案で○。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑥ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑥ アナログ信号をディジタル化するために、再現性を考慮した時間軸上のデータの取り方を定めた定理のこと。",
+          "answer": "標本化定理(サンプリング定理)",
+          "hint": "「最大周波数の2倍より速く標本化すれば元に戻せる」という定理。3文字+定理。",
+          "note": "標本化定理(ナイキスト・シャノンの標本化定理)。fs>2fmax。書き込みの答案は「ナイキスト・シャノンの標本化定理」と書いて○。「標本化定理」「サンプリング定理」でよい。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑦ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑦ アナログ信号を量(振幅)に関して不連続にすること。",
+          "answer": "量子化",
+          "hint": "③が時間を飛び飛びにするのに対し、こちらは「量(振幅)」を飛び飛びにする段階。",
+          "note": "量子化(Quantization)=振幅を決まった段数の値に丸める。時間を離散にする標本化と対。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑧ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑧ 現在の携帯電話(第 3.9 世代)での主要なデータ通信に用いられている通信方式のこと。",
+          "answer": "LTE",
+          "hint": "第3.9世代(3Gと4Gの間)の通信方式。L・T・E の3文字略称で、Long Term …の略。",
+          "note": "LTE(Long Term Evolution)=第3.9世代の携帯電話の方式。多元接続は OFDMA。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑨ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑨ 電気信号の再生をして、単一 LAN の距離を伸ばしたり、LAN と LAN の接続に用いられる装置のこと。",
+          "answer": "リピータ(リピータハブ)",
+          "hint": "弱くなった電気信号をそのまま増幅・再生して中継する第1層(物理層)の装置。名前は「繰り返す人」の意味の英語。",
+          "note": "リピータ(Repeater。リピータハブ)=物理層の中継装置。信号を整形・増幅するだけでアドレスは見ない。ブリッジは MAC アドレスを見て中継するので別物。",
+          "check": true
+        },
+        {
+          "type": "selfgrade",
+          "q": "【2021 問6⑩ 1点】 通信ネットワーク工学に関する各説明が表す名称・専門用語(日本語又は英略称)を記入しなさい。<br>⑩ STV ラジオや HBC ラジオに用いられているアナログ変調方式のこと。",
+          "answer": "AM(振幅変調)",
+          "hint": "AM ラジオ(STV・HBC は北海道のラジオ局)。Amplitude Modulation の頭文字2文字。",
+          "note": "AM(Amplitude Modulation 振幅変調)=アナログの変調方式。AM ラジオで使う。FM(周波数変調)は別。採点済み答案で○。",
+          "check": true
+        }
+      ]
+    }
+  ],
+  "order": 16,
+  "roadmap": "roadmaps/network-2026-kouki-chukan.json"
+}
