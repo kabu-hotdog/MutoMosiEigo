@@ -8,7 +8,7 @@ const Engine = require('../js/slot-engine');
 const KOYAKU_COLS = ['replay', 'bell', 'cherry', 'watermelon', 'chance'];
 const STAT_COLS = ['games', 'at_count', 'cz_count', 'kiwami_count', ...KOYAKU_COLS]; // 列名は固定リストからのみ
 const FORCES = ['at', 'cz', 'zencho_at', 'zencho_fake', 'kiwami', 'reversal', 'hiki', 'retry', 'extend', ...KOYAKU_COLS, 'miss'];
-const DAILY_BONUS = 50, RESCUE_TO = 30, MIN_INTERVAL_MS = 400;
+const DAILY_BONUS = 250, RESCUE_TO = 100, MIN_INTERVAL_MS = 400;
 
 function cryptoRng() { return crypto.randomInt(0, 2 ** 32) / 2 ** 32; }
 
@@ -46,9 +46,9 @@ async function initSlotDB(pool) {
   for (const sql of stmts) await pool.query(sql).catch(e => console.error('[slot] initSlotDB', e.message));
 }
 
-// POST /api/points で points が gain 増えた時に呼ぶ（増加量の 1/10 をメダルに）
+// POST /api/points で points が gain 増えた時に呼ぶ（増加量の 3/10 をメダルに）
 async function addMedalsForPoints(pool, userId, gain) {
-  const n = Math.floor(gain / 10);
+  const n = Math.floor(gain * 3 / 10);
   if (n > 0) await pool.query('UPDATE users SET medals = COALESCE(medals,0) + $1 WHERE id = $2', [n, userId])
     .catch(e => console.error('[slot] medals', e.message)); // ポイント加算を壊さない（best-effort）
 }

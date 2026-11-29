@@ -105,7 +105,7 @@
           return { payout: r.payout, correct: r.correct, order: want, medals: medals, events: r.events, state: Engine.publicState(r.state), stats: st };
         });
       },
-      rescue: function () { medals = 30; save(); return Promise.resolve({ medals: medals }); },
+      rescue: function () { medals = 100; save(); return Promise.resolve({ medals: medals }); },
       // デモ専用: メダル補充（+1000）
       refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); }
     };
@@ -578,7 +578,7 @@
   }
   function noMedals() {
     msg('メダルが足りません。' + '<a href="' + link() + '">ホール</a>で救済（1日1回）を受け取れる場合があります。' +
-        '<a href="/">勉強してポイントを稼ぐ</a>とメダルも増えます（獲得ptの1/10）。', true);
+        '<a href="/">勉強してポイントを稼ぐ</a>とメダルも増えます（獲得ptの3/10）。', true);
   }
 
   // ── 演出の設定 ─────────────────────────────────────────
