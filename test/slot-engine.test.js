@@ -1391,3 +1391,19 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
     assert.equal(play(1), play(99));
   });
 }
+
+test('天井: A 1200G・B 600G、天井の AT は約 50% で極（kiwami_up reason ceiling）', () => {
+  assert.equal(A.ceiling, 1200); assert.equal(B.ceiling, 600);
+  let kw = 0, n = 0;
+  const r0 = (() => { let s = 12345; return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; })();
+  for (let i = 0; i < 2000; i++) {
+    const st = Object.assign(E.initialState(), { sinceHit: A.ceiling - 1 });
+    const r = E.spin(A, 1, st, r0, 'miss');
+    const at = r.events.find(e => e.type === 'at_start');
+    if (!at || !at.ceiling) continue;
+    n++;
+    if (at.kiwami) { kw++; assert.ok(r.events.some(e => e.type === 'kiwami_up' && e.reason === 'ceiling')); assert.equal(r.state.kiwami, true); }
+  }
+  assert.ok(n > 1500);
+  assert.ok(kw / n > 0.44 && kw / n < 0.56, 'rate ' + kw / n);
+});

@@ -148,11 +148,14 @@
   }
 
   // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
-  function startAT(model, st, events, freeze, ceiling) {
+  function startAT(model, st, events, freeze, ceiling, rng) {
     st.sinceHit = 0; st.atGain = 0; st.atSets = 0; st.endingShown = false;
     st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0; st.stage = 'day';
     if (freeze && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'freeze' });
-    st.kiwami = !!(st.kiwami || freeze);
+    // 天井の AT は ceilingKiwami（50%）で極（結果なので rng で引く）
+    var ceilKw = !!(ceiling && rng && rng() < (model.ceilingKiwami || 0));
+    if (ceilKw && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'ceiling' });
+    st.kiwami = !!(st.kiwami || freeze || ceilKw);
     startDecide(model, st);
     st.atSets = 1;
     events.push({ type: 'at_start', kiwami: st.kiwami, freeze: !!freeze, ceiling: !!ceiling });
@@ -308,7 +311,7 @@
       }
       if (!dest && rng() < model.fakeZencho) dest = 'fake';
       if (st.sinceHit >= model.ceiling) {
-        startAT(model, st, events, false, true);           // 天井は前兆を経ずに AT
+        startAT(model, st, events, false, true, rng);           // 天井は前兆を経ずに AT
       } else {
         // 液晶ステージ: 天井の 80% を超えたら night 固定。それ以外の移り変わりは下（6.）で fxRng で引く
         if (st.sinceHit > model.ceiling * 0.8) st.stage = 'night';
@@ -343,7 +346,7 @@
           // 前兆中に天井へ届いていたら、決着で天井 AT
           truth = true;
           cue.reveal = 'at';
-          startAT(model, st, events, false, true);
+          startAT(model, st, events, false, true, rng);
         } else if (z.dest === 'cz') {
           cue.reveal = 'cz';
           st.zencho = null; st.stage = 'day';

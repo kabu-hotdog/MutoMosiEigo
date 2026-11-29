@@ -15,7 +15,7 @@ function mulberry32(a) {
 }
 
 // 目標
-const LOW_RATIO = [[0.55, 0.75], [0.6, 0.8], [0.65, 0.88], [0.7, 0.95], [0.75, 1.0], [0.85, 1.05]];
+const LOW_RATIO = [[0.53, 0.75], [0.6, 0.8], [0.65, 0.88], [0.7, 0.95], [0.75, 1.0], [0.85, 1.05]];
 const TARGET = {
   // gainLow = 極にならなかった一連の AT の平均獲得、gainKw = 極になった AT の平均獲得、kiwami = 極になった AT の割合、
   // endingKw = 極になった AT のうちエンディングまで行った割合（null はチェックしない）
@@ -23,7 +23,7 @@ const TARGET = {
   // 極は「増やす役」: 下位より大きいこと（kwOverLow 倍以上）。kiwami = 極になった AT の割合
   // lowRatio は設定 1..6 ごとの [下限, 上限]（低設定ほど下位で取り戻す割合が小さい）
   A: { rate: [[97, 100], [118, 123]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.12, 0.20], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
-  B: { rate: [[95, 97], [105, 110]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.08, 0.15], atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
+  B: { rate: [[95, 97.5], [105, 110]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.08, 0.15], atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];
 

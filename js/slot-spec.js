@@ -32,7 +32,7 @@
       decideBase: 0,
       atDirect: [1/1500, 1/1000, 1/870, 1/770, 1/700, 1/650],     // 通常時の AT 直撃 → 前兆(dest at)
       czRate: [1/440, 1/370, 1/325, 1/290, 1/265, 1/245],         // 通常時の CZ 当選 → 前兆(dest cz)
-      ceiling: 1000,                                              // 天井（通常時のゲーム数）
+      ceiling: 1200, ceilingKiwami: 0.5,       // 天井 1200G・天井の AT は 50% で極（2026-11-30）
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
       uwanoseTableKiwami: [[0, 98], [10, 2]],
       atUwanose: { cherry: [0.10, 10], watermelon: [0.15, 20], chance: [0.5, 30] },                   // AT 本編のレア上乗せ [確率, G]
@@ -73,7 +73,7 @@
       decideBase: 0,
       atDirect: [1/190, 1/162, 1/138, 1/122, 1/113, 1/113],
       czRate: [1/205, 1/182, 1/168, 1/155, 1/145, 1/140],
-      ceiling: 500,
+      ceiling: 600, ceilingKiwami: 0.5,        // 天井 600G・天井の AT は 50% で極（2026-11-30）
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]
       uwanoseTableKiwami: [[0, 99], [10, 1]],
       atUwanose: { cherry: [0.05, 10], watermelon: [0.10, 10], chance: [0.3, 15] },                   // AT 本編のレア上乗せ [確率, G]
