@@ -123,6 +123,22 @@
   var ALWAYS_CONFIRM = ['cabinetFlip', 'allSeven'];
   var ANY_CONFIRM = ['timeStop', 'leverFly'].concat(ALWAYS_CONFIRM);
 
+  // ── §13 小さな演出（白〜緑・1 つまで・通常時だけ）: [type, 最小の色, 最大の色] ──
+  var SMALL = [['stretch', 0, 0], ['memo', 0, 0], ['butterfly', 0, 0], ['sevenGlint', 0, 0], ['highStop', 0, 0], ['lcdBright', 0, 0],
+               ['fastClouds', 0, 0], ['sneeze', 0, 0], ['dotsBubble', 0, 1], ['pageFlip', 0, 1], ['oneLamp', 0, 1], ['lookBack', 1, 1],
+               ['skyGlint', 1, 1], ['coffee', 1, 1], ['doodle', 1, 1], ['alarm', 1, 2], ['waveHand', 1, 2], ['hmm', 2, 2],
+               ['frameTint', 2, 2], ['mobStop', 2, 2]];
+  function small(c, rng) {
+    var H = c.heat;
+    var r = pickW(SMALL.map(function (x) { return [x, H >= x[1] ? 1 : 0]; }), rng);
+    if (!r) return null;
+    var col = Math.min(r[2], H);
+    if (col > r[1] && rng() < 0.5) col = r[1];   // 白〜青などは低い色も出る
+    var st = { type: r[0], color: col };
+    if (r[0] === 'waveHand') st.n = col >= 2 ? 2 : 1;
+    if (r[0] === 'highStop') st.reel = 1 + Math.floor(rng() * 3);   // n 本目の停止音が少し高い
+    return st;
+  }
 
   function rows(table, H, c) { return Object.keys(table).map(function (k) { return [k, table[k][0](H, c)]; }); }
 
@@ -139,10 +155,11 @@
       var f = pickW(Object.keys(CONF).map(function (k2) { return [k2, CONF[k2][0]]; }), rng);
       beforeReveal(out, CONF[f][1]());
     }
+    if (c.mode === 'normal' && rng() < SMALL_P) { var s = small(c, rng); if (s) h.add(out, 'lever', s); }
   }
 
-  var SMALL_T = [];
+  var SMALL_T = SMALL.map(function (r) { return r[0]; }) || [];
   var TYPES = Object.keys(AIR).concat(Object.keys(HOT), Object.keys(CONF).filter(function (k) { return !HOT[k]; }), SMALL_T);
   return { decorate: decorate, TYPES: TYPES, CONFIRM: ALWAYS_CONFIRM.slice(), AIR: Object.keys(AIR), HOT: Object.keys(HOT), SMALL: SMALL_T,
-           SMALL_RANGE: [] };
+           SMALL_RANGE: SMALL || [] };
 });

@@ -116,6 +116,7 @@ test('第5弾: エンジンで回すと 通常時の演出の割合は変わら�
     };
     const a = run(true), b = run(false);
     assert.equal(a.log, b.log, '演出を作ると結果が変わった');
+    assert.ok(a.small >= 0.1 && a.small <= 0.3, m + ' small ' + a.small);
 
     assert.ok(a.hot[0] === 0, m + ' heat0 hot ' + a.hot[0]);
     assert.ok(a.hot[4] > a.hot[1], m + ' hot ' + a.hot.join(','));

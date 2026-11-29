@@ -359,7 +359,7 @@
   }
   function stopReelInner(g, i, nth) {
     if (!(g.sc && g.sc.silent && g.sc.silent.indexOf(nth) >= 0))            // 無音停止（違和感の演出）
-      Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop'); // レア小役は第1停止の音が変わる
+      Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop', g.highStop === nth ? { pitch: 4 } : undefined); // レア小役は第1停止の音が変わる・高い停止音（演出）
 
     g.stopped[i] = true; g.order.push(i);
     if (!g.bell) { g.pos[i] = g.stops[i]; setStop(i, g.pos[i]); }
@@ -492,6 +492,8 @@
       g.sc = sc;
       useReach(g, sc, res);
       g.special = sc.stop1.some(function (x) { return x.type === 'rareSign'; });
+      var hs = sc.lever.filter(function (x) { return x.type === 'highStop'; })[0];
+      g.highStop = hs ? hs.reel | 0 : 0;
       // 停止ボタンの合体（演出）: 押し順ベル（ナビ・/stop を待つゲーム）では使わない（シナリオも出さない）
       g.merge = !g.bell && mergeOk && sc.lever.some(function (x) { return x.type === 'stopMerge'; });
       await new Promise(function (resolve) {

@@ -993,5 +993,52 @@ html.page-hidden #cab,html.page-hidden #cab *,html.page-hidden #cab *::before,ht
   animation:f5all7 calc(250ms / var(--slot-speed,1)) ease-out}
 .f5-all7 b{font-family:Georgia,serif;font-size:42px;line-height:1;color:#d0101a;text-shadow:0 0 8px #ffd34d}
 @keyframes f5all7{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}
+/* §13 */
+#lcd-ava.f5-stretch{animation:f5stretch calc(1100ms / var(--slot-speed,1)) ease-in-out}
+@keyframes f5stretch{0%,100%{transform:none}40%,60%{transform:scale(.9,1.25) translateY(-4px)}}
+#lcd-ava.f5-sneeze{animation:f5sneeze calc(500ms / var(--slot-speed,1)) ease-out}
+@keyframes f5sneeze{0%,100%{transform:none}30%{transform:translateX(-4px) rotate(-6deg)}50%{transform:translateX(6px) rotate(8deg)}}
+#lcd-ava.f5-look{animation:f5look calc(1200ms / var(--slot-speed,1)) ease-in-out}
+@keyframes f5look{0%,100%{transform:none}30%,70%{transform:scaleX(-1)}}
+.f5-fly,.f5-clouds,.f5-book,.f5-coffee,.f5-doodle,.f5-walker,.f5-bright,.f5-sky,.f5-alarm{position:absolute;z-index:4;pointer-events:none}
+.f5-fly{top:30%;left:-24px;font-size:18px;animation:f5cross calc(2600ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f5cross{0%{transform:translate(0,0)}25%{transform:translate(90px,-18px)}50%{transform:translate(180px,6px)}75%{transform:translate(270px,-12px)}100%{transform:translate(440px,0)}}
+.f5-glint{position:fixed;z-index:140;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.f5-glint i{font-style:normal;font-size:26px;color:#fff;text-shadow:0 0 10px #ffd34d;animation:f5glint calc(650ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f5glint{0%{transform:scale(.2) rotate(0);opacity:0}40%{transform:scale(1.2) rotate(90deg);opacity:1}100%{transform:scale(.4) rotate(180deg);opacity:0}}
+.f5-bright{inset:0;background:#fff;animation:f5bright calc(1000ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f5bright{0%,100%{opacity:0}30%{opacity:.18}50%{opacity:.04}70%{opacity:.14}}
+.f5-clouds{left:0;right:0;top:20px;height:30px;overflow:visible}
+.f5-clouds i{position:absolute;left:-40px;font-style:normal;font-size:22px;color:#fff;opacity:.85;animation:f5cloud calc(1400ms / var(--slot-speed,1)) linear forwards}
+.f5-clouds i:nth-child(2){top:12px;animation-delay:calc(200ms / var(--slot-speed,1))}.f5-clouds i:nth-child(3){top:4px;animation-delay:calc(420ms / var(--slot-speed,1))}
+@keyframes f5cloud{to{transform:translateX(480px)}}
+.f5-bub{font-size:.8rem;font-weight:800;color:#222;background:#fff;border-radius:10px;padding:1px 7px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.f5-bub.c1{background:#cfe6ff}.f5-bub.hmm{background:#d6ffd9}
+.f5-book{left:10px;bottom:8px;font-size:20px;animation:f5book calc(1300ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f5book{0%,100%{opacity:0}15%,85%{opacity:1}40%{transform:scaleX(-1)}70%{transform:none}}
+.cab-lamps i.f5-one{background:#fff!important;box-shadow:0 0 8px #fff!important;animation:blink2 calc(260ms / var(--slot-speed,1)) steps(2) 4!important}
+.cab-lamps i.f5-one.b{background:#3a8ee6!important;box-shadow:0 0 8px #3a8ee6!important}
+.f5-sky{font-style:normal}
+.f5-sky.day{left:86%;top:22%}.f5-sky.night{left:84%;top:24%}
+.f5-sky i{display:block;font-style:normal;font-size:24px;margin:-12px 0 0 -12px;color:#fff;text-shadow:0 0 12px #9cf;animation:f5glint calc(1000ms / var(--slot-speed,1)) ease-out forwards}
+.f5-coffee{left:12px;bottom:8px;font-size:20px;animation:f5book calc(1800ms / var(--slot-speed,1)) ease-in-out forwards}
+.f5-coffee i{position:absolute;left:6px;top:-6px;width:4px;height:10px;border-radius:2px;background:rgba(255,255,255,.7);animation:f5steam calc(900ms / var(--slot-speed,1)) ease-out infinite}
+.f5-coffee i+i{left:12px;animation-delay:calc(300ms / var(--slot-speed,1))}
+@keyframes f5steam{0%{transform:translateY(0) scaleY(.5);opacity:0}40%{opacity:.8}100%{transform:translateY(-14px) scaleY(1.2);opacity:0}}
+.f5-doodle{right:12px;bottom:12px;width:44px;height:26px}
+.f5-doodle svg{width:100%;height:100%;fill:none;stroke:#3a8ee6;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:80;stroke-dashoffset:80;animation:f5draw calc(900ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f5draw{to{stroke-dashoffset:0}}
+.f5-alarm{right:14px;top:28px;font-size:22px;animation:f5alarm calc(1100ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f5alarm{0%{opacity:0}10%{opacity:1}15%,25%,35%{transform:rotate(-14deg)}20%,30%,40%{transform:rotate(14deg)}45%,90%{transform:none;opacity:1}100%{opacity:0}}
+.f5-wave{transform-origin:70% 90%;animation:f5wave calc(700ms / var(--slot-speed,1)) ease-in-out 1}
+.f5-wave.two{animation-iteration-count:2}
+@keyframes f5wave{0%,100%{transform:rotate(0)}25%{transform:rotate(-24deg)}75%{transform:rotate(24deg)}}
+.f5-ftint{position:fixed;z-index:140;pointer-events:none;border-radius:8px;box-shadow:0 0 0 3px rgba(47,191,95,.8),0 0 16px rgba(47,191,95,.7);
+  animation:f5bright2 calc(1600ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f5bright2{0%,100%{opacity:0}25%,75%{opacity:1}}
+.f5-walker{left:0;right:0;bottom:6px;height:26px}
+.f5-walker i{position:absolute;left:-26px;font-style:normal;font-size:20px;animation:f5walk calc(2600ms / var(--slot-speed,1)) linear forwards}
+@keyframes f5walk{0%{transform:translateX(0)}40%,62%{transform:translateX(180px)}100%{transform:translateX(460px)}}
+.f5-memo,.f5-puff{font-size:18px}
 @media (prefers-reduced-motion:reduce){[class*="f5-"],[class*="f5-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}
 html.page-hidden .stg-fly [class*="f5-"]{animation-play-state:paused!important}

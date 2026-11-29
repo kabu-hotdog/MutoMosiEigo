@@ -211,4 +211,41 @@
     await x.sleep(250);
   });
 
+  // ════ §13 小さな演出（白〜緑） ════
+  function avaCls(cls, ms) { return function (s, x) { var a = ava(); if (a) restart(a, cls, ms); return x.sleep(Math.min(ms, 500)); }; }
+  function near(cls, html, ms) { return function (s, x) { nearAva(x, cls + ' c' + (s.color | 0), html, ms); return x.sleep(400); }; }
+  function cross(cls, html, ms) { return function (s, x) { var d = x.mk(lcd(), cls + ' c' + (s.color | 0), html); gone(d, ms); return x.sleep(300); }; }
+  S.register('stretch', avaCls('f5-stretch', 1100));                                  // 1 伸び
+  S.register('memo', near('f5-memo', '📝', 1300));                                     // 2 メモ
+  S.register('butterfly', cross('f5-fly', '🦋', 2600));                                // 3 ちょうちょ
+  S.register('sevenGlint', function (s, x) {                                           // 4 7 がキラッ（リールの上で一瞬光る）
+    var r = document.querySelectorAll('#reels .reel'), el = r[Math.floor(Math.random() * r.length)];
+    var d = over(x, el, 'f5-glint', '<i>✦</i>'); gone(d, 700); return x.sleep(200);
+  });
+  S.register('highStop', function (s, x) { return x.sleep(0); });                      // 5 高い停止音（音は slot.js が n 本目の停止で高くする）
+  S.register('lcdBright', cross('f5-bright', '', 1000));                               // 6 液晶の明るさの揺らぎ
+  S.register('fastClouds', cross('f5-clouds', '<i>☁</i><i>☁</i><i>☁</i>', 1500));       // 7 雲が速くなる
+  S.register('sneeze', function (s, x) { var a = ava(); if (a) restart(a, 'f5-sneeze', 500); nearAva(x, 'f5-puff', '💨', 900); return x.sleep(400); });   // 8 くしゃみ
+  S.register('dotsBubble', near('f5-bub', '…', 1400));                                 // 9 「…」吹き出し
+  S.register('pageFlip', cross('f5-book', '📖', 1300));                                // 10 本のページめくり
+  S.register('oneLamp', function (s, x) {                                              // 11 筐体ランプが 1 つだけ点滅
+    var ls = document.querySelectorAll('.cab-lamps i'); if (!ls.length) return x.sleep(0);
+    var el = ls[Math.floor(Math.random() * ls.length)], cls = 'f5-one' + ((s.color | 0) >= 1 ? ' b' : '');
+    el.className = cls; setTimeout(function () { el.className = ''; }, 1300 / spd());
+    return x.sleep(300);
+  });
+  S.register('lookBack', avaCls('f5-look', 1200));                                     // 12 振り向く
+  S.register('skyGlint', function (s, x) {                                             // 13 夜は星・昼は太陽の光がキラッ
+    var night = $('#lcd') && /st-(night|zencho)/.test($('#lcd').className);
+    var d = x.mk(lcd(), 'f5-sky c1 ' + (night ? 'night' : 'day'), '<i>✦</i>'); gone(d, 1100); return x.sleep(300);
+  });
+  S.register('coffee', cross('f5-coffee', '☕<i></i><i></i>', 1800));                  // 14 コーヒーの湯気
+  S.register('doodle', cross('f5-doodle', '<svg viewBox="0 0 40 24"><path d="M2 18 C8 2 14 22 20 8 S32 20 38 4"/></svg>', 1600));   // 15 落書き
+  S.register('alarm', function (s, x) {                                                // 16 目覚ましが鳴りかけて止まる
+    var d = x.mk(lcd(), 'f5-alarm c' + (s.color | 0), '⏰'); gone(d, 1200); snd('notif', { pitch: 7, volume: 0.3 }); return x.sleep(400);
+  });
+  S.register('waveHand', function (s, x) { nearAva(x, 'f5-wave c' + (s.color | 0) + ((s.n | 0) >= 2 ? ' two' : ''), '👋', 1400); return x.sleep(400); });   // 17 手を振る
+  S.register('hmm', near('f5-bub hmm', 'ん？', 1300));                                 // 18 頭上に「ん？」
+  S.register('frameTint', function (s, x) { var d = over(x, $('#reels'), 'f5-ftint c2'); gone(d, 1600); return x.sleep(300); });   // 19 リール枠の色
+  S.register('mobStop', cross('f5-walker', '<i>🚶</i>', 2600));                        // 20 モブが立ち止まる
 })();
