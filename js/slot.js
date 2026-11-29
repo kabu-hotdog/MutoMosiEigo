@@ -241,6 +241,7 @@
   var busy = false, game = null, premiumNext = false;
   // shown = 液晶とバーに見せている state。後告知（次ゲームのレバーで告知）の間は、当たる前の見た目のまま
   var shown = state, pendingNext = null, heldStats = null, curBgm = null;
+  var battleBgm = false, lastCue = null;   // 前兆バトルの途中（決着のゲームの後まで）: バトルの BGM（js/slot-audio.js bgm_battle）
   // 後告知の保存（台ごと・sessionStorage）。ホールへ戻ったり再読み込みしても、次のレバーまで当たりを隠し、そこで告知する。
   //   { next: 告知のステップ, shown: 見せている state, shownStats: 見せている台データ, stats: 告知後の台データ, real: 本当の state }
   //   real が今の state と違えば（別の端末で回した等）捨てる
@@ -331,7 +332,8 @@
   }
   // lock のステップ（バトルの攻防）: リールは止めたうえで、見せ終わるまで停止ボタンを押せない（オートも待つ）
   function lockAfterStop(g, lk) {
-    if (game !== g || g.order.length >= 3) { Stage.playAll(lk); return; }   // 最後の停止なら待たない（全停止後に hpDone で待つ）
+    // 最後の停止なら待たない（全停止後に hpDone で待つ）。順番待ちにすぐ全部入れる（hpDone が最後の攻防まで待てるように）
+    if (game !== g || g.order.length >= 3) { lk.forEach(function (x) { Stage.play(x); }); return; }
     g.holding = true; setStopsEnabled();
     Stage.playAll(lk).then(function () { g.holding = false; if (game === g) setStopsEnabled(); });
   }
@@ -444,6 +446,10 @@
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
       if (!cue.battle) Stage.endBattle();               // バトルが終わったら HP バーを片付ける（バトル中はゲームをまたいで残す）
+      // 前兆バトルの BGM（決着のゲームの間も鳴らし、ゲームの終わりの updateBgm で戻す）。昇格バトルは AT の曲のまま
+      battleBgm = !!(cue.battle && !cue.promoBattle && cue.battleTurn);
+      if (battleBgm && curBgm !== 'bgm_battle') { curBgm = 'bgm_battle'; Audio.bgm(curBgm); }
+      if (cue.battle === 1) allyPick = null;             // 仲間（ホールの他の人）の顔ぶれはバトルごとに選び直す
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
       if (pendingNext) {
         await revealPending();
@@ -490,7 +496,7 @@
       var isEnding = function (x) { return x.type === 'ending'; };
       if (extra.some(isEnding) && !afterSteps.some(isEnding)) afterSteps.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
       // メダルの表示は演出の後（先に増えると告知のネタバレになる。ナビどおりのベルの +8 だけは止めた時点で出す）
-      await Stage.hpDone(4000);                     // HP バトルの攻防（順番待ち）を見せ終わってから
+      await Stage.hpDone(15000);                     // HP バトルの攻防（順番待ち）を見せ終わってから
       if (afterSteps.length) {
         await Stage.bgDone(2500);                    // 第3停止の演出を見せ終わってから（全停止後の演出は順番に）
         Stage.cancelBg();
@@ -505,6 +511,7 @@
         saveHidden(MACHINE.id, { next: pendingNext, shown: shown, shownStats: mstats, stats: heldStats, real: stableStr(state) });
       } else shown = state;
       renderLcd(cue.battleFinal || (!cue.battleTurn && cue.battle === 4) || pendingNext ? null : cue);
+      lastCue = cue;
       renderBar(); updateBgm();
       // 表示をサーバーの値に合わせる（通常はすでに同じ）。「+N」が飛んでいる途中なら、着いてから合わせる
       reconcile(serverMedals);
@@ -526,7 +533,7 @@
     }
     if (stale()) return;
     if (medalsAll() < curBet()) noMedals();
-    if (auto()) setTimeout(pullLever, 900 / (window.slotSpeed || 1)); // 次のゲームまで約0.9秒（1倍）
+    if (auto()) setTimeout(pullLever, 580 / (window.slotSpeed || 1)); // 次のゲームまで約0.58秒（1倍）
   }
   // 隠していた当たりを告知して、液晶・台データ・BGM を本当の state に戻す
   async function revealPending() {
@@ -550,6 +557,7 @@
   function updateBgm() {
     var zone = shown.mode === 'hikimodoshi';
     var name = View.inAT(shown.mode) || zone ? (shown.kiwami ? 'bgm_kiwami' : 'bgm_at') : null;
+    if (battleBgm && lastCue && !lastCue.battleFinal && !pendingNext) name = 'bgm_battle';   // バトルの途中のゲームはバトルの曲のまま
     if (Audio.bgmVolume) Audio.bgmVolume(zone ? 0.6 : 1);
     if (name !== curBgm) { curBgm = name; Audio.bgm(name); }
   }
@@ -560,7 +568,7 @@
     try {
       var order = g.res.navi || ORDERS[Math.floor(Math.random() * ORDERS.length)];
       for (var n = 0; n < 3; n++) {
-        await sleep(n === 0 ? 700 : 450); // 1倍で実機のオートくらいのテンポ（レバーから約0.7秒、停止の間は約0.45秒）
+        await sleep(n === 0 ? 450 : 330); // 1倍のテンポ（レバーから約0.45秒、停止の間は約0.33秒）
         while (game === g && g.holding) await sleep(60); // 停止の演出の再生中は待つ
         if (game !== g || !auto()) return;
         var next = order.filter(function (r) { return !g.pressed[r]; })[0];
@@ -599,7 +607,24 @@
     var o = others[Math.floor(Math.random() * others.length)];
     return { avatar: o.avatar, name: o.username ? tu(o.username) : '' };
   }
-  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
+  // バトルの仲間（slot = 参戦順 0..2）: 速報・ランキングの他人から重ならないように。顔ぶれはバトルごとに選び直す（同じバトルの間は同じ人）
+  var allyPick = null;
+  function allyInfo(slot) {
+    if (!allyPick) {
+      var mine = myAvatar(), seen = {};
+      var others = ((hall && hall.feed) || []).concat((hall && hall.ranking) || []).filter(function (f) {
+        var k = (f.username || '') + '|' + f.avatar;
+        if (!f.avatar || f.avatar === mine || seen[k]) return false;
+        seen[k] = true; return true;
+      });
+      for (var i = others.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = others[i]; others[i] = others[j]; others[j] = t; }
+      allyPick = others.map(function (o) { return { avatar: o.avatar, name: o.username ? tu(o.username) : '' }; });
+    }
+    var fb = [{ avatar: '🦊', name: '' }, { avatar: '🐼', name: '' }, { avatar: '🐯', name: '' }];
+    slot = Math.max(0, slot | 0);
+    return allyPick[slot] || fb[slot % fb.length];
+  }
+  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, allyInfo: allyInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
                     isAuto: function () { return auto(); },
                     // 極昇格の大演出: 暗転で BGM を止め、見せ終わったら極の BGM へ（この後の updateBgm は同じ曲なので鳴らし直さない）
                     onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); },
@@ -684,7 +709,7 @@
     if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); }
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
-    Stage.reset();
+    Stage.reset(); Stage.endBattle(); battleBgm = false;   // バトルの画面（HP バー・仲間・戦場・ピンチの心音）は次のバトルのレバーで作り直す
     flushPops();
     medals = hall.medals; serverMedals = medals;
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
@@ -710,7 +735,8 @@
     gen++;
     msg('ログインするとスロットで遊べます（右上からログイン）');
     $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
-    curBgm = null; Audio.bgm(null);
+    curBgm = null; Audio.bgm(null); battleBgm = false;
+    try { Stage.endBattle(); } catch (e) { /* 片付けで止めない */ }
     if (game && game.done) game.done();             // 止める途中のゲームを終わらせる（busy が残らないように）
   }
   // 台の画面を離れたら BGM を止める
