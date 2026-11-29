@@ -1,0 +1,206 @@
+{
+ "year": 2026,
+ "grade": 4,
+ "exam": "後期中間試験",
+ "subject": "ロボティクス",
+ "title": "ロボティクス ・ ⑫ ロボットの図から名前",
+ "subtitle": "6種類のロボットの図を見て、名前を答える(2周)。",
+ "eyebrow": "ロボティクス ・ 演習",
+ "description": "6種類のロボットの図を見て、名前を答える(2周)。",
+ "storageKey": "robo_chukan_12_zu_v1",
+ "pointsPerQ": 100,
+ "katex": false,
+ "tip": "図は資料 p.2〜p.4 のもの。形と矢印の軸(旋回・回転・直動)で見分ける。",
+ "footer": "ロボティクス 後期中間試験(11/30) ・ 出題範囲: ロボティクス資料 p.2〜p.4",
+ "roadmap": "roadmaps/robotics-2026-kouki-chukan.json",
+ "order": 12,
+ "sections": [
+  {
+   "id": "s1",
+   "no": "01",
+   "title": "図を見て、ロボットの種類を答える",
+   "qs": [
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "パラレルリンクロボット",
+      "極座標ロボット",
+      "水平多関節ロボット(スカラロボット)",
+      "直交多関節ロボット"
+     ],
+     "ans": "極座標ロボット",
+     "note": "極座標ロボット。回転(φ)→旋回(θ)→直動(r)。傾いた腕が伸び縮みする。(資料 p.4)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-polar.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。回転(φ)→旋回(θ)→直動(r)。傾いた腕が伸び縮みする。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "パラレルリンクロボット",
+      "直角座標ロボット(直交ロボット)",
+      "水平多関節ロボット(スカラロボット)",
+      "直交多関節ロボット"
+     ],
+     "ans": "直交多関節ロボット",
+     "note": "直交多関節ロボット。関節がすべて回転でつながった、いちばん標準的な産業用アーム(軸数4〜6)。(資料 p.2)。⚠️資料の表記は「直交多関節」(一般には「垂直多関節」)。",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-vertical.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。関節がすべて回転でつながった、いちばん標準的な産業用アーム(軸数4〜6)。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "円筒座標ロボット",
+      "極座標ロボット",
+      "パラレルリンクロボット",
+      "直交多関節ロボット"
+     ],
+     "ans": "パラレルリンクロボット",
+     "note": "パラレルリンクロボット。複数のリンクが先端で1点につながる。高速で、食品のパッキングなどに使う。(資料 p.4)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-parallel.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。複数のリンクが先端で1点につながる。高速で、食品のパッキングなどに使う。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "円筒座標ロボット",
+      "直交多関節ロボット",
+      "パラレルリンクロボット",
+      "極座標ロボット"
+     ],
+     "ans": "円筒座標ロボット",
+     "note": "円筒座標ロボット。旋回(θ)→直動(z)→直動(r)。縦に上下して、腕が前に伸びる。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-cylinder.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。旋回(θ)→直動(z)→直動(r)。縦に上下して、腕が前に伸びる。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "水平多関節ロボット(スカラロボット)",
+      "極座標ロボット",
+      "直交多関節ロボット",
+      "円筒座標ロボット"
+     ],
+     "ans": "水平多関節ロボット(スカラロボット)",
+     "note": "水平多関節ロボット(スカラロボット)。アームが水平に回り、先端の軸だけが上下する。電気回路の組み立てに使う。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-scara.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。アームが水平に回り、先端の軸だけが上下する。電気回路の組み立てに使う。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットの種類は?",
+     "opts": [
+      "直交多関節ロボット",
+      "パラレルリンクロボット",
+      "直角座標ロボット(直交ロボット)",
+      "水平多関節ロボット(スカラロボット)"
+     ],
+     "ans": "直角座標ロボット(直交ロボット)",
+     "note": "直角座標ロボット(直交ロボット)。直交する2〜3本のスライド軸(X・Y・Z)だけ。回転関節は無い。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-cartesian.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。直交する2〜3本のスライド軸(X・Y・Z)だけ。回転関節は無い。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "極座標ロボット",
+      "パラレルリンクロボット",
+      "直角座標ロボット(直交ロボット)",
+      "水平多関節ロボット(スカラロボット)"
+     ],
+     "ans": "水平多関節ロボット(スカラロボット)",
+     "note": "水平多関節ロボット(スカラロボット)。アームが水平に回り、先端の軸だけが上下する。電気回路の組み立てに使う。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-scara.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。アームが水平に回り、先端の軸だけが上下する。電気回路の組み立てに使う。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "円筒座標ロボット",
+      "直角座標ロボット(直交ロボット)",
+      "直交多関節ロボット",
+      "パラレルリンクロボット"
+     ],
+     "ans": "円筒座標ロボット",
+     "note": "円筒座標ロボット。旋回(θ)→直動(z)→直動(r)。縦に上下して、腕が前に伸びる。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-cylinder.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。旋回(θ)→直動(z)→直動(r)。縦に上下して、腕が前に伸びる。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "直交多関節ロボット",
+      "極座標ロボット",
+      "円筒座標ロボット",
+      "直角座標ロボット(直交ロボット)"
+     ],
+     "ans": "直角座標ロボット(直交ロボット)",
+     "note": "直角座標ロボット(直交ロボット)。直交する2〜3本のスライド軸(X・Y・Z)だけ。回転関節は無い。(資料 p.3)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-cartesian.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。直交する2〜3本のスライド軸(X・Y・Z)だけ。回転関節は無い。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "円筒座標ロボット",
+      "直交多関節ロボット",
+      "直角座標ロボット(直交ロボット)",
+      "パラレルリンクロボット"
+     ],
+     "ans": "パラレルリンクロボット",
+     "note": "パラレルリンクロボット。複数のリンクが先端で1点につながる。高速で、食品のパッキングなどに使う。(資料 p.4)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-parallel.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。複数のリンクが先端で1点につながる。高速で、食品のパッキングなどに使う。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "極座標ロボット",
+      "直交多関節ロボット",
+      "パラレルリンクロボット",
+      "直角座標ロボット(直交ロボット)"
+     ],
+     "ans": "直交多関節ロボット",
+     "note": "直交多関節ロボット。関節がすべて回転でつながった、いちばん標準的な産業用アーム(軸数4〜6)。(資料 p.2)。⚠️資料の表記は「直交多関節」(一般には「垂直多関節」)。",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-vertical.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。関節がすべて回転でつながった、いちばん標準的な産業用アーム(軸数4〜6)。"
+    },
+    {
+     "type": "single",
+     "q": "この図のロボットは何ロボット?(名前だけで答える)",
+     "opts": [
+      "パラレルリンクロボット",
+      "直角座標ロボット(直交ロボット)",
+      "極座標ロボット",
+      "水平多関節ロボット(スカラロボット)"
+     ],
+     "ans": "極座標ロボット",
+     "note": "極座標ロボット。回転(φ)→旋回(θ)→直動(r)。傾いた腕が伸び縮みする。(資料 p.4)",
+     "tag": "図から名前",
+     "svg": "<img src=\"/lessons/img/robotics/q-polar.jpg\" alt=\"ロボットの図\" loading=\"lazy\" style=\"display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto;border-radius:6px;margin-bottom:8px\">",
+     "hint": "図の形と、矢印の軸(回転か、まっすぐスライドか)に注目。回転(φ)→旋回(θ)→直動(r)。傾いた腕が伸び縮みする。"
+    }
+   ]
+  }
+ ]
+}

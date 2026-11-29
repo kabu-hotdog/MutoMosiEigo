@@ -252,6 +252,18 @@
       }
     },
     {
+      "id": "K3",
+      "phase": "ロボットの図(最後)",
+      "label": "⑫ ロボットの図から名前(6種類×2周)",
+      "href": "/quiz.html?d=tests/2026-4-kouki-chukan-robotics-12-zu-namae/data.json",
+      "minutes": 10,
+      "why": "図を見て、ロボットの種類を答える。試験前の最後の見分けチェック。",
+      "done": {
+        "quiz": "robo_chukan_12_zu_v1",
+        "total": 12
+      }
+    },
+    {
       "id": "E1",
       "phase": "前日",
       "label": "前日: 誤答だけ見直す",
