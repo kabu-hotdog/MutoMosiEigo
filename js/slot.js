@@ -625,6 +625,9 @@
   }
   try { setSpeed(Number(localStorage.getItem('slot_speed')) || 1); } catch (e) { setSpeed(1); }
   $('#speed').addEventListener('change', function () { setSpeed(Number(this.value)); this.blur(); });
+  // タブを裏に回している間は台のアニメーション（ランプ・歩くアバター・極の背景など）を止める（見ていないのに CPU・電池を使わない）
+  function syncHidden() { document.documentElement.classList.toggle('page-hidden', document.hidden); }
+  document.addEventListener('visibilitychange', syncHidden); syncHidden();
   // デモ専用のメダル補充。表示を確実にそろえるため、補充したら読み込み直す
   if (DEMO) {
     $('#demo-refill').hidden = false;

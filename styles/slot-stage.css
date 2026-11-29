@@ -302,8 +302,14 @@
 .ending-ov .es{font-weight:900;color:#fff;text-shadow:0 2px 2px #000}
 
 /* 極のテーマ（AT 中ずっと） */
-.cab.th-kiwami .lcd.m-decide,.cab.th-kiwami .lcd.m-at,.cab.th-kiwami .lcd.m-challenge{background:linear-gradient(135deg,#3a2400,#c89200 45%,#fff2a8 55%,#c89200 65%,#3a2400);background-size:300% 300%;animation:kwbg calc(4000ms / var(--slot-speed,1)) linear infinite}
-@keyframes kwbg{to{background-position:300% 300%}}
+/* 極・ボーナスの流れる金の背景: background-position を動かすと毎フレーム液晶全体を描き直して重い（極中に CPU 約60%）ので、
+   大きめの疑似要素に模様を描いて transform で動かす（合成だけで済む） */
+.cab.th-kiwami .lcd.m-decide,.cab.th-kiwami .lcd.m-at,.cab.th-kiwami .lcd.m-challenge,.lcd.m-challenge.bonus{isolation:isolate}
+.cab.th-kiwami .lcd.m-decide,.cab.th-kiwami .lcd.m-at,.cab.th-kiwami .lcd.m-challenge{background:#3a2400}
+.cab.th-kiwami .lcd.m-decide::before,.cab.th-kiwami .lcd.m-at::before,.cab.th-kiwami .lcd.m-challenge::before{content:'';position:absolute;left:-100%;top:-100%;width:300%;height:300%;z-index:-1;pointer-events:none;will-change:transform;
+  background:linear-gradient(135deg,#3a2400,#c89200 15%,#fff2a8 18%,#c89200 21%,#3a2400 33.3%,#c89200 48%,#fff2a8 51%,#c89200 54%,#3a2400 66.6%,#c89200 81%,#fff2a8 84%,#c89200 87%,#3a2400);
+  animation:kwbg calc(4000ms / var(--slot-speed,1)) linear infinite}
+@keyframes kwbg{from{transform:translate(0,0)}to{transform:translate(33.333%,33.333%)}}
 
 /* 音 */
 .snd{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
@@ -397,7 +403,11 @@
 .lcd-ava.gold-ava{filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15) drop-shadow(0 0 10px #ffd34d)}
 
 /* ボーナスタイム（継続確定後）: メーター満タンで光る・下段にボーナスカウンター */
-.lcd.m-challenge.bonus{background:radial-gradient(circle at 50% 110%,rgba(255,210,80,.6),transparent 60%),linear-gradient(135deg,#3a1a00,#c08000 50%,#3a1a00);background-size:100% 100%,300% 300%;animation:kwbg calc(3000ms / var(--slot-speed,1)) linear infinite}
+.lcd.m-challenge.bonus{background:#3a1a00}
+.lcd.m-challenge.bonus::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 110%,rgba(255,210,80,.6),transparent 60%)}
+.lcd.m-challenge.bonus::before{content:'';position:absolute;left:-100%;top:-100%;width:300%;height:300%;z-index:-1;pointer-events:none;will-change:transform;
+  background:linear-gradient(135deg,#3a1a00,#c08000 16.6%,#3a1a00 33.3%,#c08000 50%,#3a1a00 66.6%,#c08000 83.3%,#3a1a00);
+  animation:kwbg calc(3000ms / var(--slot-speed,1)) linear infinite}
 .lcd.bonus .meter i{background:linear-gradient(#fff6b0,#ffc61a);color:#a00;box-shadow:0 0 10px #ffc61a;animation:bonusm calc(800ms / var(--slot-speed,1)) ease-in-out infinite alternate}
 .lcd.bonus .meter i:nth-child(odd){animation-delay:calc(-400ms / var(--slot-speed,1))}
 @keyframes bonusm{to{transform:scale(1.08)}}
@@ -698,3 +708,6 @@
 .cab.promo-bt .lcd-ava{opacity:.18;transition:opacity calc(200ms / var(--slot-speed,1))}
 .cab.promo-bt .lcd-msg{opacity:.85}
 .cab.promo-bt .hp-act{top:24%}
+
+/* タブを裏に回している間は台まわりのアニメーションを止める（js/slot.js が html に page-hidden を付ける） */
+html.page-hidden #cab,html.page-hidden #cab *,html.page-hidden #cab *::before,html.page-hidden #cab *::after{animation-play-state:paused!important}
