@@ -313,6 +313,7 @@
   // block: true の演出（止まらない・遅れ）だけは見せ終わるまでリールを止めない（熱い合図）
   function stopReel(i) {
     var g = game;
+    if (g && g.merge && !g.merging) { mergeStop(g); return; }   // 停止ボタンの合体（演出）: どれを押しても 3 リールが続けて止まる
     if (!g || g.pressed[i] || g.holding) return;
     g.pressed[i] = true;
     var nth = ++g.nPressed;
@@ -330,6 +331,20 @@
       if (lk.length) lockAfterStop(g, lk);
     }, function (e) { g.holding = false; g.err = e; g.done(); });
   }
+  // 停止ボタンの合体: 左→中→右（まだのもの）を順に止める。停止の演出（block / lock）は 1 本ずつ待つ。押し順ベル（/stop を使うゲーム）では出さない
+  async function mergeStop(g) {
+    if (g.merging) return;
+    g.merging = true;
+    try {
+      for (var r = 0; r < 3; r++) {
+        while (game === g && g.holding) await sleep(30);
+        if (game !== g) return;
+        if (g.pressed[r]) continue;
+        stopReel(r);
+        await sleep(110);
+      }
+    } finally { g.merging = false; }
+  }
   // lock のステップ（バトルの攻防）: リールは止めたうえで、見せ終わるまで停止ボタンを押せない（オートも待つ）
   function lockAfterStop(g, lk) {
     // 最後の停止なら待たない（全停止後に hpDone で待つ）。順番待ちにすぐ全部入れる（hpDone が最後の攻防まで待てるように）
@@ -345,6 +360,7 @@
   function stopReelInner(g, i, nth) {
     if (!(g.sc && g.sc.silent && g.sc.silent.indexOf(nth) >= 0))            // 無音停止（違和感の演出）
       Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop'); // レア小役は第1停止の音が変わる
+
     g.stopped[i] = true; g.order.push(i);
     if (!g.bell) { g.pos[i] = g.stops[i]; setStop(i, g.pos[i]); }
     else if (g.order.length < 3) { g.pos[i] = Reels.bellNext(g.pos, i, rng, { sevens: g.sevens }); setStop(i, g.pos[i]); }
@@ -465,6 +481,9 @@
         View.setHint('<span class="hint">前回の押し順ベルを精算 +' + res.settledPayout + '枚</span>');
       }
       await sleep(Math.max(0, 300 - (Date.now() - started)));
+      // 停止ボタンの合体は押し順ベル（ナビ・/stop を待つゲーム）では見せない（シナリオも小役 bell には出さない）
+      var mergeOk = !res.pendingStop && !res.navi && res.koyaku !== 'bell';
+      if (!mergeOk) sc.lever = sc.lever.filter(function (x) { return x.type !== 'stopMerge'; });
       // レバーの演出: 遅れスタート・フリーズ（block）だけ待ち、ほかは停止と並行して見せる
       await Stage.playAll(sc.lever.filter(function (x) { return x.block; }));
       if (stale()) return;
@@ -473,6 +492,8 @@
       g.sc = sc;
       useReach(g, sc, res);
       g.special = sc.stop1.some(function (x) { return x.type === 'rareSign'; });
+      // 停止ボタンの合体（演出）: 押し順ベル（ナビ・/stop を待つゲーム）では使わない（シナリオも出さない）
+      g.merge = !g.bell && mergeOk && sc.lever.some(function (x) { return x.type === 'stopMerge'; });
       await new Promise(function (resolve) {
         g.done = resolve; game = g;
         setStopsEnabled();

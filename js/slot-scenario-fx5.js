@@ -8,6 +8,7 @@
 //   - 1 ゲームに「空気」（白〜青）1 つ・「熱い」（青〜金）1 つ・「小さな演出」（§13 の白〜緑）1 つまで。
 //     fx4 の空気がある時は空気を足さない・fx4 の熱い演出がある時は熱い演出を足さない・確定は fx4 と合わせて 1 つまで。
 //   - lever / stop では待たせない。ただし大事な演出（金以上）は hold: true で見せ終わるまで停止できない（setBlock）。
+//   - 停止ボタンの合体（stopMerge）は押し順ベル（小役 bell・ナビあり）のゲームには出さない。全部7（allSeven）は見た目だけ（出目は本当の結果）。
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SlotScenarioFx5 = factory();
@@ -48,6 +49,12 @@
     lcdNoise: [function () { return 2; }, function () { return { type: 'lcdNoise', color: 0 }; }],
     // §11-2 アバターの表情（にっこり = 白・真顔 = 青）
     avatarFace: [function () { return 2; }, function (c, rng) { var s = c.heat >= 1 && rng() < 0.5; return { type: 'avatarFace', face: s ? 'serious' : 'smile', color: s ? 1 : 0 }; }],
+    // §12-1 リールの照明のちらつき（白）
+    reelFlicker: [function () { return 2; }, function () { return { type: 'reelFlicker', color: 0 }; }],
+    // §12-2 鼻歌（♪ 1 つ = 白・2 つ = 青）
+    humming: [function () { return 2; }, function (c, rng) { var two = c.heat >= 1 && rng() < 0.5; return { type: 'humming', n: two ? 2 : 1, color: two ? 1 : 0 }; }],
+    // §12-3 消しゴムのカス（青）
+    eraserBits: [function (H) { return H >= 1 ? 2 : 0; }, function () { return { type: 'eraserBits', color: 1 }; }],
   };
 
   // ── 熱い（青〜金）: { type: [重み(H, c), 足す(out, c, rng, h)] }。金以上の大事なものは hold ──
@@ -75,6 +82,29 @@
     examStage: [function (H) { return H >= 4 ? 1.5 : 0; }, function (out, c, rng, h) { h.add(out, 'lever', { type: 'examStage', color: 4, sound: null, hold: true }); }],
     // §11-9 合格発表（見つからない = 金のガセ。見つかる = 確定 = confirm）
     passBoard: [function (H) { return H >= 4 ? 1 : 0; }, function (out, c, rng, h) { h.add(out, 'after', { type: 'passBoard', found: false, color: 4, sound: null }); }],
+    // §12-4 付箋（黄 = 青・ピンク = 緑・赤 = 赤。重なるほど熱い。いちばん上の色 = 熱さ以下）
+    stickyNote: [function (H) { return H >= 1 ? 2 : 0; }, function (out, c, rng, h) {
+      var top = Math.min(c.heat, 3), notes = [];
+      for (var i = 1; i <= top; i++) if (i === top || rng() < 0.5) notes.push(i);
+      h.add(out, 'lever', { type: 'stickyNote', notes: notes, color: top });
+    }],
+    // §12-5 カメラのズーム（緑）
+    cameraZoom: [function (H) { return H >= 2 ? 2 : 0; }, function (out, c, rng, h) { h.add(out, 'lever', { type: 'cameraZoom', color: 2 }); }],
+    // §12-6 予言カード（星・月 = 赤・太陽 = 金 hold）
+    omenCard: [function (H) { return H >= 3 ? 2 : 0; }, function (out, c, rng, h) {
+      var sun = c.heat >= 4 && rng() < 0.6;
+      h.add(out, 'lever', { type: 'omenCard', card: sun ? 'sun' : rng() < 0.5 ? 'star' : 'moon', color: sun ? 4 : 3, hold: sun });
+    }],
+    // §12-7 落雷（1 回 = 赤・2 回 = 金 hold）
+    lightning: [function (H) { return H >= 3 ? 2 : 0; }, function (out, c, rng, h) {
+      var two = c.heat >= 4 && rng() < 0.6;
+      h.add(out, 'lever', { type: 'lightning', n: two ? 2 : 1, color: two ? 4 : 3, sound: 'thunder', hold: two });
+    }],
+    // §12-8 「よくできました」スタンプ（金。花丸は確定 = confirm）
+    stamp: [function (H) { return H >= 4 ? 1 : 0; }, function (out, c, rng, h) { h.add(out, 'after', { type: 'stamp', hanamaru: false, color: 4, sound: null }); }],
+    // §12-9 停止ボタンの合体（金）: 押し順ベル（小役 bell・ナビ）のゲームには出さない
+    stopMerge: [function (H, c) { return H >= 4 && c.koyaku !== 'bell' && !c.navi ? 1.5 : 0; },
+                function (out, c, rng, h) { h.add(out, 'lever', { type: 'stopMerge', color: 4, sound: 'push_appear' }); }],
   };
 
   // ── 確定（当たりのときだけ・告知の手前）: [重み, ステップ] ──
@@ -85,8 +115,12 @@
     passBoard: [2, function () { return { type: 'passBoard', found: true, color: 5, sound: null, announce: true }; }],
     // §11-7 期待度メーター 100%
     expectMeter: [2, function () { return { type: 'expectMeter', pct: 100, color: 5, sound: null, announce: true }; }],
+    // §12-10 全部7（一瞬だけ。出目は本当の結果）
+    allSeven: [3, function () { return { type: 'allSeven', color: 5, sound: 'kyuin', announce: true }; }],
+    // §12-8 花丸スタンプ
+    stamp: [2, function () { return { type: 'stamp', hanamaru: true, color: 5, sound: null, announce: true }; }],
   };
-  var ALWAYS_CONFIRM = ['cabinetFlip'];
+  var ALWAYS_CONFIRM = ['cabinetFlip', 'allSeven'];
   var ANY_CONFIRM = ['timeStop', 'leverFly'].concat(ALWAYS_CONFIRM);
 
 

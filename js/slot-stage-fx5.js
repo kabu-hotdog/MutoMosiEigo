@@ -147,5 +147,68 @@
     burst(cab(), 5);
   });
 
+  // ════ §12 ════
+  // 1 リールの照明のちらつき（白）
+  S.register('reelFlicker', function (s, x) { var d = over(x, $('#reels'), 'f5-flick'); gone(d, 600); return x.sleep(300); });
+  // 2 鼻歌（♪ 1 つ = 白・2 つ = 青）
+  S.register('humming', function (s, x) { nearAva(x, 'f5-hum c' + (s.color | 0), (s.n | 0) >= 2 ? '<i>♪</i><i>♪</i>' : '<i>♪</i>', 1600); return x.sleep(400); });
+  // 3 消しゴムのカス（青）
+  S.register('eraserBits', function (s, x) { var d = x.mk(lcd(), 'f5-bits c1'); sprinkle(d, 10, '•', 500); gone(d, 1800); return x.sleep(400); });
+  // 4 付箋（黄 = 青・ピンク = 緑・赤 = 赤。重なるほど熱い）: ゲームの終わりまで残す
+  S.register('stickyNote', async function (s, x) {
+    var d = x.mk(lcd(), 'f5-notes keep');
+    var list = (s.notes && s.notes.length ? s.notes : [s.color | 0]).map(function (n) { return Math.max(1, Math.min(3, n | 0)); });
+    for (var i = 0; i < list.length; i++) {
+      var n = document.createElement('i'); n.className = 'n' + list[i]; n.style.setProperty('--r', ((i % 2 ? 1 : -1) * (4 + i * 3)) + 'deg'); d.appendChild(n);
+      snd('page', { volume: 0.5 }); await x.sleep(260);
+    }
+  });
+  // 5 カメラのズーム（緑）: 液晶のカメラがアバターの顔に寄る
+  S.register('cameraZoom', async function (s, x) {
+    var a = ava(); if (!a) return;
+    var v = x.mk(lcd(), 'f5-vignette'); gone(v, 1300);
+    anim(a, [{ transform: 'none' }, { transform: 'scale(2.3)', offset: 0.35 }, { transform: 'scale(2.3)', offset: 0.75 }, { transform: 'none' }], 1300, { easing: 'ease-in-out' });
+    await x.sleep(900);
+  });
+  // 6 予言カード（星・月 = 赤・太陽 = 金）: 裏返しのカードがめくれる
+  S.register('omenCard', async function (s, x) {
+    var ic = { star: '★', moon: '☾', sun: '☀' }[s.card] || '★';
+    var d = x.mk(lcd(), 'f5-card c' + (s.color | 0), '<div class="in"><i class="back"></i><i class="front">' + ic + '</i></div>');
+    await x.sleep(450);
+    d.classList.add('flip'); snd(s.card === 'sun' ? 'uwanose_big' : 'telop');
+    if (s.card === 'sun') { burst(lcd(), 4); shake(false); }
+    await x.sleep(s.card === 'sun' ? 1100 : 700);
+    d.classList.add('out'); gone(d, 300);
+  });
+  // 7 落雷（1 回 = 赤・2 回 = 金）: 台に雷が落ちて画面が真っ白
+  S.register('lightning', async function (s, x) {
+    for (var i = 0; i < Math.max(1, Math.min(2, s.n | 0)); i++) {
+      var b = x.mk(cab(), 'f5-bolt c' + (s.color | 0) + (i ? ' r' : '')); gone(b, 700);
+      if (i) snd('thunder');
+      shake(true);
+      await x.sleep(650);
+    }
+  });
+  // 8 「よくできました」スタンプ（金・花丸は虹 = 当たりのときだけ）
+  S.register('stamp', async function (s, x) {
+    var d = x.mk(cab(), 'f5-stamp c' + (s.color | 0) + (s.hanamaru ? ' hana' : ''), '<div class="st"><b>よくできました</b>' + (s.hanamaru ? '<i class="maru"></i>' : '') + '</div>');
+    await x.sleep(380);
+    snd('push_press'); shake(!!s.hanamaru); burst(cab(), s.hanamaru ? 5 : 4);
+    if (s.hanamaru) { snd('kyuin'); confetti(cab(), 36, true); }
+    await x.sleep(s.hanamaru ? 1400 : 1000);
+    d.classList.add('out'); gone(d, 300);
+  });
+  // 9 停止ボタンの合体（金）: 3 つの停止ボタンが 1 つにつながって光る。押すと 3 リールが続けて止まる（slot.js の mergeStop）。次のレバーで戻る
+  S.register('stopMerge', function (s, x) { var c = $('#cab'); if (c) { c.classList.add('f5-merge'); restart(c.querySelector('.ctrl'), 'f5-mergein', 600); } return x.sleep(300); });
+  S.on('reset', function () { var c = $('#cab'); if (c) c.classList.remove('f5-merge'); });
+  // 10 全部7（虹・当たりのときだけ）: 一瞬リールの図柄がすべて 7 に見える（上に重ねるだけ。出目は本当の結果のまま）
+  S.register('allSeven', async function (s, x) {
+    var reels = Array.prototype.slice.call(document.querySelectorAll('#reels .reel'));
+    var ds = reels.map(function (r) { return over(x, r, 'f5-all7', '<b>7</b><b>7</b><b>7</b>'); });
+    snd('seven_get'); burst(cab(), 5);
+    await x.sleep(800);
+    ds.forEach(function (d) { if (d) { d.classList.add('out'); gone(d, 250); } });
+    await x.sleep(250);
+  });
 
 })();
