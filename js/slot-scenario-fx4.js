@@ -57,13 +57,20 @@
     var k = pickW(rows, rng);
     if (!k) return;
     var col = Math.min(H, 4);
-    if (k === 'herd') h.add(out, 'lever', { type: 'herd', n: col >= 4 ? 12 + Math.floor(rng() * 5) : 5 + Math.floor(rng() * 4), color: col, sound: 'herd' });
+    // hold: true = 見せ終わるまで停止できない（slot-scenario.js の setBlock が block にする）。金の群れ・金の割れ・役物落下・5 人の観戦者
+    if (k === 'herd') {
+      var hn = col >= 4 ? 12 + Math.floor(rng() * 5) : 5 + Math.floor(rng() * 4);
+      h.add(out, 'lever', { type: 'herd', n: hn, color: col, sound: 'herd', hold: hn >= 12 });
+    }
     else if (k === 'lcdCrack') {
       // 第1停止でひび → 第2停止で広がる → 金なら第3停止で割れる
       h.add(out, 'stop1', { type: 'lcdCrack', phase: 1, color: 3, sound: 'crack' });
       h.add(out, 'stop2', { type: 'lcdCrack', phase: 2, color: 3, sound: 'crack' });
-      if (col >= 4) h.add(out, 'stop3', { type: 'lcdCrack', phase: 3, color: 4, sound: 'shatter' });
-    } else if (k === 'spectators') h.add(out, 'lever', { type: 'spectators', n: col >= 4 ? 5 : 2 + Math.floor(rng() * 3), color: col });
+      if (col >= 4) h.add(out, 'stop3', { type: 'lcdCrack', phase: 3, color: 4, sound: 'shatter', hold: true });   // 割れるまで最後のリールを止めない
+    } else if (k === 'spectators') {
+      var sn = col >= 4 ? 5 : 2 + Math.floor(rng() * 3);
+      h.add(out, 'lever', { type: 'spectators', n: sn, color: col, hold: sn >= 5 });
+    }
     else if (k === 'phoneNotif') h.add(out, 'lever', { type: 'phoneNotif', n: col >= 4 ? 3 : 1 + (rng() < 0.5 ? 1 : 0), color: col, sound: null });
     else if (k === 'treasure') {
       // 木 = 緑・銀 = 赤・金 = 金。開くのは第3停止（緑はレバーで開く）。空っぽ（ガセ）は外れのときだけ
@@ -79,7 +86,7 @@
     else if (k === 'gimmickDrop') {
       // 金 = 最後まで落ちる。赤 = 途中で引っかかって止まる（ガセ）
       var full = col >= 4 && rng() < 0.8;
-      h.add(out, 'lever', { type: 'gimmickDrop', full: full, color: full ? 4 : 3, sound: 'gako' });
+      h.add(out, 'lever', { type: 'gimmickDrop', full: full, color: full ? 4 : 3, sound: 'gako', hold: true });   // 落ちきる / 引っかかるまで停止できない
     } else if (k === 'reelRespin') h.add(out, 'after', { type: 'reelRespin', color: 4, sound: null });
     else if (k === 'specialBgm') h.add(out, 'lever', { type: 'specialBgm', color: 4, sound: null });
   }

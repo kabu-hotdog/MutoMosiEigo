@@ -81,7 +81,7 @@
     }
     gone(box, 1500 + n * 70);
     if ((s.color | 0) >= 4) shake(false);
-    await x.sleep(900);
+    await x.sleep(s.hold ? 1100 + n * 70 : 900);   // 金の群れ（hold）は走り抜けるまで停止できない
   });
   // ── 8-7 液晶のひび割れ（赤・割れたら金）: 停止ごとにひびが広がる（.keep）。3 で割れて金に光る ──
   var CRACK = '<svg viewBox="0 0 100 60" preserveAspectRatio="none"><path class="p1" d="M52 30 L44 18 L46 8 M52 30 L63 22 L72 24 M52 30 L49 42"/>' +

@@ -879,13 +879,14 @@
 
   // block = リール（停止）を待たせるか。lever / stop1〜3 では reelDelay・reelHold・freeze だけが待たせ、
   // ほかは停止と並行して再生する。after / next（全停止後・次のレバー）は順番に見せるので待たせる（counter・leverSound を除く）
-  // 大事な演出（スマホ通知・宝箱・先読みカウントダウンの大きい数字）も見せ終わるまで停止できない（宝箱が第3停止で開くときは最後のリールを止めない）
+  // 大事な演出（スマホ通知・宝箱・先読みカウントダウンの大きい数字）も見せ終わるまで停止できない（宝箱が第3停止で開くときは最後のリールを止めない）。
+  // ステップの hold: true も同じ（役物落下・金のひび割れ・金の群れ・5 人の観戦者など）
   var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown'];
   var NOBLOCK_AFTER = ['counter', 'leverSound'];
   function setBlock(out) {
     TIMINGS.concat(['next']).forEach(function (t) {
       out[t].forEach(function (s) {
-        s.block = t === 'after' || t === 'next' ? NOBLOCK_AFTER.indexOf(s.type) < 0 : BLOCK_REEL.indexOf(s.type) >= 0;
+        s.block = t === 'after' || t === 'next' ? NOBLOCK_AFTER.indexOf(s.type) < 0 : BLOCK_REEL.indexOf(s.type) >= 0 || s.hold === true;
       });
     });
   }

@@ -52,7 +52,11 @@ test('追加演出: 色は熱さ以下・確定（時間停止・レバーが吹
       }
       if (['stop1', 'stop2', 'stop3'].includes(s.at)) assert.ok(ctx.heat >= 3, s.type + '@' + s.at + ' heat ' + ctx.heat);
       // スマホ通知・宝箱・カウントダウンは見せ終わるまで停止できない（block）。ほかは停止と並行
-      if (['lever', 'stop1', 'stop2', 'stop3'].includes(s.at)) assert.equal(s.block, ['phoneNotif', 'treasure', 'countdown'].includes(s.type), s.type);
+      if (['lever', 'stop1', 'stop2', 'stop3'].includes(s.at)) assert.equal(s.block, ['phoneNotif', 'treasure', 'countdown'].includes(s.type) || s.hold === true, s.type);
+      // hold（見せ終わるまで停止不可）は 役物落下・金の割れ・金の群れ（12 頭以上）・5 人の観戦者 だけ
+      if (s.hold) assert.ok(s.type === 'gimmickDrop' || (s.type === 'lcdCrack' && s.phase === 3) || (s.type === 'herd' && s.n >= 12) || (s.type === 'spectators' && s.n === 5), JSON.stringify(s));
+      if (s.type === 'gimmickDrop' || (s.type === 'lcdCrack' && s.phase === 3) || (s.type === 'herd' && s.n >= 12) || (s.type === 'spectators' && s.n === 5)) assert.equal(s.block, true, s.type);
+      if ((s.type === 'lcdCrack' && s.phase < 3) || (s.type === 'herd' && s.n < 12)) assert.equal(s.block, false, s.type);
       if (s.type === 'treasure' && s.empty) assert.ok(!win);
       if (s.type === 'specialBgm') { assert.ok(['normal', 'zencho'].includes(ctx.mode)); assert.ok(ctx.heat >= 4); }
       if (['herd', 'lcdCrack', 'gimmickDrop', 'spectators', 'phoneNotif'].includes(s.type)) assert.ok(ctx.heat >= 3);
