@@ -107,7 +107,9 @@
       },
       rescue: function () { medals = 100; save(); return Promise.resolve({ medals: medals }); },
       // デモ専用: メダル補充（+1000）
-      refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); }
+      refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); },
+      // デモ専用: 8台の設定だけを引き直す（メダル・台の状態はそのまま）
+      reroll: function () { settings = Engine.pickSettings(SPEC.MACHINES.length, Math.random); save(); return Promise.resolve(settings); }
     };
   }
   var backend = DEMO ? demoBackend() : serverBackend();
@@ -632,6 +634,8 @@
   if (DEMO) {
     $('#demo-refill').hidden = false;
     $('#demo-refill').addEventListener('click', function () { backend.refill().then(function () { location.reload(); }); });
+    $('#demo-reroll').hidden = false;
+    $('#demo-reroll').addEventListener('click', function () { backend.reroll().then(function () { location.reload(); }); });
   }
   // 音: 🔇/🔊 と音量（SlotAudio が端末に記憶する。初期はミュート）
   function renderSnd() {
