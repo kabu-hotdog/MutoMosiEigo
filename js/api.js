@@ -9,7 +9,7 @@
   var _token = null;
 
   async function getToken() {
-    if (_token) return _token;
+    _token = null; // 使い回さない(Supabaseのトークンは約1時間で切れる)
     var custom = localStorage.getItem('muto_session');
     if (custom) { _token = custom; return _token; }
     try {
