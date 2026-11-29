@@ -38,6 +38,8 @@
   .mhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}
   .mhead a{white-space:nowrap}
   .mhead a{color:var(--teal)}
+  .guide-link{color:var(--teal);font-size:.85rem;white-space:nowrap}
+  .mhead .guide-q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--teal);font-size:.75rem;font-weight:700;text-decoration:none;line-height:1}
   .cab{position:relative;background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
   .cab.at-on{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
   .cab.kiwami{border-color:#e8c25a;box-shadow:0 0 0 3px #7a5a00,0 0 30px rgba(255,210,80,.6)}
@@ -129,6 +131,7 @@
       <span class="medals">🪙 <span id="hall-medals">0</span>枚</span>
       <span class="muted">設定は毎朝5:00に変わります・メダルは勉強（獲得ptの1/4）と毎日のボーナスで増えます</span>
       <button id="rescue" class="btn" hidden>救済を受け取る（100枚）</button>
+      <a class="guide-link" href="/slot-guide.html">遊び方</a>
     </div>
     <div class="hall-grid" id="hall-grid"></div>
     <div class="hall-side">
@@ -138,7 +141,7 @@
   </section>
 
   <section id="machine" hidden>
-    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b>
+    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b><a class="guide-q" href="/slot-guide.html" title="遊び方" aria-label="遊び方">?</a>
       <span class="snd"><button type="button" id="snd-toggle" title="音のオン・オフ">🔇</button><input type="range" id="snd-vol" min="0" max="1" step="0.05" aria-label="音量"></span></div>
     <div class="cab" id="cab">
       <div class="lcd" id="lcd">
