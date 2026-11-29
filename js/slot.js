@@ -591,7 +591,9 @@
     return { avatar: o.avatar, name: o.username ? tu(o.username) : '' };
   }
   Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
-                    isAuto: function () { return auto(); } });
+                    isAuto: function () { return auto(); },
+                    // 極昇格の大演出: 暗転で BGM を止め、見せ終わったら極の BGM へ（この後の updateBgm は同じ曲なので鳴らし直さない）
+                    onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); } });
 
   // ── 台画面: 操作 ───────────────────────────────────────
   function auto() { return $('#auto').checked; }

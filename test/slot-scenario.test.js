@@ -438,7 +438,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
     const ev = rng() < 0.5 ? [{ type: 'uwanose', games: 30, phase: 'at' }] : [{ type: 'kiwami_up', reason: 'chance' }];
     const sc = S.build({ mode: 'at', heat, koyaku: 'chance', cue: { heat }, events: ev }, rng);
     if (teasers(sc).length) shown++;
-    assert.ok(sc.after.some(s => s.type === 'uwanose' || s.type === 'kiwamiUp'));
+    assert.ok(sc.after.some(s => s.type === 'uwanose' || s.type === 'kiwamiGrand'));
   }
   assert.equal(shown, 2000);
   // レア小役だけ: 違和感＋軽い予告1つまで（停止ごとの発展なし）
@@ -452,7 +452,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
 
 test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
   const rng = seeded(16);
-  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp',
+  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp', 'kiwamiGrand',
                    'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain', 'bonusStart', 'bonusSeven', 'bonusEnd', 'meterOverflow', 'naviHidden'];
   let wins = 0;
   for (let i = 0; i < 4000; i++) {
@@ -509,7 +509,8 @@ test('HP バトル: 停止ごとの攻防はサーバーの exchanges そのま�
       h.forEach((s, k) => {
         assert.equal(s.block, false);   // リールは止める
         assert.equal(s.lock, true);     // 攻防を見せ終わるまで次の停止は押せない
-        assert.equal(s.who, ex[k].e.who === 'me' ? 'me' : 'enemy');
+        assert.equal(s.who, ex[k].e.who === 'enemy' ? 'enemy' : ex[k].e.who);
+        if (ex[k].e.element) assert.equal(s.element, ex[k].e.element);
         assert.deepEqual(s.hits, ex[k].e.hits);
         assert.equal(s.to.me, ex[k].e.hp.me); assert.equal(s.to.enemy, ex[k].e.hp.en);
         if (k) assert.deepEqual(s.from, h[k - 1].to);

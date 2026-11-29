@@ -471,3 +471,72 @@
 .snavi{position:absolute;left:0;right:0;top:36%;text-align:center;pointer-events:none;will-change:transform;animation:pop calc(300ms / var(--slot-speed,1))}
 .snavi b{display:inline-block;font-weight:900;font-size:1.6rem;color:#ffef7a;background:rgba(0,0,0,.55);border:2px solid #ffef7a;border-radius:10px;padding:2px 14px;text-shadow:0 0 10px #f90}
 .navi-marks.surprise span{color:#fff;text-shadow:0 0 8px #ff0,0 0 18px #f0f,0 0 26px #0ff}
+
+/* 極昇格の大演出（kiwamiGrand・約10秒）: 暗転 → せり上がる光 → 金と虹の「極」の紋章・光の筋・粒子・筐体の光 */
+.kwg{position:absolute;inset:0;background:#000;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity calc(800ms / var(--slot-speed,1))}
+.kwg.out{opacity:0}
+.kwg-rise{position:absolute;left:0;right:0;bottom:-60%;height:60%;opacity:0;background:linear-gradient(0deg,rgba(255,180,0,0) 0%,rgba(255,200,40,.85) 55%,#fff8c8 70%,rgba(255,210,80,0) 100%);filter:blur(2px)}
+.kwg.rise .kwg-rise{animation:kwgrise calc(1300ms / var(--slot-speed,1)) cubic-bezier(.5,0,.6,1) forwards}
+@keyframes kwgrise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-260%);opacity:.9}}
+.kwg.em{background:radial-gradient(circle at 50% 46%,#7a5200 0%,#2a1600 45%,#000 80%)}
+.kwg-rays{position:absolute;left:50%;top:46%;width:760px;height:760px;margin:-380px 0 0 -380px;opacity:0;border-radius:50%;
+  background:repeating-conic-gradient(rgba(255,220,90,.38) 0deg 7deg,transparent 7deg 18deg,rgba(255,120,255,.22) 18deg 22deg,transparent 22deg 30deg)}
+.kwg.em .kwg-rays{opacity:1;animation:kwgspin calc(9000ms / var(--slot-speed,1)) linear infinite}
+@keyframes kwgspin{to{transform:rotate(360deg)}}
+.kwg-ring{position:absolute;left:50%;top:46%;width:220px;height:220px;margin:-110px 0 0 -110px;border-radius:50%;opacity:0;
+  background:conic-gradient(#f33,#f93,#ff3,#3f6,#39f,#93f,#f33);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 70%,transparent 71%);mask:radial-gradient(circle,transparent 62%,#000 63%,#000 70%,transparent 71%)}
+.kwg.em .kwg-ring{opacity:1;animation:kwgring calc(700ms / var(--slot-speed,1)) cubic-bezier(.2,1.5,.4,1),kwgspin calc(3000ms / var(--slot-speed,1)) linear infinite}
+@keyframes kwgring{from{transform:scale(4);opacity:0}}
+.kwg-em{position:relative;z-index:2;opacity:0;margin-top:-22px}
+.kwg-em b{display:block;font-family:serif;font-weight:900;font-size:150px;line-height:1;color:#ffe066;
+  background:linear-gradient(180deg,#fffbe0 0%,#ffd34d 40%,#c88a00 60%,#fff2a8 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 16px #ffb300) drop-shadow(0 0 30px #f0f)}
+.kwg.em .kwg-em{opacity:1;animation:kwgslam calc(600ms / var(--slot-speed,1)) cubic-bezier(.2,1.6,.4,1),kwgbeat calc(1200ms / var(--slot-speed,1)) ease-in-out calc(600ms / var(--slot-speed,1)) infinite alternate}
+@keyframes kwgslam{from{transform:scale(3.2);opacity:0;filter:brightness(4)}}
+@keyframes kwgbeat{to{transform:scale(1.06)}}
+.kwg-sub{position:relative;z-index:2;opacity:0;margin-top:6px;font-weight:900;font-size:1.4rem;letter-spacing:.5em;padding-left:.5em;color:#fff;
+  background:var(--rainbow);background-size:400% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+.kwg.em .kwg-sub{opacity:1;animation:pop calc(500ms / var(--slot-speed,1)) calc(400ms / var(--slot-speed,1)) both,rbw calc(1600ms / var(--slot-speed,1)) linear infinite}
+.kwg-pt{position:absolute;inset:0;z-index:1;pointer-events:none}
+.kwg-pt i{position:absolute;bottom:-10px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 8px currentColor,0 0 4px #fff;opacity:0;will-change:transform,opacity;
+  animation:kwgpt calc(2600ms / var(--slot-speed,1)) ease-out infinite}
+@keyframes kwgpt{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx,0),-420px) scale(1.3);opacity:0}}
+.kwg-halo{position:absolute;inset:-3px;border-radius:17px;pointer-events:none;z-index:30;animation:kwgglow calc(1400ms / var(--slot-speed,1)) linear infinite}
+@keyframes kwgglow{0%{box-shadow:0 0 0 3px #ffd34d,0 0 34px #ffb300}25%{box-shadow:0 0 0 3px #f3f,0 0 40px #f3f}50%{box-shadow:0 0 0 3px #3cf,0 0 40px #3cf}75%{box-shadow:0 0 0 3px #3f6,0 0 40px #3f6}100%{box-shadow:0 0 0 3px #ffd34d,0 0 34px #ffb300}}
+@media (max-width:420px){.kwg-em b{font-size:120px}.kwg-ring{width:180px;height:180px;margin:-90px 0 0 -90px}}
+@media (prefers-reduced-motion:reduce){.kwg-rays,.kwg-ring,.kwg-em,.kwg-pt i,.kwg-halo,.kwg-sub{animation:none!important}}
+
+/* バトルの新しい攻防: 反撃（受け流し → 跳ね返す）・魔法（魔法陣 → 属性の弾 → 爆発）・仲間参戦（横から飛び込んで連続攻撃） */
+.bshot{position:fixed;width:22px;height:22px;margin:0;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);will-change:transform}
+.bshot.reflect{background:radial-gradient(circle,#fff 0 30%,#9ef 60%,rgba(80,160,255,0) 72%);box-shadow:0 0 14px #9ef,0 0 30px #39f}
+.bshot.magic{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:22px;background:radial-gradient(circle,#fff 0 20%,var(--mc,#f42) 55%,rgba(0,0,0,0) 72%)}
+.bshot.magic.el-fire{--mc:#ff4a2a;box-shadow:0 0 22px #ff4a2a,0 0 40px #f80}
+.bshot.magic.el-ice{--mc:#6fd3ff;box-shadow:0 0 22px #6fd3ff,0 0 40px #39f}
+.bshot.magic.el-thunder{--mc:#ffe14a;box-shadow:0 0 22px #ffe14a,0 0 40px #fff}
+.bparry{position:fixed;width:70px;height:70px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;border:4px solid #fff;
+  box-shadow:0 0 18px #9ef,inset 0 0 18px #9ef;animation:bparry calc(500ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes bparry{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.bboom{position:fixed;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff 0 25%,var(--mc,#ffd34d) 50%,rgba(0,0,0,0) 70%);
+  animation:bboom calc(600ms / var(--slot-speed,1)) ease-out forwards}
+.bboom.magic{width:44px;height:44px;animation-duration:calc(800ms / var(--slot-speed,1))}
+.bboom.magic.el-thunder{background:radial-gradient(circle,#fff 0 30%,#ffe14a 50%,rgba(0,0,0,0) 72%);box-shadow:0 0 40px #ffe14a}
+.bboom.magic.el-ice{background:conic-gradient(from 0deg,#fff,#6fd3ff,#fff,#6fd3ff,#fff,#6fd3ff,#fff);clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+@keyframes bboom{from{transform:translate(-50%,-50%) scale(.4);opacity:1}60%{opacity:1}to{transform:translate(-50%,-50%) scale(4);opacity:0}}
+.bcircle{position:fixed;width:84px;height:84px;transform:translate(-50%,-30%);border-radius:50%;pointer-events:none;
+  border:3px solid var(--mc,#f42);box-shadow:0 0 14px var(--mc,#f42),inset 0 0 14px var(--mc,#f42);
+  background:repeating-conic-gradient(var(--mc,#f42) 0 6deg,transparent 6deg 30deg);-webkit-mask:radial-gradient(circle,transparent 52%,#000 54%);mask:radial-gradient(circle,transparent 52%,#000 54%);
+  animation:bcircle calc(1100ms / var(--slot-speed,1)) linear forwards}
+@keyframes bcircle{0%{transform:translate(-50%,-30%) scale(.2) rotate(0);opacity:0}20%{opacity:1;transform:translate(-50%,-30%) scale(1) rotate(60deg)}80%{opacity:1}100%{transform:translate(-50%,-30%) scale(1.1) rotate(300deg);opacity:0}}
+.dmg.magic{font-size:2.3rem}
+.dmg.magic.el-fire{color:#ff8a5a;text-shadow:0 0 12px #f40,0 2px 2px #000}
+.dmg.magic.el-ice{color:#bff0ff;text-shadow:0 0 12px #39f,0 2px 2px #000}
+.dmg.magic.el-thunder{color:#fff27a;text-shadow:0 0 12px #fd0,0 2px 2px #000}
+.dmg.ally{color:#cfffcf;text-shadow:0 0 8px #2b2,0 2px 2px #000}
+.hp-act.k-counter{color:#9ef;font-size:1.5rem;text-shadow:0 0 10px #39f,0 2px 3px #000}
+.hp-act.k-magic{font-size:1.5rem}
+.hp-act.k-magic.el-fire{color:#ff8a5a}.hp-act.k-magic.el-ice{color:#bff0ff}.hp-act.k-magic.el-thunder{color:#fff27a}
+.hp-act.k-ally{color:#cfffcf;text-shadow:0 0 10px #2b2,0 2px 3px #000}
+.ally-ch{position:absolute;left:8px;bottom:34px;font-size:34px;line-height:1;pointer-events:none;filter:drop-shadow(0 0 8px #6f6);will-change:transform;animation:allyin calc(500ms / var(--slot-speed,1)) cubic-bezier(.2,1.4,.4,1)}
+.ally-ch.side{transition:transform calc(300ms / var(--slot-speed,1));transform:translateX(34px) scale(.85)}
+@keyframes allyin{from{transform:translateX(-140px) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.bparry,.bboom,.bcircle,.ally-ch{animation:none!important}}

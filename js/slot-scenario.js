@@ -43,7 +43,7 @@
     // 告知（確定）
     'revive', 'blackout', 'rainbow', 'kyuin', 'freeze',
     // AT・決定フェーズ・継続チャレンジ・CZ
-    'navi', 'orb', 'uwanose', 'counter', 'decideTotal', 'kiwamiUp', 'challengeStart', 'sevenFly', 'remain',
+    'navi', 'orb', 'uwanose', 'counter', 'decideTotal', 'kiwamiUp', 'kiwamiGrand', 'challengeStart', 'sevenFly', 'remain',
     'lastGame', 'reversal777', 'fail', 'czBand', 'czPush', 'ending',
     // 継続チャレンジの 7 の演出
     'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain',
@@ -301,6 +301,7 @@
   // 画面は停止ごとに攻防を見せ（止まらない）、KO は全停止後の battle finish で見せるだけ。バトルの長さは見せない。
   // 決着ゲームか: cue.battleFinal（battleTurn がない古い応答は battle === 4）
   function isFinal(cue) { return cue.battleTurn ? !!cue.battleFinal : (cue.battleFinal != null ? !!cue.battleFinal : cue.battle === 4); }
+  function ours(ex) { return ex.who === 'me' || ex.who === 'ally'; }
   function hpView(cur, bt) { return { me: cur.me, meMax: bt.hp.meMax, enemy: cur.en, enemyMax: bt.hp.enMax }; }
   // 実際に減った HP（dealt があればそれ。決着の一撃はオーバーキルがあるので hits の合計より小さいことがある）
   function hitsSum(ex) { return ex.dealt != null ? ex.dealt | 0 : (ex.hits || []).reduce(function (a, b) { return a + (b | 0); }, 0); }
@@ -313,22 +314,26 @@
     (bt.after || []).forEach(function (ex) { all.push(ex); });
     // このゲームの前の HP = 後の HP + このゲームのダメージ
     var cur = { me: bt.hp.me, en: bt.hp.en };
-    all.forEach(function (ex) { var d = hitsSum(ex); if (ex.who === 'me') cur.en += d; else cur.me += d; });
+    // who 'me'・'ally'（仲間）の攻撃は敵が受ける、'enemy' はこちらが受ける。減った HP は dealt（オーバーキルを除く）
+    all.forEach(function (ex) { var d = hitsSum(ex); if (ours(ex)) cur.en += d; else cur.me += d; });
     var plan = { start: hpView(cur, bt), stops: {}, ko: null };
     T.forEach(function (t) {
       plan.stops[t] = (bt.exchanges[t] || []).map(function (ex) {
         var from = hpView(cur, bt), d = hitsSum(ex);
-        if (ex.who === 'me') cur.en -= d; else cur.me -= d;
-        var big = ex.kind === 'crit' || ex.kind === 'combo';
-        return { type: 'hp', who: ex.who === 'me' ? 'me' : 'enemy', kind: ex.kind, hits: (ex.hits || []).slice(), from: from, to: hpView(cur, bt),
-                 enemy: e, color: ex.who === 'me' ? (big ? H : Math.min(H, 3)) : 0, sound: big && ex.who === 'me' ? 'gako' : 'battle_hit',
-                 lock: true };   // バトルは大きい演出: 停止の後、この攻防を見せ終わるまで次の停止ボタンを押せない（リールは止める）
+        if (ours(ex)) cur.en -= d; else cur.me -= d;
+        var big = ['crit', 'combo', 'counter', 'magic', 'ally'].indexOf(ex.kind) >= 0, mine = ours(ex);
+        var st = { type: 'hp', who: ex.who === 'me' ? 'me' : ex.who === 'ally' ? 'ally' : 'enemy', kind: ex.kind, hits: (ex.hits || []).slice(),
+                   dealt: d, from: from, to: hpView(cur, bt),
+                   enemy: e, color: mine ? (big ? H : Math.min(H, 3)) : 0, sound: big && mine ? 'gako' : 'battle_hit',
+                   lock: true };   // バトルは大きい演出: 停止の後、この攻防を見せ終わるまで次の停止ボタンを押せない（リールは止める）
+        if (ex.element) st.element = ex.element;
+        return st;
       });
     });
     var ko = (bt.after || [])[0];
     if (ko) {
       var from = hpView(cur, bt), d = hitsSum(ko);
-      if (ko.who === 'me') cur.en -= d; else cur.me -= d;
+      if (ours(ko)) cur.en -= d; else cur.me -= d;
       plan.ko = { from: from, to: hpView(cur, bt), hits: (ko.hits || []).slice(), kind: ko.kind, who: ko.who, dealt: d };
     }
     return plan;
@@ -356,7 +361,7 @@
     return t;
   }
   // 告知の本体（確定演出の並び）。where = 入れるタイミング。style で見せ方を変える
-  function revealSteps(text, style, rng) {
+  function revealSteps(text, style, rng, kiwami) {
     var s = [];
     if (style === 'blackout') s.push({ type: 'blackout', ms: 900, sound: 'blackout', announce: true });
     if (style === 'kyuin') {
@@ -365,12 +370,16 @@
     }
     s.push({ type: 'rainbow', text: text, sound: text === '継続！' ? 'continue' : 'fanfare', announce: true });
     s.push({ type: 'telop', color: 5, text: text, sound: null, announce: true });
+    if (kiwami) s.push(grandStep(kiwami));   // 極の AT（フリーズ）: 告知の後に極昇格の大演出
     return s;
   }
+  // 極昇格の大演出（約10秒・止める。レバーは見せ終わるまで効かない）。1 ゲームに 1 回だけ
+  function grandStep(reason) { return { type: 'kiwamiGrand', reason: reason, text: '極', sound: null, announce: true }; }
   function announceWin(out, ctx, ev, rng) {
     var cue = ctx.cue, mode = ctx.mode;
     var text = announceText(ctx, ev);
     var atStart = findEv(ev, 'at_start');
+    var kw = atStart && (atStart.kiwami || atStart.freeze) ? (atStart.freeze ? 'freeze' : 'at') : null;
     var timing;
     if (mode === 'cz' || mode === 'challenge' || mode === 'hikimodoshi') timing = 'stop3';   // PUSH の後にその場で告知
     else timing = pickW([['stop3', 35], ['nextLever', 50], ['battle', cue.battle ? 15 : 0]], rng);   // 次ゲームのレバーオン寄り
@@ -388,7 +397,7 @@
       : pickW([['kyuin', 40], ['blackout', 30], ['plain', hasPush ? 30 : 10]], rng);
     // 復活: 継続チャレンジでは使わない（7 が 7 個そろえば継続は見えている）
     var revive = timing !== 'nextLever' && mode !== 'challenge' && !(atStart && atStart.freeze) && rng() < 0.12;
-    var steps = revealSteps(text, style, rng);
+    var steps = revealSteps(text, style, rng, kw);
 
     // バトルの勝ち: このゲームは勝利（敵を KO・「勝利！」）まで、AT確定・CZ突入と mode の切り替えは次のレバー（2 段階）。
     // KO はサーバーが決めた本当の展開なので、負けたふりの「復活」は使わない
@@ -398,7 +407,7 @@
       add(out, 'after', { type: 'telop', color: 5, text: '勝利！', sound: 'fanfare', announce: true });
       out.announce = 'nextLever';
       out.next.push({ type: 'leverSound', tone: 'silent', color: 3, sound: null, announce: true });
-      out.next = out.next.concat(revealSteps(text, style === 'kyuin' ? 'kyuin' : style === 'blackout' ? 'blackout' : 'plain', rng));
+      out.next = out.next.concat(revealSteps(text, style === 'kyuin' ? 'kyuin' : style === 'blackout' ? 'blackout' : 'plain', rng, kw));
       return;
     }
     if (timing === 'nextLever') {
@@ -566,7 +575,7 @@
                           late: false, phase: 'at', cutin: true, sound: g >= 50 ? 'uwanose_big' : 'uwanose_small', announce: true });
     }
     add(out, 'after', { type: 'counter', target: 'at', add: ups.reduce(function (a, e) { return a + (e.games | 0); }, 0) - 1 });
-    kiwamiSteps(out, ctx.events, 'chance');
+    kiwamiSteps(out, ctx.events, ['chance', 'battle']);
     intrude(out, ctx, rng);
     if (findEv(ctx.events, 'challenge_start')) {
       var bg = Math.max(1, Math.min(5, ctx.bg | 0 || 1));
@@ -582,11 +591,13 @@
     else if (RARE.indexOf(ctx.koyaku) >= 0 && ctx.heat >= 1) lightLever(out, Math.min(2, ctx.heat), ctx, rng);
   }
 
-  function kiwamiSteps(out, events, reason) {
-    allEv(events, 'kiwami_up').forEach(function (e) {
-      if (e.reason === reason) out.after.push({ type: 'kiwamiUp', reason: reason, text: '極 昇格！', sound: 'kiwami_up', announce: true });
-    });
+  // 極への昇格（AT 本編のチャンス目・昇格バトル・継続チャレンジの逆転/継続）: 昇格の告知の後に大演出を 1 回だけ。
+  // フリーズ（AT 当選）の昇格は告知（revealSteps）に入れる
+  function kiwamiSteps(out, events, reasons) {
+    var e = allEv(events, 'kiwami_up').filter(function (k) { return reasons.indexOf(k.reason) >= 0; })[0];
+    if (e && !hasGrand(out)) out.after.push(grandStep(e.reason));
   }
+  function hasGrand(out) { return out.after.concat(out.next).some(function (x) { return x.type === 'kiwamiGrand'; }); }
 
   function sceneChallenge(out, ctx, ev, rng) {
     var cue = ctx.cue, H = ctx.heat;
@@ -635,7 +646,7 @@
       if (flyN > 0) add(out, 'after', { type: 'sevenFly', count: flyN, got: Math.min(7, gotAfter), color: sevenColor, sound: 'seven_get' });
       out.announce = 'stop3';
       out.after.push({ type: 'rainbow', text: '奇跡の逆転！', sound: 'continue', announce: true });
-      kiwamiSteps(out, ctx.events, 'reversal');
+      kiwamiSteps(out, ctx.events, ['reversal', 'continue']);
       bonusSteps(out, ctx);
       return;
     }
@@ -651,7 +662,7 @@
     }
     if (ctx.win) {
       announceWin(out, ctx, ev, rng);
-      kiwamiSteps(out, ctx.events, 'reversal');
+      kiwamiSteps(out, ctx.events, ['reversal', 'continue']);
       bonusSteps(out, ctx);
     } else if (cue.reveal === 'end') {
       add(out, 'after', { type: 'fail', kind: 'challenge', remain: Math.max(0, 7 - gotAfter), text: 'あと' + Math.max(0, 7 - gotAfter) + '個…', sound: 'at_end' });

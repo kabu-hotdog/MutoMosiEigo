@@ -252,7 +252,7 @@
   // ダメージの数字（行の上に浮かぶ）
   function dmgPop(x, row, text, cls) { var d = x.mk(row, 'dmg ' + (cls || ''), text); gone(d, 1000); restart(row, 'hit', 450); }
   // 1 回の攻防（停止ごと・止まらない）。who = 攻撃した側、hits = ダメージ（連続攻撃は 1 発ずつ数字を出して HP を減らす）
-  var HP_TEXT = { me: { hit: '攻撃！', combo: '連続攻撃！！', crit: '会心の一撃！！', guard: '攻撃…ガードされた' },
+  var HP_TEXT = { me: { hit: '攻撃！', combo: '連続攻撃！！', crit: '会心の一撃！！', guard: '攻撃…ガードされた', counter: '反撃！！' },
                   enemy: { hit: '敵の攻撃！', combo: '敵の連続攻撃！', crit: '敵の痛恨の一撃！', dodge: '回避！', guard: 'ガード！', phantom: '敵の攻撃！' } };
   // from から hits を 1 発ずつ減らしながらバーと数字を出す。1 発ごとに 数字・バーの段・揺れ・打撃音（間は 約300ms、会心は少し長く光る）
   var HIT_GAP = 300;
@@ -302,17 +302,25 @@
   // 攻防は順番待ち（新しい攻防が来ても前の攻防を打ち切らずに続ける）。待ちが 約3秒 を超えたら早送り。
   // 停止は待たせない（ハンドラはすぐ返る）。全停止後は slot.js が hpDone で見せ終わるのを待つ。レバー（reset）で捨てる
   var hpQ = { chain: Promise.resolve(), backlog: 0, gen: 0 };
-  function hpCost(s) { var n = (s.hits || []).length; return 220 + Math.max(0, n - 1) * HIT_GAP + (s.kind === 'crit' ? 120 : 0) + 450; }
+  function hpCost(s) {
+    var n = (s.hits || []).length;
+    if (s.kind === 'counter') return 1500;
+    if (s.kind === 'magic') return 1700;
+    if (s.kind === 'ally') return 1100 + n * HIT_GAP;
+    return 220 + Math.max(0, n - 1) * HIT_GAP + (s.kind === 'crit' ? 120 : 0) + 450;
+  }
   function QCtx(gen, fast) { this.els = []; this.gen = gen; this.fast = fast; }
   QCtx.prototype.mk = function (parent, cls, html) { var d = mk(parent, cls, html); this.els.push(d); return d; };
   QCtx.prototype.sleep = function (ms) { var self = this; return sleep(ms * self.fast).then(function () { if (hpQ.gen !== self.gen) throw CANCEL; }); };
   async function hpRun(s, x) {
     // BATTLE START の帯が残っていたら消して、突進を見せる
     Array.prototype.forEach.call(L.lcd.querySelectorAll('.battle.start'), function (n) { n.remove(); });
-    var mine = s.who === 'me', c = s.color | 0, w = hpBars(s.from, s.enemy);
+    var mine = s.who === 'me' || s.who === 'ally', c = s.color | 0, w = hpBars(s.from, s.enemy);
     var txt = (HP_TEXT[mine ? 'me' : 'enemy'] || {})[s.kind] || '';
     if ((s.hits || []).length > 1) txt = (mine ? '連続攻撃 ' : '敵の連続攻撃 ') + s.hits.length + 'HIT！';
-    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c, txt), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
+    if (s.kind === 'magic') txt = MAGIC[s.element] ? MAGIC[s.element].name : '魔法！！';
+    if (s.who === 'ally') { s.allyInfo = (cfg.rivalInfo && cfg.rivalInfo()) || { avatar: cfg.rival(), name: '' }; txt = s.allyInfo.name ? s.allyInfo.name + ' 参戦！！' : '仲間 参戦！！'; }
+    gone(x.mk(L.lcd, 'hp-act ' + (mine ? 'mine' : 'theirs') + ' k-' + s.kind + ' c' + c + (s.element ? ' el-' + esc(s.element) : ''), esc(txt)), 1000 + ((s.hits || []).length - 1) * HIT_GAP);
     if (mine && (s.kind === 'crit' || s.kind === 'combo')) { var f = x.mk(L.lcd, 'flash c' + Math.max(3, c)); gone(f, 500); burst(L.lcd, Math.max(3, c)); shake(true); }
     await x.sleep(160);
     if (s.kind === 'phantom') {
@@ -325,9 +333,96 @@
       dmgPop(x, w.querySelector('.me'), 'MISS', 'miss phantom');
       snd('blackout', { volume: 0.35 });
     } else if (s.kind === 'dodge') { dash(false, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector('.me'), 'MISS', 'miss'); snd('push_press', { volume: 0.4 }); }
+    else if (s.kind === 'counter' && (s.hits || []).length) await hpCounter(x, w, s);
+    else if (s.kind === 'magic' && (s.hits || []).length) await hpMagic(x, w, s);
+    else if (s.who === 'ally' && (s.hits || []).length) await hpAlly(x, w, s);
     else if (!(s.hits || []).length) { dash(mine, HIT_GAP, { miss: true }); await x.sleep(HIT_GAP * 0.45); setBars(w, s.to); dmgPop(x, w.querySelector(mine ? '.foe' : '.me'), 'GUARD', 'miss'); snd('push_press', { volume: 0.4 }); }
     else await hpHits(x, w, s, mine);
     await x.sleep(280);
+  }
+  // ── 新しい攻防: 反撃・魔法・仲間参戦 ──
+  var MAGIC = { fire: { name: 'ファイア！！', col: '#ff4a2a', snd: 'magic_fire', ic: '🔥' },
+                ice: { name: 'ブリザード！！', col: '#6fd3ff', snd: 'magic_ice', ic: '❄' },
+                thunder: { name: 'サンダー！！', col: '#ffe14a', snd: 'magic_thunder', ic: '⚡' } };
+  function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  // 画面全体の層に弾を出して a → b へ飛ばす（ms）。戻り値は着弾まで待つ Promise
+  function shot(x, a, b, cls, html, ms) {
+    if (!a || !b) return x.sleep(ms);
+    var p = center(a), q = center(b), d = x.mk(L.fly, 'bshot ' + cls, html || '');
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+    try { d.animate([{ transform: 'translate(-50%,-50%) scale(.6)' }, { transform: 'translate(calc(-50% + ' + Math.round(q.x - p.x) + 'px),calc(-50% + ' + Math.round(q.y - p.y) + 'px)) scale(1.3)' }],
+                    { duration: ms / spd(), easing: 'ease-in', fill: 'forwards' }); } catch (e) { /* 動かさない */ }
+    gone(d, ms + 40);
+    return x.sleep(ms);
+  }
+  function fxAt(x, el, cls, ms, html) {
+    if (!el) return null;
+    var p = center(el), d = x.mk(L.fly, cls, html || '');
+    d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+    gone(d, ms);
+    return d;
+  }
+  // 反撃: 敵が突っ込んでくる → こちらが受け流して光る（ダメージなし）→ 攻撃が跳ね返って敵に当たる
+  async function hpCounter(x, w, s) {
+    var f = fighters(), dmg = (s.hits || []).reduce(function (a, b) { return a + b; }, 0);
+    dash(false, 520, {});
+    await x.sleep(520 * 0.42);
+    fxAt(x, f.me, 'bparry', 520);
+    snd('parry');
+    var fl = x.mk(L.lcd, 'flash c0'); gone(fl, 380);
+    restart(L.lcd, 'hitjolt', 160);
+    await x.sleep(260);
+    await shot(x, f.me, f.foe, 'reflect', '', 320);
+    setBars(w, s.to);
+    fxAt(x, f.foe, 'bboom c4', 600);
+    dmgPop(x, w.querySelector('.foe'), '-' + dmg, 'crit');
+    snd('battle_hit', { pitch: 3 });
+    shake(false);
+    await x.sleep(300);
+  }
+  // 魔法: こちらの足もとに魔法陣 → 属性の色の弾 → 爆発・大きい数字
+  async function hpMagic(x, w, s) {
+    var f = fighters(), m = MAGIC[s.element] || MAGIC.fire, el = MAGIC[s.element] ? s.element : 'fire';
+    var dmg = (s.hits || []).reduce(function (a, b) { return a + b; }, 0);
+    var circle = fxAt(x, f.me, 'bcircle el-' + el, 1200);
+    if (circle) circle.style.setProperty('--mc', m.col);
+    snd(m.snd);
+    await x.sleep(520);
+    var sh = shot(x, f.me, f.foe, 'magic el-' + el, esc(m.ic), 340);
+    await sh;
+    var ex = fxAt(x, f.foe, 'bboom magic el-' + el, 800);
+    if (ex) ex.style.setProperty('--mc', m.col);
+    var fl = x.mk(L.lcd, 'flash el-' + el); fl.style.background = m.col; gone(fl, 450);
+    setBars(w, s.to);
+    dmgPop(x, w.querySelector('.foe'), '-' + dmg, 'crit magic el-' + el);
+    shake(true);
+    await x.sleep(560);
+  }
+  // 仲間参戦: 速報・ランキングの誰か（アバター・名前は esc）が横から飛び込んで連続攻撃。この後のこちらの追撃まで残る
+  async function hpAlly(x, w, s) {
+    var info = s.allyInfo || {}, hits = s.hits || [], f = fighters();
+    var a = mk(L.lcd, 'ally-ch', esc(info.avatar || '👑'));
+    gone(a, 1500 + hits.length * HIT_GAP + 1800);   // 追撃（次の攻防）の間も横にいる
+    snd('ally_in');
+    await x.sleep(560);
+    var cur = { me: s.from.me, meMax: s.from.meMax, enemy: s.from.enemy, enemyMax: s.from.enemyMax }, row = w.querySelector('.foe');
+    for (var i = 0; i < hits.length; i++) {
+      var last = i === hits.length - 1;
+      try {
+        var ra = a.getBoundingClientRect(), rb = f.foe ? f.foe.getBoundingClientRect() : ra;
+        a.animate([{ transform: 'none' }, { transform: 'translate(' + Math.round((rb.left - ra.left) * 0.8) + 'px,' + Math.round((rb.top - ra.top) * 0.8) + 'px) scale(1.2)', offset: 0.45 }, { transform: 'none' }],
+                  { duration: HIT_GAP / spd(), easing: 'ease-in-out' });
+      } catch (e) { /* 動かさない */ }
+      await x.sleep(HIT_GAP * 0.45);
+      cur.enemy = Math.max(0, cur.enemy - hits[i]); setBars(w, cur);
+      dmgPop(x, row, (i + 1) + 'HIT -' + hits[i], last ? 'crit ally' : 'ally');
+      snd('battle_hit', { pitch: i * 2, volume: last ? 1 : 0.7 });
+      restart(L.lcd, 'hitjolt', 160);
+      await x.sleep(HIT_GAP * 0.55);
+    }
+    setBars(w, s.to);
+    a.classList.add('side');
+    await x.sleep(200);
   }
   H.hp = function (s) {
     var gen = hpQ.gen, cost = hpCost(s);
@@ -471,6 +566,7 @@
     hooks.reset.forEach(function (fn) { try { fn(); } catch (e) { /* 片付けで止めない */ } });
     init();
     Array.prototype.slice.call(document.querySelectorAll('.stg .keep')).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(document.querySelectorAll('.stg .ally-ch')).forEach(function (n) { n.remove(); });   // 仲間（次のゲームには残さない）
     var r = $('#reels'); if (r) r.classList.remove('dark', 'rare', 'hold', 'paused', 'reverse');
     Array.prototype.forEach.call(document.querySelectorAll('#reels .reel.tenpai'), function (n) { n.classList.remove('tenpai'); });
   }

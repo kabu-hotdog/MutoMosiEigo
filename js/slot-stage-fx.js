@@ -278,6 +278,60 @@
     setTimeout(function () { tryWarm(n + 1); }, 500);   // 台の画面が出るまで待つ
   })(0);
 
+  // ── 極昇格の大演出（約10秒・止める）: 暗転 → 下から光がせり上がる → 金と虹の「極」の紋章と粒子・ランプ全部虹・筐体が光る ──
+  //    BGM は暗転で止め、見せ終わったら極の BGM へ（U.cfg.onKiwami('start'|'end')。slot.js が受ける）
+  var KW_MS = { dark: 900, rise: 1300, hold: 6600, out: 900 };
+  S.register('kiwamiGrand', async function (s, x) {
+    var c = $('#cab'), el = lamps(), halo = null;
+    var hook = function (k) { try { if (U.cfg.onKiwami) U.cfg.onKiwami(k); } catch (e) { /* 演出で止めない */ } };
+    hook('start');
+    dark = true; if (el) el.classList.add('lp-dark');
+    if (el) el.style.zIndex = '25';               // ランプは暗転の幕の上に見せる
+    var d = x.mk(cab(), 'kwg', '<div class="kwg-rise"></div><div class="kwg-rays"></div><div class="kwg-ring"></div>' +
+      '<div class="kwg-em"><b>極</b></div><div class="kwg-sub">KIWAMI</div><div class="kwg-pt"></div>');
+    try {
+      snd('blackout', { volume: 0.7 });
+      await x.sleep(KW_MS.dark);
+      // せり上がる光（と集まる粒子）
+      d.classList.add('rise');
+      snd(spd() > 1 ? 'kiwami_up' : 'kiwami_fanfare');
+      await x.sleep(KW_MS.rise);
+      // 紋章ドン: ランプ全部虹・筐体の光・粒子・紙吹雪
+      dark = false; if (el) el.classList.remove('lp-dark');
+      setLamp(5);
+      if (c) { halo = document.createElement('div'); halo.className = 'kwg-halo'; c.appendChild(halo); }
+      d.classList.add('em');
+      particles(d.querySelector('.kwg-pt'), 42);
+      shake(true); burst(cab(), 4); burst(cab(), 5);
+      confetti(cab(), 60, false); confetti(cab(), 50, true);
+      await x.sleep(KW_MS.hold / 3);
+      confetti(cab(), 40, true); burst(cab(), 5);
+      await x.sleep(KW_MS.hold / 3);
+      confetti(cab(), 40, false); shake(false);
+      await x.sleep(KW_MS.hold / 3);
+      d.classList.add('out');
+      await x.sleep(KW_MS.out);
+    } finally {
+      dark = false; if (el) { el.classList.remove('lp-dark'); el.style.zIndex = ''; }
+      if (halo && halo.parentNode) halo.parentNode.removeChild(halo);
+      if (d.parentNode) d.parentNode.removeChild(d);
+      hook('end');
+    }
+  }, true);
+  // 紋章のまわりを昇っていく金と虹の粒
+  function particles(box, n) {
+    if (!box) return;
+    var cols = ['#ffd34d', '#fff2a8', '#f33', '#f93', '#ff3', '#3f6', '#39f', '#93f'];
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i');
+      p.style.left = (5 + Math.random() * 90) + '%';
+      p.style.background = cols[i % cols.length];
+      p.style.setProperty('--dx', Math.round(Math.random() * 60 - 30) + 'px');
+      p.style.animationDelay = 'calc(' + Math.floor(Math.random() * 2400) + 'ms / var(--slot-speed, 1))';
+      box.appendChild(p);
+    }
+  }
+
   // ── プレミア（AT 当選の約1/50）: 自分のアバターが金色・ランプが全部虹・専用のジングル ──
   S.register('premium', async function (s, x) {
     setLamp(5);
