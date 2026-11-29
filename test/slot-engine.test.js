@@ -103,13 +103,19 @@ test('継続チャレンジ: 残り1Gの時点で got>=4', () => {
   }
 });
 
-test('エンディング: 差枚が endingGain に届いたら AT 終了', () => {
+test('エンディング: 差枚が endingGain に届いたら演出だけ（AT は続き、一連の AT で 1 回だけ）', () => {
   const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 2 });
   const r = E.spin(A, 1, st, hi, 'watermelon'); // +6-3 = +3 → 到達
   assert.ok(r.events.some(e => e.type === 'ending'));
-  const end = r.events.find(e => e.type === 'at_end');
-  assert.ok(end && end.ending === true && end.gain >= A.endingGain);
-  assert.equal(r.state.mode, 'normal');
+  assert.ok(!r.events.some(e => e.type === 'at_end'));
+  assert.equal(r.state.mode, 'at'); assert.equal(r.state.endingShown, true);
+  const r2 = E.spin(A, 1, r.state, hi, 'watermelon');
+  assert.ok(!r2.events.some(e => e.type === 'ending'));   // 2 回目は出ない
+  // AT が終わったら at_end.ending = true、次の AT ではまた出せる
+  let s3 = Object.assign(E.fromData(JSON.parse(JSON.stringify(r2.state))), { atLeft: 0 });
+  assert.equal(s3.endingShown, true);
+  const fresh = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 1, atGain: A.endingGain - 2 });
+  assert.ok(E.spin(A, 1, fresh, hi, 'watermelon').events.some(e => e.type === 'ending'));
 });
 
 test('AT 終了の event に設定示唆が付く', () => {
@@ -186,15 +192,25 @@ test('AT 開始で stage は day', () => {
   assert.equal(E.spin(A, 1, st, hi).state.stage, 'day');
 });
 
-test('エンディング: settleStop のベルで到達しても AT 終了', () => {
+test('エンディング: settleStop のベルで到達しても演出だけ（AT は続く）', () => {
   const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 4 });
   const r = E.spin(A, 1, st, hi, 'bell');
   assert.equal(r.state.mode, 'at');
   const s = E.settleStop(A, 1, r.state, r.state.pending.order, hi);
   assert.ok(s.events.some(e => e.type === 'ending'));
-  const end = s.events.find(e => e.type === 'at_end');
-  assert.ok(end && end.ending === true && end.gain >= A.endingGain);
-  assert.equal(s.state.mode, 'normal'); assert.equal(s.state.pending, null);
+  assert.ok(!s.events.some(e => e.type === 'at_end'));
+  assert.equal(s.state.mode, 'at'); assert.equal(s.state.pending, null); assert.equal(s.state.endingShown, true);
+});
+
+test('エンディングを見せた AT が終わると at_end.ending = true', () => {
+  const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 2, atGain: A.endingGain + 10, endingShown: true });
+  let cur = st, end = null;
+  for (let i = 0; i < 400 && !end; i++) {
+    const r = E.spin(A, 1, cur, Math.random, 'miss');
+    cur = r.state; end = r.events.find(e => e.type === 'at_end') || null;
+    if (cur.pending) { const s = E.settleStop(A, 1, cur, null); cur = s.state; end = end || s.events.find(e => e.type === 'at_end') || null; }
+  }
+  assert.ok(end, 'AT が終わる'); assert.equal(end.ending, true);
 });
 
 test('AT が終わったゲームのベルは pending が残り、あとで精算できる', () => {
@@ -481,12 +497,12 @@ test('引き戻し: 継続チャレンジ失敗 → 引き戻しゾーン（A 10
   }
 });
 
-test('引き戻し: エンディングの後はゾーンに入らない', () => {
+test('エンディングは演出だけ: AT は終わらず引き戻しゾーンにも入らない（そのゲームでは）', () => {
   const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 50, atSets: 2, atGain: A.endingGain - 2 });
   const r = E.spin(A, 1, st, hi, 'watermelon');
-  assert.equal(r.state.mode, 'normal');
-  assert.ok(!r.events.some(e => e.type === 'hiki_start'));
-  assert.ok(r.events.some(e => e.type === 'at_end' && e.ending));
+  assert.equal(r.state.mode, 'at');
+  assert.ok(!r.events.some(e => e.type === 'hiki_start' || e.type === 'at_end'));
+  assert.ok(r.events.some(e => e.type === 'ending'));
 });
 
 test('引き戻し成功: 同じ AT の続き（atSets+1・atGain 引き継ぎ・極は解除）で決定フェーズへ', () => {

@@ -20,7 +20,7 @@ decide(決定フェーズ A 6G / B 3G・毎ゲームかならず +1〜5G（極 +
 hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約15%・成否は開始時に決定) ─成功→ decide(同じ AT の続き: atSets+1・atGain 引き継ぎ・極は解除)
                                                                            └失敗(最後のゲーム)→ normal（at_end）
 下位 AT は「負けを取り戻す役」（平均獲得 ≈ AT 1回あたりの通常時の負けの 設定1 約0.56倍 → 設定6 約0.9倍: A 約240→270 / B 約90→100）、極は「増やす役」（極の継続率は どの設定でも 70% 以上: A 70%→78% / B 70%→72%、獲得 A 約1360→1640 / B 約650→770）。設定差は主に AT 突入率と極への昇格。極への昇格: 継続ごと kiwamiOnContinue（A 約6.4〜6.8% / B 11.5%→5.8%）・逆転 8%・チャンス目・フリーズ（A 2% / B 6.5%）。B の決定フェーズ延長は 30%（極 15%）。通常時・前兆中の押し順ベルで突然ナビ（cue.surpriseNavi・本物の前兆 15% / それ以外 2%）。at_end.everKiwami = 一連で一度でも極。
-AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
+AT 中（decide/at/challenge）に atGain >= 2400 → ENDING の演出だけ（一連の AT で1回・state.endingShown。AT は続く・at_end.ending = 一連の AT で ENDING を見せたか。2026-11-30 ユーザー決定・機械割の再調整なし: A 設定1 約98.8%〜設定6 約120%、B はほぼ変わらず）。天井（A 1000G / B 500G）は前兆なしで decide へ。
 ```
 - kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%（昇格バトルで見せる・下記）／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。
 - AT 終了時の設定示唆: endScreen（default/odd/even/ge2/gold/rainbow）とトロフィー（bronze=2以上/silver=3/gold=4/kirin=5/rainbow=6）。設定に合わないものは出さない（js/slot-suggest.js）。

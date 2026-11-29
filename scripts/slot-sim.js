@@ -22,7 +22,7 @@ const TARGET = {
   // 下位 AT は「負けを取り戻す役」: 平均獲得 ≈ AT 1回あたりの通常時の負け（lowRatio = 下位の獲得 / 通常時の負け）。
   // 極は「増やす役」: 下位より大きいこと（kwOverLow 倍以上）。kiwami = 極になった AT の割合
   // lowRatio は設定 1..6 ごとの [下限, 上限]（低設定ほど下位で取り戻す割合が小さい）
-  A: { rate: [[95, 97], [109, 114]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.12, 0.20], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
+  A: { rate: [[97, 100], [118, 123]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.12, 0.20], atNet: [2.5, 3.1], kiwamiNet: [3.6, 4.4] },
   B: { rate: [[95, 97], [105, 110]], lowRatio: LOW_RATIO, kwOverLow: 2, kiwami: [0.08, 0.15], atNet: [2.2, 2.8], kiwamiNet: [3.3, 3.9] },
 };
 const CZ_SUCCESS = [0.28, 0.45];

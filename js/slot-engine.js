@@ -21,7 +21,7 @@
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
              hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false,
-             replay: false, promo: null, cd: null };
+             replay: false, promo: null, cd: null, endingShown: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -149,7 +149,7 @@
 
   // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
   function startAT(model, st, events, freeze, ceiling) {
-    st.sinceHit = 0; st.atGain = 0; st.atSets = 0;
+    st.sinceHit = 0; st.atGain = 0; st.atSets = 0; st.endingShown = false;
     st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0; st.stage = 'day';
     if (freeze && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'freeze' });
     st.kiwami = !!(st.kiwami || freeze);
@@ -161,7 +161,7 @@
   // AT 終了。state を normal に戻す（pending はそのゲームのベル精算のため残す）
   function endAT(setting, st, events, rng, ending) {
     // kiwami = 終わったときに極か、everKiwami = この一連の AT で一度でも極になったか（引き戻しで解除されても true）
-    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!ending,
+    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!(ending || st.endingShown),
                   endScreen: Suggest.endScreen(setting, rng), trophy: Suggest.trophy(setting, rng) });
     var pending = st.pending, replay = st.replay;
     var fresh = initialState();
@@ -506,11 +506,11 @@
       cue.surpriseNavi = true;
     }
 
-    // 4. エンディング
-    if (inAT(st.mode) && st.atGain >= model.endingGain) {
+    // 4. エンディング（演出だけ: 一連の AT で 1 回、差枚が endingGain に届いたら見せる。AT はそのまま続く）
+    if (inAT(st.mode) && !st.endingShown && st.atGain >= model.endingGain) {
+      st.endingShown = true;
       events.push({ type: 'ending' });
-      cue.reveal = 'ending';
-      endAT(setting, st, events, rng, true);
+      if (!cue.reveal) cue.reveal = 'ending';
     }
 
     // 5. 熱さ（見た目だけ。結果はすべて決まった後に fxRng で引く）。場面は このゲーム開始時の mode
@@ -629,9 +629,9 @@
     // そのベルのゲームで AT が終わった場合は at_end 済みなので、払い出しは差枚に入らない（少なめに数えるのは許容）
     if (startedInAT && countsGain(st.mode)) {
       st.atGain += payout;
-      if (inAT(st.mode) && st.atGain >= model.endingGain) {
+      if (inAT(st.mode) && !st.endingShown && st.atGain >= model.endingGain) {
+        st.endingShown = true;
         events.push({ type: 'ending' });
-        endAT(setting, st, events, rng, true);
       }
     }
     return { payout: payout, correct: correct, events: events, state: st };
@@ -703,6 +703,7 @@
     st.forceExtend = data.forceExtend === true;
     st.everKiwami = data.everKiwami === true || st.kiwami;
     st.replay = data.replay === true;
+    st.endingShown = data.endingShown === true;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
     // 昇格バトル（AT 本編だけ）
