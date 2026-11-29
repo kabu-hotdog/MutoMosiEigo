@@ -692,7 +692,7 @@
     slot = Math.max(0, slot | 0);
     return allyPick[slot] || fb[slot % fb.length];
   }
-  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, allyInfo: allyInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
+  Stage.configure({ avatar: myAvatar, myName: function () { return (window.appShell && appShell.user && appShell.user.username) ? tu(appShell.user.username) : ''; }, rival: rivalAvatar, rivalInfo: rivalInfo, allyInfo: allyInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
                     isAuto: function () { return auto(); },
                     // 極昇格の大演出: 暗転で BGM を止め、見せ終わったら極の BGM へ（この後の updateBgm は同じ曲なので鳴らし直さない）
                     onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); },
@@ -816,7 +816,7 @@
     $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
     if (window.SlotLive) SlotLive.stop();
     curBgm = null; Audio.bgm(null); battleBgm = false;
-    try { Stage.endBattle(); } catch (e) { /* 片付けで止めない */ }
+    try { Stage.endBattle(); if (Stage.restoreOut) Stage.restoreOut(); } catch (e) { /* 片付けで止めない */ }   // 台の外の演出（題名・カーソル・虹）も戻す
     if (game && game.done) game.done();             // 止める途中のゲームを終わらせる（busy が残らないように）
   }
   // 台の画面を離れたら BGM を止める

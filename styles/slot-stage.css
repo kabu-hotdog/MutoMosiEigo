@@ -1187,3 +1187,81 @@ html.f5-flipping,html.f5-flipping body{overflow-x:clip}
 .f6-avaline b{font-size:36px;line-height:1;filter:drop-shadow(0 0 6px #ffd34d)}
 html.page-hidden .stg-fly [class*="f6-"],html.page-hidden .stg-fly [class*="f6-"] *{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){[class*="f6-"],[class*="f6-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}
+
+/* ── 第7弾の演出（js/slot-stage-fx7.js・仕様 §16）。動きは演出の間だけ・transform / opacity ── */
+.f7-pen{position:absolute;z-index:4;pointer-events:none;font-size:18px}
+.f7-pen i{display:inline-block;font-style:normal;animation:f7spin calc(1200ms / var(--slot-speed,1)) ease-out forwards}
+.f7-pen:not(.ok) i{animation-name:f7spinfail}
+@keyframes f7spin{0%{transform:rotate(0)}80%{transform:rotate(1080deg)}100%{transform:rotate(1080deg) scale(1.2)}}
+@keyframes f7spinfail{0%{transform:rotate(0)}50%{transform:rotate(540deg)}100%{transform:translateY(30px) rotate(700deg);opacity:0}}
+.f7-wink{position:fixed;z-index:200;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.f7-wink b{font-size:22px;animation:f5pop calc(800ms / var(--slot-speed,1)) ease-out forwards}
+.f7-window{position:absolute;right:10px;top:26px;z-index:4;width:56px;height:44px;border:3px solid #fff;border-radius:4px;overflow:hidden;pointer-events:none;
+  background:linear-gradient(180deg,#556,#889);animation:f5book calc(2200ms / var(--slot-speed,1)) ease-in-out forwards}
+.f7-window .rain{position:absolute;inset:-20px 0 0;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='20'><line x1='6' y1='2' x2='6' y2='10' stroke='rgba(220,230,255,0.8)' stroke-width='1.2'/></svg>");
+  animation:brain1 calc(400ms / var(--slot-speed,1)) linear 5}
+.f7-window .ray{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 80% 20%,#fff7c2 0 8px,rgba(255,230,140,.7) 9px 18px,transparent 30px),linear-gradient(180deg,#5fb0ff,#bfe4ff)}
+.f7-window.sun .ray{animation:f7sun calc(2200ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f7sun{0%,45%{opacity:0}65%,100%{opacity:1}}
+.f7-pa,.f7-gacha,.f7-vend,.f7-tama,.f7-tab,.f7-timer,.f7-relay,.f7-sign,.f7-door,.f7-school{position:absolute;z-index:4;pointer-events:none}
+.f7-pa{left:0;right:0;top:24px;display:flex;align-items:center;gap:6px;padding:3px 8px;background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;font-weight:700;white-space:nowrap;overflow:hidden;
+  animation:f6news calc(1900ms / var(--slot-speed,1)) ease-in-out forwards}
+.f7-pa.c2 .tx{color:#7dff9a}
+.f7-pa .tx{overflow:hidden;text-overflow:ellipsis}
+.f7-magnet{position:fixed;z-index:140;pointer-events:none}
+.f7-magnet i{position:absolute;left:40%;top:6px;width:18px;height:18px;border-radius:50%;box-shadow:0 3px 4px rgba(0,0,0,.5),inset 0 -3px 0 rgba(0,0,0,.2);animation:f7drop calc(420ms / var(--slot-speed,1)) cubic-bezier(.3,1.5,.5,1)}
+@keyframes f7drop{from{transform:translateY(-80px)}to{transform:none}}
+.f7-gacha{right:10px;bottom:8px;width:50px;height:46px}
+.f7-gacha .mc{font-size:28px}
+.f7-gacha .cap{position:absolute;left:14px;bottom:0;width:18px;height:18px;border-radius:50%;opacity:0;background:linear-gradient(180deg,var(--hc,#2fbf5f) 50%,#fff 50%);box-shadow:0 0 8px var(--hg)}
+.f7-gacha.out1 .cap{animation:f7cap calc(600ms / var(--slot-speed,1)) cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes f7cap{from{opacity:1;transform:translate(0,-20px) rotate(0)}to{opacity:1;transform:translate(-30px,0) rotate(-200deg)}}
+.f7-vend{left:10px;top:28px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.6);border-radius:8px;padding:2px 8px;color:#fff}
+.f7-vend b{font-family:monospace;font-size:1.1rem;color:#7cf}
+.f7-vend small{font-weight:900;color:#ffd34d}
+.f7-vend.hit b{color:#ffd34d;text-shadow:0 0 8px #f80}
+.f7-tama{left:50%;bottom:6px;width:110px;height:60px;margin-left:-55px}
+.f7-tama .basket{position:absolute;left:36px;top:0;font-size:28px}
+.f7-tama b{position:absolute;right:0;top:0;color:#fff;font-size:1rem;text-shadow:0 0 6px var(--hg)}
+.f7-tama .ball{position:absolute;bottom:0;width:9px;height:9px;border-radius:50%;background:#e33;animation:f7ball calc(420ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f7ball{from{transform:translate(0,0)}60%{transform:translate(10px,-58px)}to{transform:translate(12px,-44px);opacity:0}}
+.f7-tab{left:50%;top:30%;transform:translateX(-50%);font-size:1.6rem;font-weight:900;color:var(--hc,#ee2b36);text-shadow:0 0 10px var(--hg),0 2px 2px #000;animation:pop calc(300ms / var(--slot-speed,1))}
+.f7-timer{right:10px;top:26px;display:flex;gap:4px;align-items:center;background:rgba(0,0,0,.65);border-radius:8px;padding:2px 8px;color:#fff}
+.f7-timer b{font-family:monospace;font-size:.95rem;color:var(--hc,#ee2b36)}
+.f7-timer.tick{animation:pop calc(300ms / var(--slot-speed,1))}
+.f7-relay{left:10px;right:10px;bottom:6px;height:24px;--p:0}
+.f7-relay .track{position:absolute;left:0;right:0;bottom:4px;height:3px;background:repeating-linear-gradient(90deg,#fff 0 10px,transparent 10px 16px);opacity:.7}
+.f7-relay .bt{position:absolute;left:0;bottom:2px;font-size:18px;transform:translateX(calc(var(--p) * (100cqw - 20px)));transition:transform calc(380ms / var(--slot-speed,1)) ease-out}
+.f7-relay{container-type:inline-size}
+.f7-relay.goal .bt{filter:drop-shadow(0 0 6px #ffd34d)}
+.f7-sign{left:50%;top:26px;width:120px;height:40px;margin-left:-60px;border:3px solid #8a5a2a;background:#fff;border-radius:4px;overflow:hidden}
+.f7-sign i{position:absolute;top:0;bottom:0;width:34%;transform:scaleY(0);transform-origin:bottom center;transition:transform calc(300ms / var(--slot-speed,1)) ease-out}
+.f7-sign .p1{left:0;background:#ff7a7a}.f7-sign .p2{left:33%;background:#ffd34d}.f7-sign .p3{left:66%;background:#7ad0ff}
+.f7-sign.on1 .p1,.f7-sign.on2 .p2,.f7-sign.on3 .p3{transform:none}
+.f7-sign b{position:relative;display:block;text-align:center;line-height:34px;font-weight:900;color:#4a2a00}
+.f7-sign.done{box-shadow:0 0 14px #ffd34d;border-color:#ffd34d}
+html.f7-cursor,html.f7-cursor *{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='26' font-size='26'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E") 8 4,auto!important}
+.f7-door{left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;align-items:center;font-size:34px}
+.f7-door .bell{font-size:22px;animation:f5alarm calc(800ms / var(--slot-speed,1)) ease-out}
+.f7-door.open .door{animation:f7door calc(500ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f7door{to{transform:perspective(200px) rotateY(-70deg);filter:drop-shadow(0 0 10px #ffd34d)}}
+.f7-diploma{position:absolute;left:50%;top:26%;z-index:30;transform:translateX(-50%);pointer-events:none}
+.f7-diploma .paper{width:180px;height:90px;background:#fffbe8;border:3px double #b08a3a;display:flex;align-items:center;justify-content:center;transform:scaleX(.08);transition:transform calc(1100ms / var(--slot-speed,1)) ease-out;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.f7-diploma.open .paper{transform:none}
+.f7-diploma b{font-family:serif;font-size:1.2rem;color:#4a2a00;letter-spacing:.2em}
+.f7-school{left:50%;top:22px;width:150px;margin-left:-75px;padding:6px;background:#1a1f3a;border:2px solid #556;border-radius:4px}
+.f7-school .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.f7-school .grid i{height:12px;background:#2a3050;border-radius:1px}
+.f7-school .grid i.on{background:#ffe9a0;box-shadow:0 0 6px #ffd34d}
+.f7-school.at .grid i.on{background:#fff;box-shadow:0 0 8px #f6f}
+.f7-book{position:fixed;z-index:140;pointer-events:none;perspective:400px}
+.f7-book .pg{position:absolute;inset:0;background:repeating-linear-gradient(180deg,#fffef6 0 10px,#e8e2cc 10px 11px);border-radius:4px;transform-origin:left center;transition:transform calc(600ms / var(--slot-speed,1)) ease-in-out}
+.f7-book.flip .pg{transform:rotateY(-160deg)}
+.f7-book .pg.b{transform:none!important;background:#fffef6}
+.f7-book b{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:1.1rem;font-weight:900;color:#e0102a;opacity:0;transition:opacity calc(300ms / var(--slot-speed,1)) calc(500ms / var(--slot-speed,1))}
+.f7-book.flip b{opacity:1}
+.f7-book.out,.f7-door.out,.f7-diploma.out,.f7-school.out,.f7-tama.out,.f7-vend.out,.f7-gacha.out,.f7-timer.out,.f7-pa.out{opacity:0;transition:opacity calc(250ms / var(--slot-speed,1))}
+html.f7-rainbow body::before{content:"";position:fixed;inset:0;z-index:120;pointer-events:none;background:var(--rainbow);opacity:.35;animation:f7rb calc(1800ms / var(--slot-speed,1)) ease-in-out forwards}
+@keyframes f7rb{0%{opacity:0}20%,80%{opacity:.4}100%{opacity:0}}
+html.page-hidden .stg-fly [class*="f7-"],html.page-hidden .stg-fly [class*="f7-"] *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){[class*="f7-"],[class*="f7-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}
