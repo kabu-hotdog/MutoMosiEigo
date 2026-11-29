@@ -26,9 +26,9 @@
 //   - 停止ごとの発展（カットイン 1→2→3・ステップアップ・消灯・止まらない）は頂点が赤以上だけ（通常時 約5〜6%）。
 //     緑以下はレバーで軽いもの（telop / serif / flash）を1つだけ。reelDelay は赤以上・reelHold は金以上。
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.SlotScenario = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./slot-scenario-fx4'));
+  else root.SlotScenario = factory(root.SlotScenarioFx4);
+})(typeof self !== 'undefined' ? self : this, function (FX4) {
   var TIMINGS = ['lever', 'stop1', 'stop2', 'stop3', 'after'];
   var CHAIN_T = ['lever', 'stop1', 'stop2', 'stop3'];
   var RARE = ['cherry', 'watermelon', 'chance'];
@@ -63,7 +63,8 @@
     'smallUp',
     // 通常時・前兆のサプライズナビ
     'surpriseNavi'
-  ];
+  ].concat(FX4 ? FX4.TYPES : []);   // 仕様 8・9 の追加演出（js/slot-scenario-fx4.js）
+  if (FX4) CONFIRM = CONFIRM.concat(FX4.CONFIRM);
 
   // 演出の出る確率（熱さごと・場面ごと）。熱さが高いほど出やすい。
   var RATE = {
@@ -840,6 +841,7 @@
     if (findEv(events, 'ending')) out.after.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
     extras(out, c, rng);
     oddities(out, c, rng);
+    if (FX4) FX4.decorate(out, c, rng, { add: add, hasAny: hasAny });
     setBlock(out);
     return out;
   }

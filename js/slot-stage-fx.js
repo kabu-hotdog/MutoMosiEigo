@@ -40,7 +40,7 @@
   var dark = false;
   function raise(lv) { if (lv > lampLv) { if (dark) { lampLv = Math.min(5, lv); return; } setLamp(Math.min(5, lv)); } }
   // 確定演出（当たりのときだけ）はランプを虹に
-  var RAINBOW = { rainbow: 1, revive: 1, kyuin: 1, premium: 1, reversal777: 1, retry: 1, reachMe: 0 };
+  var RAINBOW = { rainbow: 1, revive: 1, kyuin: 1, premium: 1, reversal777: 1, retry: 1, reachMe: 0, timeStop: 1, leverFly: 1 };
   S.on('step', function (s) {
     if (RAINBOW[s.type]) raise(5);
     else if ((s.color | 0) >= 1 && s.type !== 'counter') raise(s.color | 0);

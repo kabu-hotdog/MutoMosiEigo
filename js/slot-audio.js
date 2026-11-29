@@ -5,8 +5,9 @@
   var NAMES = ['lever', 'lever_special', 'reel_stop', 'reel_stop_special', 'replay', 'bell', 'payout_tick', 'navi',
     'telop', 'cutin', 'stepup', 'push_appear', 'push_press', 'battle_hit', 'kyuin', 'gako', 'blackout', 'freeze',
     'uwanose_small', 'uwanose_big', 'seven_get', 'heartbeat', 'continue', 'reversal', 'at_end', 'ending', 'kiwami_up', 'fanfare', 'premium', 'kiwami_fanfare',
-    'parry', 'magic_fire', 'magic_ice', 'magic_thunder', 'ally_in'];
-  var BGMS = ['bgm_at', 'bgm_kiwami'];
+    'parry', 'magic_fire', 'magic_ice', 'magic_thunder', 'ally_in',
+    'coin', 'thunder', 'herd', 'crack', 'shatter', 'timestop', 'countdown_zero', 'pencil', 'notif', 'page'];
+  var BGMS = ['bgm_at', 'bgm_kiwami', 'bgm_special'];
   var KEY = 'slotAudio';
 
   var ctx = null, master = null, noiseBuf = null;
@@ -156,6 +157,17 @@
     magic_ice: function (d, t) { arp(d, t, [2093, 2637, 3136, 2349, 2794], 0.05, 0.3, 'sine', 0.12); noise(d, t + 0.3, 0.5, 0.3, { f: 8000, fend: 4000, ftype: 'highpass' }); tone(d, t + 0.32, 4186, 0.6, 'triangle', 0.08); },
     magic_thunder: function (d, t) { noise(d, t, 0.06, 0.6, { f: 4000, ftype: 'highpass' }); noise(d, t + 0.08, 0.9, 0.6, { f: 2500, fend: 80 }); tone(d, t + 0.08, 45, 0.8, 'sawtooth', 0.35, { end: 30 }); tone(d, t, 1800, 0.12, 'square', 0.1, { end: 300 }); },
     ally_in: function (d, t) { noise(d, t, 0.3, 0.35, { f: 500, fend: 5000, ftype: 'bandpass', q: 1.5 }); arp(d, t + 0.15, [G5, C6, E6], 0.06, 0.18, 'square', 0.14); },
+    // 追加演出（仕様 8・9）
+    coin: function (d, t) { tone(d, t, 2637, 0.12, 'square', 0.12); tone(d, t + 0.06, 3520, 0.35, 'sine', 0.16); tone(d, t + 0.06, 5274, 0.2, 'sine', 0.05); },
+    thunder: function (d, t) { noise(d, t, 0.08, 0.5, { f: 5000, ftype: 'highpass' }); noise(d, t + 0.1, 1.4, 0.45, { f: 900, fend: 60 }); tone(d, t + 0.1, 50, 1.2, 'sine', 0.4, { end: 28 }); },
+    herd: function (d, t) { for (var i = 0; i < 10; i++) { noise(d, t + i * 0.07, 0.05, 0.25, { f: 300 + (i % 3) * 120, ftype: 'lowpass' }); tone(d, t + i * 0.07, 70, 0.05, 'sine', 0.3); } },
+    crack: function (d, t) { noise(d, t, 0.05, 0.6, { f: 4500, ftype: 'highpass' }); noise(d, t + 0.04, 0.08, 0.4, { f: 2500, ftype: 'bandpass', q: 3 }); tone(d, t, 1800, 0.04, 'square', 0.12, { end: 900 }); },
+    shatter: function (d, t) { noise(d, t, 0.6, 0.6, { f: 6000, fend: 1500, ftype: 'highpass' }); for (var i = 0; i < 6; i++) tone(d, t + 0.05 + i * 0.05, 3000 + i * 400, 0.12, 'sine', 0.08); tone(d, t, 90, 0.4, 'sine', 0.4, { end: 40 }); },
+    timestop: function (d, t) { tone(d, t, 880, 0.6, 'sine', 0.25, { end: 55 }); tone(d, t, 1320, 0.5, 'triangle', 0.1, { end: 80 }); noise(d, t, 0.3, 0.2, { f: 3000, fend: 100 }); },
+    countdown_zero: function (d, t) { tone(d, t, 988, 0.12, 'square', 0.16); tone(d, t + 0.14, 1976, 0.3, 'sine', 0.2); },
+    pencil: function (d, t) { noise(d, t, 0.02, 0.35, { f: 3500, ftype: 'bandpass', q: 6 }); tone(d, t, 2400, 0.02, 'square', 0.08); },
+    notif: function (d, t, o) { var p = Math.pow(2, (((o && o.pitch) | 0)) / 12); tone(d, t, 1568 * p, 0.09, 'sine', 0.22); tone(d, t + 0.09, 2093 * p, 0.18, 'sine', 0.22); },
+    page: function (d, t) { noise(d, t, 0.18, 0.35, { f: 2500, fend: 6000, ftype: 'bandpass', q: 1 }); },
     fanfare: function (d, t) { arp(d, t, [C5, E5, G5, C6], 0.09, 0.25, 'square', 0.18); [C5, E5, G5, C6].forEach(function (f) { tone(d, t + 0.4, f, 0.8, 'sawtooth', 0.12); }); }
   };
 
@@ -200,6 +212,7 @@
   /* ---- BGM ---- */
   var PATTERNS = {
     bgm_at: { bpm: 132, bass: [110, 110, 165, 110, 131, 131, 196, 131], lead: [440, 0, 523, 659, 0, 523, 587, 0] },
+    bgm_special: { bpm: 150, bass: [98, 98, 147, 98, 110, 110, 165, 123], lead: [784, 0, 988, 1175, 988, 0, 1319, 1175] },
     bgm_kiwami: { bpm: 168, bass: [123, 123, 185, 123, 147, 147, 220, 147], lead: [659, 784, 988, 784, 880, 988, 1175, 988] }
   };
   // BGM の音量（引き戻しゾーンは小さめ）。BGM は全部この bus を通す
