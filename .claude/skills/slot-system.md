@@ -22,7 +22,7 @@ hikimodoshi(引き戻しゾーン A 10G / B 5G・ナビなし・約15%・成否�
 下位 AT は「負けを取り戻す役」（平均獲得 ≈ AT 1回あたりの通常時の負けの 設定1 約0.56倍 → 設定6 約0.9倍: A 約240→270 / B 約90→100）、極は「増やす役」（極の継続率は どの設定でも 70% 以上: A 70%→78% / B 70%→72%、獲得 A 約1360→1640 / B 約650→770）。設定差は主に AT 突入率と極への昇格。極への昇格: 継続ごと kiwamiOnContinue（A 約6.7% / B 9.5%→6.2%）・逆転 8%・チャンス目・フリーズ（A 2% / B 6.5%）。B の決定フェーズ延長は 30%（極 15%）。通常時・前兆中の押し順ベルで突然ナビ（cue.surpriseNavi・本物の前兆 15% / それ以外 2%）。at_end.everKiwami = 一連で一度でも極。
 AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引き戻しゾーンには入らない）。天井（A 1000G / B 500G）は前兆なしで decide へ。
 ```
-- kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。
+- kiwami（極＝上位AT）: 逆転継続で15%／AT本編のチャンス目で3〜4.5%（昇格バトルで見せる・下記）／AT 当選時のフリーズ 1/50。その AT が終わるまで継続率アップ・初期G2倍・上乗せ優遇。
 - AT 終了時の設定示唆: endScreen（default/odd/even/ge2/gold/rainbow）とトロフィー（bronze=2以上/silver=3/gold=4/kirin=5/rainbow=6）。設定に合わないものは出さない（js/slot-suggest.js）。
 
 ## 小役・押し順ベル・5ライン
@@ -61,7 +61,8 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 - **public state**（`Engine.publicState`）: 前兆は mode を 'normal' に見せ zencho を消す（画面は `state.stage === 'zencho'` と `cue.battle` で前兆を出す）。challenge は `{left, got}` だけ（ボーナスタイム中は `{left, got, bonus:true}`）。hiki（引き戻しゾーン）は `{left}` だけ（成否 win/winLeft は消す）。pending.order はナビありの時だけ。
 - **液晶ステージ（昼・夕・夜）は示唆**: 通常時・前兆中（前兆ステージ前）に毎ゲーム fxRng で 1段上がる / 昼に戻る を引く（`SPEC.STAGE_MOVE`: 本物の前兆＝行き先 AT/CZ 中は up 12%・down 1%、それ以外は up 3%・down 4%）。夜ほど本物の前兆が多い（設定1で 本物の前兆の割合 A 昼4%・夕11%・夜20%、B 昼10%・夕24%・夜42%）。天井の 80% 超は夜固定、AT 開始・CZ 終了・ガセ前兆の決着で昼に戻る。結果には影響しない（fxRng）。
 - **cue**: `{ surpriseNavi(通常時の突然ナビ), naviHidden(AT 中のナビ消失・どの押し順でも 8 枚 = pending.autoHit・上乗せのサイン), stage, stageChange('up'|'down'|null・ステージが変わったゲーム), battle(前兆バトルの何ゲーム目か 1..n・長さ n=3〜6 は決着まで出さない), battleFinal(決着ゲームだけ true), battleTurn({exchanges:{stop1,stop2,stop3}, after, hp:{me,meMax,en,enMax}}・SlotBattle の展開), sevens(このゲームの7の数), sevenLine(7-7-7 をラインに), reveal('at'|'cz'|'fake'|'cz_win'|'cz_lose'|'continue'|'end'|'ending'|'hiki_win'|'hiki_lose'|'retry'|'extend'), heat(0〜5), enemy(1〜3・バトル), bg(1〜5・継続チャレンジ開始), push(決着ゲームの PUSH の色) }`
-- **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason} / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
+- **昇格バトル**（AT 本編 mode 'at' のチャンス目・極でない・バトル中でない）: 勝敗（= 極になるか・kiwamiOnChance）と長さ L（5〜10G・残り G 以下）はチャンス目のゲームで rng で決め（極になるゲームが結果の一部なので）、敵（勝つほど弱い）と展開の種は fxRng。秘密は `state.promo = {left,total,win,enemy,bseed,bs}`（publicState では消す・fromData で検査）。チャンス目のゲームは `cue.promoStart: true`（攻防なし）、次のゲームから L G は `cue.promoBattle: true`・`cue.battle`（1..L）・`cue.enemy`・`cue.battleTurn`、決着ゲームだけ `cue.battleFinal` で KO → 勝ち `kiwami_up{reason:'battle'}`、負け `promo_lose`。AT 本編は普通に続く（ナビ・atLeft 減算・上乗せ）。残り 3G 未満ならチャンス目のゲームで 1G の決戦（promoStart なし・battle 1・battleFinal）。AT 本編が先に尽きたらそのゲームで決着（継続チャレンジの抽選の前に極が決まる）。エンディングで途中終了したら攻防は出さない。バトル中のチャンス目は上乗せ抽選だけ。熱さの真実 = 勝敗。
+- **events**: cz_start / at_start{kiwami,freeze,ceiling} / uwanose{games,phase} / decide_end / challenge_start / seven{count,got} / continue{reversal,kiwami} / kiwami_up{reason: freeze|battle|reversal|continue} / promo_lose（昇格バトルの負け） / ending / at_end{sets,gain,kiwami,ending,endScreen,trophy}
 - force（管理者だけ・1回で画面がリセット）: `at` / `cz` / `zencho_at` / `zencho_fake` / `kiwami` / `reversal`（AT 中に受けて次の継続チャレンジを逆転継続に）/ `hiki`（次の AT 終了を成功確定の引き戻しゾーンに）/ `retry`（次の継続チャレンジ失敗を再チャレンジに）/ `extend`（次の決定フェーズを延長）/ 小役名（replay/bell/cherry/watermelon/chance/miss）。
 
 ## 画面の注意

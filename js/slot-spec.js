@@ -29,7 +29,7 @@
       czGames: 10, czWin: 0.03, czWinRare: { cherry: 0.30, watermelon: 0.50, chance: 1 },
       decideGames: 6,                                            // 決定フェーズのゲーム数
       decideBase: 0,
-      atDirect: [1/1250, 1/1000, 1/870, 1/770, 1/700, 1/650],     // 通常時の AT 直撃 → 前兆(dest at)
+      atDirect: [1/1300, 1/1000, 1/870, 1/770, 1/700, 1/650],     // 通常時の AT 直撃 → 前兆(dest at)
       czRate: [1/440, 1/370, 1/325, 1/290, 1/265, 1/245],         // 通常時の CZ 当選 → 前兆(dest cz)
       ceiling: 1000,                                              // 天井（通常時のゲーム数）
       uwanoseTable: [[0, 99], [10, 1]],       // [G, 重み]

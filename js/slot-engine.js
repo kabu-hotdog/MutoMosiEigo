@@ -21,7 +21,7 @@
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
              hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false,
-             replay: false };
+             replay: false, promo: null };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -237,7 +237,9 @@
     var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
       : hk && !forcedKoyaku ? drawKoyakuZone(model, s, rng, hikiWinGame, hikiP)
       : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
-    var truth = false, decideG = 0, push = false, battleZ = null;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
+    var truth = false, decideG = 0, push = false, battleZ = null;
+    // AT 本編の昇格バトル: promoZ = このゲームで攻防を出すバトル、promoFinal = 決着ゲーム、promoOne = 1G の決戦（このゲームで始まって決着）
+    var promoZ = null, promoFinal = false, promoOne = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
         (st.challenge.script[playedOf(st.challenge)] | 0) < 2) koyaku = 'miss';
@@ -384,9 +386,31 @@
       st.atLeft -= 1;
       var u = model.atUwanose[koyaku];
       if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); truth = true; }
-      if (koyaku === 'chance' && !st.kiwami && rng() < model.kiwamiOnChance[s]) {
-        st.kiwami = true; truth = true;
-        events.push({ type: 'kiwami_up', reason: 'chance' });
+      // チャンス目からの極昇格は「昇格バトル」で見せる。勝敗（= 極になるか）と長さはチャンス目のゲームで rng で決め（確率は従来の
+      // kiwamiOnChance のまま）、次のゲームから L G（5〜10・残り G 以下）のバトル、決着ゲームで極に昇格（kiwami_up reason battle）
+      // か promo_lose。残り 3G 未満ならそのゲームで 1G の決戦。バトル中のチャンス目は新しいバトルを始めない（上乗せ抽選だけ）。
+      // 熱さの真実は バトル中 = 勝敗
+      var pr = st.promo && st.promo.total > 0 ? st.promo : null;
+      if (pr) {
+        pr.left -= 1;
+        promoZ = pr; truth = pr.win;
+        if (pr.left <= 0 || st.atLeft <= 0) promoFinal = true;   // AT 本編が先に終わるならこのゲームで決着
+      } else if (koyaku === 'chance' && !st.kiwami) {
+        var pwin = rng() < model.kiwamiOnChance[s];
+        if (st.atLeft < 3) {
+          promoZ = { left: 0, total: 1, win: pwin }; promoFinal = true; promoOne = true; truth = pwin;
+        } else {
+          // 長さは結果の乱数（rng）で引く: 極になるゲーム（= 極のベル確率に変わるゲーム）が決まるので結果の一部。
+          // 敵・展開の乱数の種は下で fxRng から決める
+          st.promo = { left: 0, total: 0, win: pwin, len: Math.min(st.atLeft, 5 + Math.floor(rng() * 6)) };
+          cue.promoStart = true;
+          truth = truth || pwin;
+        }
+      }
+      if (promoFinal) {
+        st.promo = null;
+        if (promoZ.win) { st.kiwami = true; events.push({ type: 'kiwami_up', reason: 'battle' }); }
+        else events.push({ type: 'promo_lose' });
       }
       if (st.atLeft <= 0) {
         st.atLeft = 0;
@@ -504,6 +528,34 @@
                          hp: { me: bt.next.me, meMax: bt.next.meMax, en: bt.next.en, enMax: bt.next.enMax } };
     }                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
 
+    // 昇格バトルの準備（fxRng を 1 回だけ）: 展開用の乱数の種・敵の強さ（勝つバトルほど弱い敵）
+    var promoSetup = function (p, L) {
+      p.total = L; p.left = L;
+      delete p.len;
+      p.bseed = Math.floor(fxRng() * 4294967296) | 0;
+      p.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[p.win ? 'win' : 'lose'], battleRng(p));
+      p.bs = null;
+    };
+    if (st.promo && st.promo.total === 0) {
+      if (st.mode === 'at') promoSetup(st.promo, st.promo.len);
+      else { st.promo = null; delete cue.promoStart; }    // 同じゲームで AT が終わった（エンディング）
+    }
+    if (promoOne) { promoSetup(promoZ, 1); promoZ.left = 0; }
+    // 昇格バトルの攻防（SlotBattle。勝敗 = promo.win、決着ゲームでちょうど KO。エンディングで途中終了したら出さない）
+    if (promoZ && Battle && (promoFinal || st.mode === 'at')) {
+      var prng = battleRng(promoZ);
+      if (!promoZ.bs) promoZ.bs = Battle.start(promoZ.enemy, prng);
+      var pt = Battle.turn(promoZ.bs, { win: promoZ.win, gamesLeftIncludingThis: promoFinal ? 1 : promoZ.left + 1,
+                                        koyaku: koyaku, heat: cue.heat }, prng);
+      promoZ.bs = pt.next;
+      cue.promoBattle = true;
+      cue.battle = promoZ.total - promoZ.left;
+      if (promoFinal) cue.battleFinal = true;
+      cue.enemy = promoZ.enemy;
+      cue.battleTurn = { exchanges: pt.exchanges, after: pt.after,
+                         hp: { me: pt.next.me, meMax: pt.next.meMax, en: pt.next.en, enMax: pt.next.enMax } };
+    }
+
     // 6. 液晶ステージの移り変わり（見た目だけの示唆。結果が全部決まった後に fxRng で引く）。
     // 通常時・前兆中（前兆ステージに入る前）に、本物の前兆（行き先 AT/CZ）やこのゲームの当選なら上がりやすく、
     // そうでなければ昼に戻りやすい → 夕・夜ほど本物の前兆が多い。天井の 80% 超（夜固定）・決着のゲームでは動かさない
@@ -567,6 +619,7 @@
     var p = clone(state);
     if (p.mode === 'zencho') p.mode = 'normal';
     p.zencho = null;
+    delete p.promo;                                        // 昇格バトルの勝敗・長さ（画面は cue だけ）
     delete p.forceReversal;
     delete p.forceHiki;
     delete p.forceRetry;
@@ -619,6 +672,13 @@
     st.replay = data.replay === true;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
+    // 昇格バトル（AT 本編だけ）
+    var pm = obj(data.promo), pbs = pm && obj(pm.bs);
+    var isN = function (v) { return typeof v === 'number' && isFinite(v); };
+    if (pbs && !['me', 'meMax', 'en', 'enMax'].every(function (k) { return isN(pbs[k]); })) pbs = null;
+    st.promo = st.mode === 'at' && pm && typeof pm.win === 'boolean' && isN(pm.total) && pm.total >= 1 &&
+      isN(pm.left) && pm.left >= 0 && pm.left <= pm.total && [1, 2, 3].indexOf(pm.enemy) >= 0 && isN(pm.bseed)
+      ? { left: pm.left, total: pm.total, win: pm.win, bseed: pm.bseed, enemy: pm.enemy, bs: pbs } : null;
     // mode に必要な中身がなければ normal に戻す
     var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge', hikimodoshi: 'hiki' }[st.mode];
     if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }

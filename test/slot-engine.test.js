@@ -286,7 +286,7 @@ function heatSamples(scene, n) {
     } else if (scene === 'at') {
       st = Object.assign(E.initialState(), { mode: 'at', atLeft: 30, atSets: 1, kiwami: i % 4 === 0 });
       r = E.spin(A, 6, st, Math.random);
-      truth = r.events.some(e => (e.type === 'uwanose' && e.phase === 'at') || e.type === 'kiwami_up');
+      truth = r.events.some(e => (e.type === 'uwanose' && e.phase === 'at') || e.type === 'kiwami_up') || !!(r.state.promo && r.state.promo.win);
     } else if (scene === 'challenge') {
       const win = i % 2 === 0;
       st = Object.assign(E.initialState(), { mode: 'challenge', atSets: 1,
@@ -1053,3 +1053,126 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
     assert.ok(!E.spin(A, 1, E.initialState(), Math.random, 'bell', Math.random).cue.naviHidden);
   }
 });
+
+// ---- AT 中のチャンス目からの昇格バトル（数ゲームかけて決着。勝てば極） ----
+{
+  const { mulberry32 } = require('../scripts/slot-sim');
+  const lo = () => 0.0001;
+  const atSt = (atLeft, extra) => Object.assign(E.initialState(), { mode: 'at', atLeft, atSets: 1 }, extra || {});
+  // 昇格バトルを始めて、決着まで 'miss' で回す
+  const playPromo = (win, atLeft, fx) => {
+    const r0 = E.spin(A, 1, atSt(atLeft), win ? lo : hi, 'chance', fx);
+    const games = [r0];
+    let st = r0.state;
+    for (let i = 0; i < 20 && st.promo; i++) { const r = E.spin(A, 1, st, hi, 'miss', fx); games.push(r); st = r.state; }
+    return { r0, games, st };
+  };
+
+  test('昇格バトル: AT 本編のチャンス目で始まり、L(5〜10)G 続いて決着ゲームで KO。勝てば kiwami_up reason battle', () => {
+    for (const win of [true, false]) {
+      for (let k = 0; k < 30; k++) {
+        const { r0, games, st } = playPromo(win, 40, mulberry32(k + 1));
+        assert.ok(!r0.events.some(e => e.type === 'kiwami_up'), '開始ゲームではまだ昇格しない');
+        assert.equal(r0.cue.promoStart, true);
+        assert.ok(!r0.cue.promoBattle);
+        const L = r0.state.promo.total;
+        assert.ok(L >= 5 && L <= 10, 'L ' + L);
+        assert.equal(r0.state.promo.win, win);
+        const bg = games.slice(1);
+        assert.equal(bg.length, L);
+        bg.forEach((g, i) => {
+          assert.equal(g.cue.promoBattle, true);
+          assert.equal(g.cue.battle, i + 1);
+          assert.ok([1, 2, 3].includes(g.cue.enemy));
+          assert.ok(g.cue.battleTurn && g.cue.battleTurn.hp);
+          assert.equal(!!g.cue.battleFinal, i === L - 1);
+          const up = g.events.some(e => e.type === 'kiwami_up' && e.reason === 'battle');
+          const lose = g.events.some(e => e.type === 'promo_lose');
+          if (i < L - 1) { assert.ok(!up && !lose); assert.equal(g.state.kiwami, false); }
+          else { assert.equal(up, win); assert.equal(lose, !win); assert.equal(g.state.kiwami, win); }
+        });
+        const last = bg[L - 1].cue.battleTurn.hp;
+        if (win) assert.equal(last.en, 0); else assert.equal(last.me, 0);
+        assert.ok(last.me > 0 || last.en > 0);
+        assert.equal(st.promo, null);
+        assert.equal(st.mode, 'at', 'AT 本編は続く');
+        assert.equal(st.atLeft, r0.state.atLeft - L);
+      }
+    }
+  });
+
+  test('昇格バトル中のチャンス目では新しいバトルを始めない（上乗せ抽選だけ）', () => {
+    const r0 = E.spin(A, 1, atSt(40), lo, 'chance', mulberry32(3));
+    const p = r0.state.promo;
+    const r1 = E.spin(A, 1, r0.state, lo, 'chance', mulberry32(4));
+    assert.equal(r1.state.promo.total, p.total);
+    assert.equal(r1.state.promo.left, p.left - 1);
+    assert.ok(!r1.cue.promoStart);
+    assert.ok(r1.events.some(e => e.type === 'uwanose' && e.phase === 'at'), 'チャンス目の上乗せはふつうに抽選');
+    assert.ok(!r1.events.some(e => e.type === 'kiwami_up'));
+  });
+
+  test('昇格バトルの長さは残り G 以下。残り 3G 未満ならそのゲームで 1G の決戦', () => {
+    for (let k = 0; k < 200; k++) {
+      const a = 4 + (k % 6);
+      const r = E.spin(A, 1, atSt(a), hi, 'chance', mulberry32(k));
+      assert.ok(r.state.promo.total <= r.state.atLeft, 'L ' + r.state.promo.total + ' atLeft ' + r.state.atLeft);
+      assert.ok(r.state.promo.total >= 3);
+    }
+    const A0 = Object.assign({}, A, { atUwanose: Object.assign({}, A.atUwanose, { chance: [0, 0] }) });   // 上乗せで残りが増えないように
+    for (const win of [true, false]) for (const a of [1, 2, 3]) {
+      const r = E.spin(A0, 1, atSt(a), win ? lo : hi, 'chance', mulberry32(a));
+      assert.equal(r.state.promo, null);
+      assert.equal(r.cue.promoBattle, true); assert.equal(r.cue.battle, 1); assert.equal(r.cue.battleFinal, true);
+      assert.equal(r.events.some(e => e.type === 'kiwami_up' && e.reason === 'battle'), win);
+      assert.equal(r.events.some(e => e.type === 'promo_lose'), !win);
+      const hp = r.cue.battleTurn.hp;
+      if (win) assert.equal(hp.en, 0); else assert.equal(hp.me, 0);
+      if (a === 1) { assert.equal(r.state.mode, 'challenge'); assert.equal(r.state.kiwami, win, '継続チャレンジの前に極が決まる'); }
+    }
+  });
+
+  test('昇格バトルの途中で AT 本編が終わるなら、そのゲームで決着させる', () => {
+    const r0 = E.spin(A, 1, atSt(40), lo, 'chance', mulberry32(9));
+    const st = Object.assign({}, r0.state, { atLeft: 1 });
+    const r = E.spin(A, 1, st, hi, 'miss', mulberry32(10));
+    assert.equal(r.cue.battleFinal, true);
+    assert.ok(r.events.some(e => e.type === 'kiwami_up' && e.reason === 'battle'));
+    assert.equal(r.state.mode, 'challenge');
+    assert.equal(r.cue.battleTurn.hp.en, 0);
+  });
+
+  test('昇格バトルの結果・小役は fxRng に左右されない（同じ rng なら同じ結果）', () => {
+    const play = fxSeed => {
+      const rng = mulberry32(77), fx = mulberry32(fxSeed);
+      let st = atSt(200); const log = [];
+      for (let i = 0; i < 3000 && st.mode !== 'normal'; i++) {
+        const r = E.lever(A, 6, st, rng, i % 37 === 0 ? 'chance' : undefined, fx).result;
+        st = r.state;
+        log.push(r.koyaku + ':' + r.events.map(e => e.type + (e.reason || '')).join(','));
+        if (r.pendingStop) st = E.settleStop(A, 6, st, r.navi || [0, 1, 2], rng).state;
+      }
+      return log;
+    };
+    const a = play(1), b = play(2);
+    assert.deepEqual(a, b);
+    assert.ok(a.some(x => x.includes('kiwami_upbattle') || x.includes('promo_lose')));
+  });
+
+  test('昇格バトル: publicState は promo を出さない。fromData は promo を検査する', () => {
+    const r0 = E.spin(A, 1, atSt(40), lo, 'chance', mulberry32(3));
+    const r1 = E.spin(A, 1, r0.state, hi, 'miss', mulberry32(4));
+    assert.ok(r1.state.promo && r1.state.promo.bs);
+    const p = E.publicState(r1.state);
+    assert.equal(p.promo, undefined);
+    assert.ok(!JSON.stringify(p).includes('win'));
+    const back = E.fromData(JSON.parse(JSON.stringify(r1.state)));
+    assert.deepEqual(back.promo, r1.state.promo);
+    assert.equal(E.fromData(Object.assign({}, r1.state, { promo: { left: 'x' } })).promo, null);
+    assert.equal(E.fromData(Object.assign({}, r1.state, { promo: Object.assign({}, r1.state.promo, { win: 1 }) })).promo, null);
+    assert.equal(E.fromData(Object.assign({}, r1.state, { mode: 'normal' })).promo, null);
+    // 続きから回しても同じ展開
+    const c1 = E.spin(A, 1, r1.state, hi, 'miss', mulberry32(5)), c2 = E.spin(A, 1, back, hi, 'miss', mulberry32(5));
+    assert.deepEqual(c1.cue.battleTurn, c2.cue.battleTurn);
+  });
+}
