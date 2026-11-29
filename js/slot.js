@@ -659,8 +659,8 @@
     $('#machine').hidden = false;
     $('#back').href = link();
     $('#m-title').textContent = '台' + MACHINE.id + '（' + modelName(MACHINE.model) + '）' + (DEMO ? ' 設定' + backend.settings[MACHINE.id - 1] : '');
-    $('#admin-force').hidden = !(DEMO || (appShell.user && appShell.user.isAdmin));
-    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); } // 倍速はデモと管理者だけ
+    $('#admin-force').hidden = !DEMO; // 演出確認・速さはデモだけ（本番では管理者でも使えない）
+    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); }
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
     Stage.reset();

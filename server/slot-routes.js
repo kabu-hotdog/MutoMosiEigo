@@ -156,7 +156,8 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin, ready }) {
     const mc = SPEC.MACHINES.find(m => m.id === machineId);
     if (!mc) return res.status(400).json({ error: '台が不正です' });
     const reqForce = req.body && req.body.force;
-    const force = isAdmin(req.user) && FORCES.includes(reqForce) ? reqForce : undefined;
+    // 強制（演出確認）はデモ専用。本番の API では管理者でも受け付けない（ALLOW_SLOT_FORCE=1 のときだけ。検証用）
+    const force = process.env.ALLOW_SLOT_FORCE === '1' && isAdmin(req.user) && FORCES.includes(reqForce) ? reqForce : undefined;
     const uid = req.user.id, today = bonusDay();
 
     const client = await pool.connect();
