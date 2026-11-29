@@ -526,7 +526,7 @@
     }
     if (stale()) return;
     if (medalsAll() < curBet()) noMedals();
-    if (auto()) setTimeout(pullLever, 250 / (window.slotSpeed || 1));
+    if (auto()) setTimeout(pullLever, 900 / (window.slotSpeed || 1)); // 次のゲームまで約0.9秒（1倍）
   }
   // 隠していた当たりを告知して、液晶・台データ・BGM を本当の state に戻す
   async function revealPending() {
@@ -560,7 +560,7 @@
     try {
       var order = g.res.navi || ORDERS[Math.floor(Math.random() * ORDERS.length)];
       for (var n = 0; n < 3; n++) {
-        await sleep(220);
+        await sleep(n === 0 ? 700 : 450); // 1倍で実機のオートくらいのテンポ（レバーから約0.7秒、停止の間は約0.45秒）
         while (game === g && g.holding) await sleep(60); // 停止の演出の再生中は待つ
         if (game !== g || !auto()) return;
         var next = order.filter(function (r) { return !g.pressed[r]; })[0];
