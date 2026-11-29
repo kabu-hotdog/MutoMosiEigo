@@ -138,7 +138,9 @@
   });
   // 10 台が逆さま（虹・当たりのときだけ）: 台全体が回って上下逆さま → 戻って確定。transform だけなので台の大きさ・配置は変わらない
   S.register('cabinetFlip', async function (s, x) {
-    var c = $('#cab');
+    var c = $('#cab'), root = document.documentElement;
+    root.classList.add('f5-flipping');   // 回っている途中の台がはみ出しても横スクロールを出さない（overflow-x: clip）
+    setTimeout(function () { root.classList.remove('f5-flipping'); }, 2300 / spd());
     anim(c, [{ transform: 'none' }, { transform: 'rotate(180deg)', offset: 0.3 }, { transform: 'rotate(180deg)', offset: 0.65 }, { transform: 'rotate(360deg)' }],
          2200, { easing: 'cubic-bezier(.5,0,.3,1)' });
     await x.sleep(1450);

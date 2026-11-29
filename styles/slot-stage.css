@@ -1042,3 +1042,4 @@ html.page-hidden #cab,html.page-hidden #cab *,html.page-hidden #cab *::before,ht
 .f5-memo,.f5-puff{font-size:18px}
 @media (prefers-reduced-motion:reduce){[class*="f5-"],[class*="f5-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}
 html.page-hidden .stg-fly [class*="f5-"]{animation-play-state:paused!important}
+html.f5-flipping,html.f5-flipping body{overflow-x:clip}
