@@ -899,3 +899,58 @@ html.page-hidden #cab,html.page-hidden #cab *,html.page-hidden #cab *::before,ht
 .bcircle.small{width:56px;height:56px}
 .hp-act.by-ally{color:#cfffcf;text-shadow:0 0 10px #2b2,0 2px 3px #000}
 @media (prefers-reduced-motion:reduce){.bfield *,.bfield .rain::before,.bfield .rain::after,.bpinch,.pm,.bcombo,.bjoin *,.bsp *,.bnoeff,.cab.bt-charging #lcd-ava.vs span:last-child{animation:none!important}}
+
+/* ── 第5弾の演出（js/slot-stage-fx5.js・仕様 11〜13）。続く動きは transform / opacity だけ ── */
+.f5-near{position:absolute;z-index:4;font-size:20px;line-height:1;pointer-events:none;transform-origin:left bottom;will-change:transform,opacity;
+  animation:f5pop calc(1300ms / var(--slot-speed,1)) ease-out forwards}
+@keyframes f5pop{0%{transform:scale(.2);opacity:0}15%{transform:scale(1.15);opacity:1}25%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+/* §11 */
+.f5-noise{position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.22) 0 2px,rgba(0,0,0,.35) 2px 4px);
+  animation:f5noise calc(420ms / var(--slot-speed,1)) steps(6) forwards}
+@keyframes f5noise{0%{opacity:1;transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px) scaleY(1.04)}60%{transform:translateX(-3px)}80%{opacity:.8;transform:translateX(2px)}100%{opacity:0;transform:none}}
+.f5-face{font-size:22px}
+.ctrl .stop.f5-buzz{animation:f5buzz calc(60ms / var(--slot-speed,1)) linear 6}
+@keyframes f5buzz{0%,100%{transform:none}50%{transform:translateX(2px)}}
+.f5-petals{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.f5-petals i{position:absolute;top:-24px;font-style:normal;font-size:14px;will-change:transform,opacity;animation:f5fall calc(2000ms / var(--slot-speed,1)) linear forwards}
+.f5-petals.storm i{font-size:16px;animation-duration:calc(1300ms / var(--slot-speed,1))}
+@keyframes f5fall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx,20px),210px) rotate(320deg);opacity:.2}}
+.f5-clock{position:absolute;right:12px;top:26px;z-index:4;width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid var(--hc,#2fbf5f);box-shadow:0 0 10px var(--hg)}
+.f5-clock .hand{position:absolute;left:50%;top:50%;width:2px;height:15px;margin-left:-1px;background:#222;transform-origin:50% 0;transform:rotate(180deg);
+  animation:f5hand calc(800ms / var(--slot-speed,1)) ease-in-out forwards}
+.f5-clock .hand.m{height:11px;width:3px;margin-left:-1.5px;animation-name:f5hand2}
+@keyframes f5hand{to{transform:rotate(900deg)}}
+@keyframes f5hand2{to{transform:rotate(270deg)}}
+.f5-clock.ring{animation:f5ring calc(300ms / var(--slot-speed,1)) ease-out}
+@keyframes f5ring{0%{transform:scale(1.25) rotate(-8deg)}50%{transform:rotate(8deg)}100%{transform:none}}
+.f5-mobs{position:absolute;inset:0;z-index:4;pointer-events:none}
+.f5-mobs .m{position:absolute;bottom:8px;font-size:22px;opacity:.85;animation:f5pop calc(2000ms / var(--slot-speed,1)) ease-out forwards}
+.f5-mobs .m.l{left:10px}.f5-mobs .m.r{left:38px}
+.f5-mobs b{position:absolute;bottom:100%;left:0;font-size:.55rem;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:0 4px;white-space:nowrap}
+.f5-meter{position:absolute;left:12%;right:12%;bottom:12px;z-index:5;display:flex;align-items:center;gap:6px;animation:pop calc(250ms / var(--slot-speed,1))}
+.f5-meter .bar{flex:1;height:12px;border-radius:6px;border:2px solid #fff;background:rgba(0,0,0,.55);overflow:hidden}
+.f5-meter .bar i{display:block;height:100%;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#f80,var(--hc,#ee2b36));
+  transition:transform calc(560ms / var(--slot-speed,1)) cubic-bezier(.3,.8,.4,1)}
+.f5-meter.max .bar i{background:var(--rainbow)}
+.f5-meter b{min-width:42px;font-weight:900;color:#fff;text-shadow:0 0 6px var(--hg),0 1px 2px #000}
+.f5-exam{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#2f4a3a 0 34%,#c9b48a 34%);border-radius:10px}
+.f5-exam .board{position:absolute;left:14%;right:14%;top:12%;height:20%;background:#1f3b2c;border:3px solid #8a6a3a}
+.f5-exam .desks{position:absolute;left:0;right:0;bottom:0;height:46%;background:repeating-linear-gradient(90deg,#8a5a2a 0 46px,transparent 46px 60px),
+  repeating-linear-gradient(180deg,transparent 0 18px,rgba(0,0,0,.18) 18px 22px)}
+.f5-exam .clock{position:absolute;right:10%;top:6%;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #333}
+.f5-exam.go{animation:f5exam calc(900ms / var(--slot-speed,1)) ease-out}
+@keyframes f5exam{0%{opacity:0;transform:scale(1.15)}100%{opacity:1;transform:none}}
+#lcd{isolation:isolate}
+.f5-board{position:absolute;left:50%;top:18%;z-index:8;width:min(300px,86%);transform:translateX(-50%);background:#f4f1e6;color:#222;border:4px solid #6a4a2a;border-radius:8px;
+  padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.6);animation:f5board calc(350ms / var(--slot-speed,1)) cubic-bezier(.2,1.4,.4,1)}
+@keyframes f5board{from{transform:translateX(-50%) scale(.4);opacity:0}to{transform:translateX(-50%);opacity:1}}
+.f5-board .me{text-align:center;font-weight:900;font-size:1rem;margin-bottom:6px}
+.f5-board .me::before{content:"No.";font-size:.7rem;margin-right:2px}
+.f5-board .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.f5-board .grid i{font-style:normal;text-align:center;font-weight:700;font-family:Georgia,serif;padding:2px 0;border-radius:4px;background:#fff}
+.f5-board .grid i.look{background:#ffe9a8}
+.f5-board .grid i.hit{background:var(--rainbow);color:#fff;text-shadow:0 1px 2px #000;animation:pop calc(300ms / var(--slot-speed,1))}
+.f5-board.none .grid i{opacity:.55}
+.f5-board.out,.f5-stamp.out,.f5-meter.out,.f5-card.out,.f5-all7.out{opacity:0;transition:opacity calc(250ms / var(--slot-speed,1))}
+@media (prefers-reduced-motion:reduce){[class*="f5-"],[class*="f5-"] *{animation-duration:1ms!important;animation-iteration-count:1!important}}
+html.page-hidden .stg-fly [class*="f5-"]{animation-play-state:paused!important}
