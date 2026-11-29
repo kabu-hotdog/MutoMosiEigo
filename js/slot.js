@@ -600,7 +600,9 @@
   Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
                     isAuto: function () { return auto(); },
                     // 極昇格の大演出: 暗転で BGM を止め、見せ終わったら極の BGM へ（この後の updateBgm は同じ曲なので鳴らし直さない）
-                    onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); } });
+                    onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); },
+                    // 楽曲変化（通常時の金の演出）: このゲームの間だけ特別な BGM（ゲームの終わりの updateBgm でいつもの曲に戻る）
+                    onBgm: function (name) { curBgm = name; Audio.bgm(name); } });
 
   // ── 台画面: 操作 ───────────────────────────────────────
   function auto() { return $('#auto').checked; }
@@ -668,8 +670,8 @@
     $('#machine').hidden = false;
     $('#back').href = link();
     $('#m-title').textContent = '台' + MACHINE.id + '（' + modelName(MACHINE.model) + '）' + (DEMO ? ' 設定' + backend.settings[MACHINE.id - 1] : '');
-    $('#admin-force').hidden = !(DEMO || (appShell.user && appShell.user.isAdmin));
-    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); } // 倍速はデモと管理者だけ
+    $('#admin-force').hidden = !DEMO; // 演出確認・速さはデモだけ（本番では管理者でも使えない）
+    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); }
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
     Stage.reset();
