@@ -11,11 +11,18 @@
 //     total（バトルの長さ・最初の turn で決まる）, pw（こちらの基本攻撃力）, epw（敵の基本攻撃力） }
 // turn(bs, { win, gamesLeftIncludingThis, koyaku, heat }, rng)
 //   → { exchanges: { stop1: [ex], stop2: [ex], stop3: [ex] }, after: [ex]（決着ゲームの KO だけ）, next: 新しい bs, ko: 'enemy'|'me'|null }
-//   ex = { who: 攻撃した側 'me'|'enemy', kind: 'hit'|'combo'|'crit'|'dodge'|'guard'|'phantom', hits: [ダメージ, ...]（乱数のまま）,
-//          dealt: 実際に減った HP（after のオーバーキル以外は hits の合計）, hp: { me, en }（この攻撃の後・0 で止まる） }
+//   ex = { who: 攻撃した側 'me'|'enemy'|'ally'（仲間。'me' と同じく敵が受ける）,
+//          kind: 'hit'|'combo'|'crit'|'dodge'|'guard'|'phantom'|'counter'|'magic'|'ally', hits: [ダメージ, ...]（乱数のまま）,
+//          dealt: 実際に減った HP（after のオーバーキル以外は hits の合計）, hp: { me, en }（この攻撃の後・0 で止まる）,
+//          element: 'fire'|'ice'|'thunder'（magic だけ）, ally: true（who 'ally' だけ） }
+//   受ける側: who 'enemy' → こちら（me）、who 'me'|'ally' → 敵（en）。after の KO の kind は 'crit'|'combo'。
+// single(enemy, win, koyaku, heat, rng) → turn と同じ形（1 ゲームで決着する決戦。after に KO）
 //
-// 停止ごとの攻防: 第1停止 = こちらの攻撃、第2停止 = 敵の攻撃、第3停止 = 小役しだい
-//   （レア役 = こちらの会心/連続攻撃、リプレイ = 敵の攻撃を回避、ベル = こちらの攻撃、ハズレ = 敵の攻撃）。
+// 停止ごとの攻防: 第1停止 = こちらの攻撃、第2停止 = 敵の攻撃、第3停止 = 小役しだい:
+//   ベル = こちらの攻撃（hit/combo/crit/guard）、リプレイ = 敵の攻撃を回避（who 'enemy'・dodge）、ハズレ = 敵の攻撃、
+//   チェリー = 反撃（who 'me'・counter: 敵の攻撃を跳ね返す。敵の攻撃力 × 0.8〜1.4・こちらは受けない）、
+//   スイカ = 魔法（who 'me'・magic: 大きな 1 発 = 基本攻撃力 × 1.6〜2.6、element 付き）、
+//   チャンス目 = 仲間参戦（stop3 に 2 つ: who 'ally'・kind 'ally' の 2〜4 連続 → who 'me'・kind 'hit' の追撃）。
 //   ハズレの敵の攻撃はときどき「すり抜ける」（kind 'phantom'・ダメージ 0）。勝つバトルで 30%、負けるバトルで 5%（勝ちの目安）。
 // 熱さは「目安」: そのゲームのこちらの与ダメージが少し増え、受けるダメージが少し減る（±6%/段階。確実ではない）。
 (function (root, factory) {
@@ -23,7 +30,7 @@
   else root.SlotBattle = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var EN_MAX = [0, 60, 100, 140], ATK = [0, 0.8, 1, 1.25], ME_MAX = 100;
-  var RARE = ['cherry', 'watermelon', 'chance'];
+  var ELEMENTS = ['fire', 'ice', 'thunder'];
   // 先のゲームの小役（シミュレーション用の目安）
   var FUTURE = [['replay', 25], ['bell', 25], ['cherry', 4], ['watermelon', 3], ['chance', 3], ['miss', 40]];
   var TRIES = 1000;
@@ -57,12 +64,8 @@
     b.epw = (win ? LOSE_SHARE : WIN_SHARE) * b.meMax / (L * 1.4) * b.atk;
   }
 
-  // 1 回の攻撃の乱数（ダメージの並び）。mode: 'normal' | 'rare'
+  // 1 回の攻撃の乱数（ダメージの並び）
   function roll(base, mode, rng) {
-    if (mode === 'rare') {
-      if (rng() < 0.5) { var n = 3 + Math.floor(rng() * 3), hs = []; for (var i = 0; i < n; i++) hs.push(hit(base * 0.45 * vary(rng))); return { kind: 'combo', hits: hs }; }
-      return { kind: 'crit', hits: [hit(base * 2.2 * vary(rng))] };
-    }
     var r = rng();
     if (r < 0.07) return { kind: 'guard', hits: [] };
     if (r < 0.17) return { kind: 'crit', hits: [hit(base * (1.7 + 0.6 * rng()) * vary(rng))] };
@@ -89,17 +92,27 @@
     var f = HEAT_STEP * (heat - 2), myMul = 1 + f, enMul = 1 - f;
     var ex = { stop1: [], stop2: [], stop3: [] }, ok = true, boosted = false;
     function act(slot, who, r) {
-      var side = who === 'me' ? 'en' : 'me', d = sum(r.hits);
+      var side = who === 'enemy' ? 'me' : 'en', d = sum(r.hits);   // 'me'・'ally' の攻撃は敵が受ける
       if (d > 0 && hp[side] - d <= 0) {
-        if (safe) { r = { kind: who === 'me' ? 'guard' : 'dodge', hits: [] }; d = 0; }
+        if (safe) { r = { kind: who === 'enemy' ? 'dodge' : 'guard', hits: [] }; d = 0; }
         else ok = false;
       }
       hp[side] = Math.max(0, hp[side] - d);
-      ex[slot].push({ who: who, kind: r.kind, hits: r.hits, dealt: d, hp: { me: hp.me, en: hp.en } });
+      var e = { who: who, kind: r.kind, hits: r.hits, dealt: d, hp: { me: hp.me, en: hp.en } };
+      if (r.element && d > 0) e.element = r.element;
+      if (who === 'ally') e.ally = true;
+      ex[slot].push(e);
     }
     act('stop1', 'me', roll(b.pw * myMul, 'normal', rng));
     act('stop2', 'enemy', roll(b.epw * enMul, 'normal', rng));
-    if (RARE.indexOf(koyaku) >= 0) act('stop3', 'me', roll(b.pw * myMul, 'rare', rng));
+    if (koyaku === 'cherry') act('stop3', 'me', { kind: 'counter', hits: [hit(b.epw * enMul * (0.8 + 0.6 * rng()) * (0.85 + 0.3 * rng()))] });   // 敵の攻撃を跳ね返す
+    else if (koyaku === 'watermelon') act('stop3', 'me', { kind: 'magic', hits: [hit(b.pw * myMul * (1.6 + rng()))], element: ELEMENTS[Math.floor(rng() * 3)] });
+    else if (koyaku === 'chance') {   // 仲間が参戦（2〜4 連続）→ こちらの追撃
+      var an = 2 + Math.floor(rng() * 3), ah = [];
+      for (var i = 0; i < an; i++) ah.push(hit(b.pw * myMul * 0.55 * vary(rng)));
+      act('stop3', 'ally', { kind: 'ally', hits: ah });
+      act('stop3', 'me', { kind: 'hit', hits: [hit(b.pw * myMul * vary(rng))] });
+    }
     else if (koyaku === 'replay') act('stop3', 'enemy', { kind: 'dodge', hits: [] });
     else if (koyaku === 'bell') act('stop3', 'me', roll(b.pw * myMul, 'normal', rng));
     else if (rng() < (loser === 'en' ? PHANTOM.win : PHANTOM.lose)) act('stop3', 'enemy', { kind: 'phantom', hits: [] });   // 敵の攻撃がすり抜ける
@@ -184,5 +197,11 @@
     return out;
   }
 
-  return { start: start, turn: turn, EN_MAX: EN_MAX, ME_MAX: ME_MAX };
+  // 1 ゲーム決戦（昇格バトルなど・画面側で使う）: 新しいバトルを 1 ゲームで決着させる（停止の攻防 + after の KO）
+  function single(enemy, win, koyaku, heat, rng) {
+    rng = rng || Math.random;
+    return turn(start(enemy, rng), { win: !!win, gamesLeftIncludingThis: 1, koyaku: koyaku, heat: heat }, rng);
+  }
+
+  return { start: start, turn: turn, single: single, EN_MAX: EN_MAX, ME_MAX: ME_MAX };
 });

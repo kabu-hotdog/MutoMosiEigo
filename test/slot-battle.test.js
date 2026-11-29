@@ -58,7 +58,7 @@ test('HP は減るだけ・攻撃ごとの hp が合う（停止の攻撃は hit
         if (e.kind === 'phantom') { assert.equal(e.at, 'stop3'); assert.equal(e.who, 'enemy'); assert.equal(e.dealt, 0); }
         if (e.at === 'after') assert.ok(e.dealt <= s, 'KO の一撃は残り HP 以上');
         else assert.equal(e.dealt, s);
-        if (e.who === 'me') en = Math.max(0, en - e.dealt); else me = Math.max(0, me - e.dealt);
+        if (e.who === 'enemy') me = Math.max(0, me - e.dealt); else en = Math.max(0, en - e.dealt);
         assert.deepEqual(e.hp, { me, en });
       }
       assert.equal(r.next.me, me); assert.equal(r.next.en, en);
@@ -106,7 +106,21 @@ test('小役で第3停止が決まる: レア = こちらの会心/連続、リ�
     const r = B.turn(bs, { win: rng() < 0.5, gamesLeftIncludingThis: L, koyaku: k, heat: 2 }, rng);
     assert.equal(r.exchanges.stop1[0].who, 'me'); assert.equal(r.exchanges.stop2[0].who, 'enemy');
     const e = r.exchanges.stop3[0];
-    if (RARE.includes(k)) { assert.equal(e.who, 'me'); assert.ok(['crit', 'combo'].includes(e.kind) || (r.fallback && e.kind === 'guard'), e.kind); }
+    const s3 = r.exchanges.stop3;
+    const ok = (x, kind) => x.kind === kind || (r.fallback && x.kind === 'guard');
+    if (k === 'cherry') { assert.equal(s3.length, 1); assert.equal(e.who, 'me'); assert.ok(ok(e, 'counter'), e.kind); }
+    if (k === 'watermelon') {
+      assert.equal(s3.length, 1); assert.equal(e.who, 'me'); assert.ok(ok(e, 'magic'), e.kind);
+      if (e.kind === 'magic') { assert.equal(e.hits.length, 1); assert.ok(['fire', 'ice', 'thunder'].includes(e.element)); }
+    }
+    if (k === 'chance') {
+      assert.equal(s3.length, 2);
+      assert.equal(s3[0].who, 'ally'); assert.equal(s3[0].ally, true); assert.ok(ok(s3[0], 'ally'), s3[0].kind);
+      if (s3[0].kind === 'ally') assert.ok(s3[0].hits.length >= 2 && s3[0].hits.length <= 4);
+      assert.equal(s3[1].who, 'me'); assert.ok(ok(s3[1], 'hit'), s3[1].kind);
+    } else assert.equal(s3.length, 1);
+    if (!['cherry', 'watermelon', 'chance'].includes(k)) for (const x of s3) assert.ok(!['counter', 'magic', 'ally'].includes(x.kind));
+    if (e.kind !== 'magic') assert.equal(e.element, undefined);
     if (k === 'replay') { assert.equal(e.who, 'enemy'); assert.equal(e.kind, 'dodge'); assert.equal(e.hits.length, 0); }
     if (k === 'bell') assert.equal(e.who, 'me');
     if (k === 'miss') { assert.equal(e.who, 'enemy'); assert.ok(e.kind !== 'dodge'); }
@@ -137,7 +151,7 @@ test('ダメージは自然な乱数: 1 打ごとのばらつきが大きい・�
     const bat = run(rng, { enemy: 1 + (i % 3), games: 3 + (i % 4), win: i % 2 === 0, real: true });
     for (const { r } of bat) {
       turns++; if (r.fallback) fallback++;
-      for (const e of stopsEx(r)) for (const h of e.hits) perHit.push(h / (e.who === 'me' ? r.next.enMax : r.next.meMax));
+      for (const e of stopsEx(r)) for (const h of e.hits) perHit.push(h / (e.who === 'enemy' ? r.next.meMax : r.next.enMax));
       const s1 = r.exchanges.stop1[0];
       if (s1.kind === 'hit') firstHits.push(s1.hits[0]);
       if (r.after.length) {
@@ -211,4 +225,54 @@ test('すり抜け（phantom）: ハズレの第3停止だけ。勝つバトル�
   assert.ok(w > 0.2 && w < 0.45, 'win ' + w);
   assert.ok(l < 0.12, 'lose ' + l);
   assert.ok(w > 2.5 * l, JSON.stringify({ w, l }));
+});
+
+test('レア役の攻防: 反撃・魔法・仲間はどれも敵だけが受ける（こちらは減らない）・dealt と hp が合う・決着前に 0 にならない', () => {
+  const rng = seeded(11);
+  const tot = { cherry: [], watermelon: [], chance: [], bell: [] }, elems = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const games = 3 + (i % 4), win = i % 2 === 0;
+    const koyakus = Array.from({ length: games }, () => ['cherry', 'watermelon', 'chance', 'bell', 'miss', 'replay'][Math.floor(rng() * 6)]);
+    const bat = run(rng, { enemy: 1 + (i % 3), games, win, koyakus });
+    bat.forEach(({ r, before, koyaku }, g) => {
+      let me = before.me, en = before.en;
+      for (const t of ['stop1', 'stop2']) for (const e of r.exchanges[t]) { if (e.who === 'enemy') me -= e.dealt; else en -= e.dealt; }
+      const s3 = r.exchanges.stop3, meBefore3 = me;
+      for (const e of s3) {
+        assert.equal(e.dealt, sum(e.hits));
+        if (e.who === 'enemy') me -= e.dealt; else en -= e.dealt;
+        assert.deepEqual(e.hp, { me, en });
+        assert.ok(e.hp.me > 0 && e.hp.en > 0, '決着前に 0');
+        if (e.element) elems.add(e.element);
+      }
+      if (['cherry', 'watermelon', 'chance'].includes(koyaku)) {
+        assert.equal(me, meBefore3, 'レア役の第3停止でこちらは減らない');
+        if (!r.fallback) tot[koyaku].push((sum(s3.map(e => e.dealt))) / r.next.enMax);
+      }
+      if (koyaku === 'bell' && s3[0].kind === 'hit') tot.bell.push(s3[0].dealt / r.next.enMax);
+      if (g < games - 1) assert.equal(r.ko, null);
+    });
+  }
+  const avg = xs => sum(xs) / xs.length;
+  assert.deepEqual([...elems].sort(), ['fire', 'ice', 'thunder']);
+  // 魔法・仲間は普通の攻撃より大きい（平均）。ばらつきもある
+  assert.ok(avg(tot.watermelon) > 1.4 * avg(tot.bell), JSON.stringify({ m: avg(tot.watermelon), b: avg(tot.bell) }));
+  assert.ok(avg(tot.chance) > 1.4 * avg(tot.bell), JSON.stringify({ a: avg(tot.chance), b: avg(tot.bell) }));
+  assert.ok(avg(tot.cherry) > 0);
+  assert.ok(new Set(tot.watermelon.map(x => x.toFixed(3))).size > 10);
+});
+
+test('single: 1 ゲーム決戦。停止の攻防の後の after で KO・勝つ側は残る・決定的', () => {
+  const rng = seeded(12);
+  for (let i = 0; i < 1500; i++) {
+    const win = i % 2 === 0, k = KOYAKU[i % 6], enemy = 1 + (i % 3);
+    const r = B.single(enemy, win, k, i % 6, rng);
+    for (const e of stopsEx(r)) assert.ok(e.hp.me > 0 && e.hp.en > 0);
+    assert.equal(r.ko, win ? 'enemy' : 'me');
+    assert.equal(r.after.length, 1);
+    assert.equal(r.after[0].who, win ? 'me' : 'enemy');
+    if (win) { assert.equal(r.next.en, 0); assert.ok(r.next.me > 0); } else { assert.equal(r.next.me, 0); assert.ok(r.next.en > 0); }
+    assert.equal(r.next.enMax, B.EN_MAX[enemy]);
+  }
+  assert.deepEqual(B.single(2, true, 'chance', 3, seeded(5)), B.single(2, true, 'chance', 3, seeded(5)));
 });
