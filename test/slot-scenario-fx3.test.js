@@ -29,7 +29,7 @@ function check(sc, ctx) {
     if (s.color != null && !s.announce && !(s.type === 'cutin' && s.n === 3)) assert.ok(s.color <= heat, `${s.type}@${s.at} color ${s.color} > heat ${heat}`);
   }
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange'].includes(s.type), t + ' ' + s.type);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown'].includes(s.type), t + ' ' + s.type);
   }
   for (const p of steps(sc).filter(s => s.type === 'push' || s.type === 'czPush')) {
     assert.equal(p.at, 'after');

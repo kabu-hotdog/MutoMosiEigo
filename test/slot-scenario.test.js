@@ -46,7 +46,7 @@ function check(sc, ctx) {
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);

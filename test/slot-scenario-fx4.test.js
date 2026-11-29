@@ -51,7 +51,8 @@ test('追加演出: 色は熱さ以下・確定（時間停止・レバーが吹
         assert.equal(list[k].block, true);
       }
       if (['stop1', 'stop2', 'stop3'].includes(s.at)) assert.ok(ctx.heat >= 3, s.type + '@' + s.at + ' heat ' + ctx.heat);
-      if (['lever', 'stop1', 'stop2', 'stop3'].includes(s.at)) assert.equal(s.block, false, s.type);
+      // スマホ通知・宝箱・カウントダウンは見せ終わるまで停止できない（block）。ほかは停止と並行
+      if (['lever', 'stop1', 'stop2', 'stop3'].includes(s.at)) assert.equal(s.block, ['phoneNotif', 'treasure', 'countdown'].includes(s.type), s.type);
       if (s.type === 'treasure' && s.empty) assert.ok(!win);
       if (s.type === 'specialBgm') { assert.ok(['normal', 'zencho'].includes(ctx.mode)); assert.ok(ctx.heat >= 4); }
       if (['herd', 'lcdCrack', 'gimmickDrop', 'spectators', 'phoneNotif'].includes(s.type)) assert.ok(ctx.heat >= 3);
@@ -84,7 +85,7 @@ test('先読みカウントダウン: cue.countdown があればレバーで数�
   for (const n of [3, 2, 1, 0]) {
     const sc = S.build({ mode: 'normal', heat: 1, koyaku: 'miss', cue: { heat: 1, countdown: n }, events: [] }, rng);
     const c = sc.lever.filter(s => s.type === 'countdown');
-    assert.equal(c.length, 1); assert.equal(c[0].n, n); assert.equal(c[0].block, false);
+    assert.equal(c.length, 1); assert.equal(c[0].n, n); assert.equal(c[0].block, true);   // 大きい数字の間は停止できない
     assert.equal(c[0].sound, n === 0 ? 'countdown_zero' : 'countdown');
   }
   assert.equal(S.build({ mode: 'normal', heat: 1, koyaku: 'miss', cue: { heat: 1 }, events: [] }, rng).lever.filter(s => s.type === 'countdown').length, 0);

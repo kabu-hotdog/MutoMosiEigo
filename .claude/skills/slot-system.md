@@ -93,7 +93,7 @@ AT 中（decide/at/challenge）に atGain >= 2400 → ENDING → AT 終了（引
 
 ### シナリオ（js/slot-scenario.js・純粋・テスト付き）
 - `build(SlotScenario.context(res, before), rng)` → `{ lever, stop1, stop2, stop3, after, next, announce, theme }`。`next` は次ゲームのレバーで見せる分（後告知・`announce: 'nextLever'`）。
-- **停止を妨げない**: 各ステップに `block`。lever / stop1〜3 で待たせる（block）のは `reelDelay`・`reelHold`・`freeze` だけ。ほかは停止と並行。`after` / `next` は順番に見せる（counter・leverSound 以外は block）。
+- **停止を妨げない**: 各ステップに `block`。lever / stop1〜3 で待たせる（block）のは `SlotScenario.BLOCK_REEL`（`reelDelay`・`reelHold`・`freeze`・`cutin`・`sevenRoulette`・`stageChange`、大事な演出の `phoneNotif`・`treasure`（第3停止で開くときは最後のリールを開き終わるまで止めない）・`countdown`（真ん中の大きい数字の約1秒だけ・隅のバッジは止めない））。ほかは停止と並行。オートも待つ。`after` / `next` は順番に見せる（counter・leverSound 以外は block）。
 - 発展: 低い色から始まり停止ごとに上がる（カットイン 1→2→3 回・ステップアップ）。停止ごとの発展は頂点が赤以上だけ。緑以下はレバーで軽いもの 1 つ。途中止まり・後半発展・復活（当たりのときだけ）もある。
 - PUSH は全停止後だけ・赤以上のアツいとき（決着の PUSH は `decisive: true`）。AT 中は上乗せ・昇格・レア役のときだけ演出（ベル揃いでは出さない）。継続チャレンジは 7 の演出が中心。
 - 告知のタイミング（当選時）: 第3停止後 60% / 次ゲームのレバー 25% / バトルの決着 15%。

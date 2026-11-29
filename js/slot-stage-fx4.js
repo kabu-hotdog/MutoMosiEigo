@@ -45,7 +45,7 @@
   });
   // ── 8-5 先読みカウントダウン（cue.countdown）: レバーで数字が液晶の真ん中に大きく出て、隅のバッジへ飛ぶ。
   //    5・4 白→黄 / 3 黄 / 2 橙 / 1 赤（減るほど光が強く、鼓動が速い）。0 は画面が光って「0」がはじけ、バッジは消える
-  //    （何が起きるかは次の演出しだい）。止めボタンを待たせない: 要素は x.mk で作らず（次のタイミングで消されない）、
+  //    （何が起きるかは次の演出しだい）。大きい数字の間（約1秒）は停止できない（シナリオで block）。要素は x.mk で作らず（次のタイミングで消されない）、
   //    動きは CSS（n 倍速）・片付けは gone。バッジは .keep でゲームの終わりまで残り、次のレバーで作り直す。
   S.register('countdown', function (s, x) {
     var L = lcd(), n = Math.max(0, s.n | 0), cls = 'n' + Math.min(5, n);
@@ -57,7 +57,7 @@
       var w = U.mk(L, 'cdwave'); gone(w, 1200);
       var w2 = U.mk(L, 'cdwave w2'); gone(w2, 1350);
       gone(big, 1150);
-      return x.sleep(450);
+      return x.sleep(900);                   // 大きい数字（はじけるまで）の間は停止できない（block）
     }
     var badge = U.mk(L, 'cdown keep ' + cls, '<b>' + n + '</b>');
     // 大きい数字の飛ぶ先 = バッジの位置（液晶の中の相対位置）
@@ -67,7 +67,7 @@
       big.style.setProperty('--dy', Math.round(br.top + br.height / 2 - (lr.top + lr.height / 2)) + 'px');
     }
     gone(big, 1100);
-    return x.sleep(0);
+    return x.sleep(1000);                    // 大きい数字がバッジへ飛ぶまでは停止できない（block）。バッジは止めない
   }, true);
   // ── 8-6 群れ予告（赤・人数が多いほど熱い）: ホールの他の人のアバターが大群で走り抜ける ──
   S.register('herd', async function (s, x) {
