@@ -605,8 +605,9 @@
                     onBgm: function (name) { curBgm = name; Audio.bgm(name); } });
 
   // ── 台画面: 操作 ───────────────────────────────────────
-  function auto() { return $('#auto').checked; }
-  function setAuto(on) { $('#auto').checked = on; }
+  // オート: 台のパーツ風ボタン（aria-pressed。ON は LED が点いて押し込まれた見た目）
+  function auto() { return $('#auto').getAttribute('aria-pressed') === 'true'; }
+  function setAuto(on) { $('#auto').setAttribute('aria-pressed', on ? 'true' : 'false'); }
   // 強制は 1 回だけ（選んだまま毎ゲーム効くと、チャンス目の上乗せで AT が終わらなくなる）
   function forceValue() {
     if ($('#admin-force').hidden) return '';
@@ -644,8 +645,9 @@
   renderSnd();
   $('#lever').addEventListener('click', pullLever);
   stopBtns.forEach(function (b, i) { b.addEventListener('click', function () { stopReel(i); }); });
-  $('#auto').addEventListener('change', function () {
-    this.blur();
+  $('#auto').addEventListener('click', function () {
+    setAuto(!auto());
+    if (this.matches(':focus-visible')) { /* キーボード操作ならフォーカスは残す */ } else this.blur();
     if (!auto()) return;
     if (!busy) pullLever(); else if (game) autoStop(game);
   });
@@ -661,6 +663,7 @@
     }
     if (Stage.onKey(e)) return; // PUSH ボタンの表示中は Space / Enter で押す
     if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=range]),select,textarea')) return;
+    if (e.target && e.target.id === 'auto' && ['Space', 'Enter', 'NumpadEnter'].indexOf(e.code) >= 0) return;   // オートのボタンは自分で切り替える
     if (e.code === 'Space') { e.preventDefault(); pullLever(); }
     var k = { KeyJ: 0, KeyK: 1, KeyL: 2 }[e.code];
     if (k != null) stopReel(k);

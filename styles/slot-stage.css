@@ -679,3 +679,16 @@
 .notes i:nth-child(2){animation-delay:calc(300ms / var(--slot-speed,1))}.notes i:nth-child(3){animation-delay:calc(600ms / var(--slot-speed,1))}
 @keyframes notes{to{transform:translate(-20px,-50px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.herd i,.wthr i,.bgprop,.bgprop i,.pencil,.shards i,.gimmick .gm,.rshadow i,.notes i{animation:none!important}}
+
+/* オート: 台のパーツ風ボタン（レバーの反対・台の右下）。ON = LED が点いてゆっくり点滅・押し込まれた見た目 */
+#auto.auto-btn{position:absolute;right:12px;bottom:8px;z-index:5;display:inline-flex;align-items:center;gap:6px;min-width:64px;height:32px;padding:0 10px;
+  border-radius:16px;border:1px solid #000;background:linear-gradient(#4a4a58,#22222c 55%,#16161e);color:#cfd3dc;font-weight:900;font-size:.72rem;letter-spacing:.08em;
+  box-shadow:0 3px 0 #08080c,0 4px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25);cursor:pointer;transition:transform .08s,box-shadow .08s}
+#auto.auto-btn .led{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#666,#1a2a1a 70%);box-shadow:inset 0 0 2px #000}
+#auto.auto-btn[aria-pressed="true"]{transform:translateY(2px);color:#eaffea;box-shadow:0 1px 0 #08080c,0 1px 3px rgba(0,0,0,.6),inset 0 2px 4px rgba(0,0,0,.6)}
+#auto.auto-btn[aria-pressed="true"] .led{background:radial-gradient(circle at 35% 30%,#efe,#3f6 45%,#0a3 100%);box-shadow:0 0 8px 2px rgba(60,255,110,.8);animation:autoled calc(1600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+@keyframes autoled{to{opacity:.45;box-shadow:0 0 3px rgba(60,255,110,.5)}}
+#auto.auto-btn:focus-visible{outline:2px solid #9ef;outline-offset:2px}
+.cab .keys{text-align:left;padding-right:80px;padding-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:none) and (pointer:coarse){.cab .keys{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#auto.auto-btn .led{animation:none!important}}
