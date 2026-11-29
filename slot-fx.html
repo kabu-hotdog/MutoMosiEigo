@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>演出の確認 ・ スロット ・ 武藤模試</title>
+<link rel="stylesheet" href="/styles/theme.css">
+<link rel="stylesheet" href="/styles/slot-stage.css">
+<link rel="stylesheet" href="/styles/slot-page.css">
+<style>
+  /* 演出の確認ページ（サーバー・ログイン不要）。台は slot.html と同じ部品（#cab の中身は同じ・test/slot-fx-catalog.test.js で確認） */
+  .fx-head{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--bar-bg);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  .fx-head a{color:var(--teal);white-space:nowrap}
+  .fx-head .fx-title{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fx-head .appshell-name{flex:none}
+  .fx-wrap{display:grid;grid-template-columns:1fr;gap:14px}
+  @media (min-width:1000px){.fx-wrap{grid-template-columns:440px minmax(0,1fr);align-items:start}.fx-wrap>.fx-stage{position:sticky;top:64px}}
+  .fx-stage .cab{width:100%;max-width:440px;box-sizing:border-box}
+  .fx-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;font-size:.85rem}
+  .fx-ctl select{max-width:9em}
+  .fx-now{min-height:1.4em;font-size:.85rem;color:var(--muted);margin:4px 0}
+  .fx-now b{color:var(--ink)}
+  .fx-cat{margin:0 0 12px}
+  .fx-cat h2{font-size:.95rem;margin:10px 0 6px}
+  .fx-list{display:flex;flex-wrap:wrap;gap:6px}
+  .fx-item{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left;font:inherit;font-size:.82rem;max-width:100%}
+  .fx-item small{font-size:.65rem;color:var(--dim);font-family:var(--font-mono)}
+  .fx-item.playing{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}
+  .fx-item .dots{display:inline-flex;gap:2px;margin-top:2px}
+  .fx-item .dots i{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .fx-stage .slot-bar{position:static;background:none;border:none;backdrop-filter:none;margin-top:6px}
+  .fx-note{font-size:.78rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="fx-head">
+  <a href="/slot.html">← スロット</a><span class="fx-title">演出の確認</span>
+  <!-- ヘッダーの数字・アバターの演出用（本物のヘッダーと同じ形。ログイン不要の見本） -->
+  <span class="appshell-name"><div class="avatar" id="auth-avatar" title="見本">🐸</div><b>ゲスト</b><span data-role="points">1,234pt</span></span>
+</div>
+<main>
+  <h1>🎰 演出の確認</h1>
+  <p class="fx-note">登録されている演出を選んで再生できます（見た目だけ・メダルやポイントには関係ありません）。サーバーにはつながりません。</p>
+  <div class="fx-wrap">
+    <div class="fx-stage">
+      <div class="cab" id="cab">
+        <div class="lcd" id="lcd">
+          <div class="lcd-top"><span id="lcd-label"></span><span id="lcd-kiwami" class="lcd-kiwami" hidden>極</span></div>
+          <div class="lcd-ava" id="lcd-ava">🐸</div>
+          <div class="lcd-msg" id="lcd-msg"></div>
+          <div class="meter" id="lcd-meter" hidden></div>
+          <div class="lcd-sub" id="lcd-sub"></div>
+          <div class="lcd-ceil" id="lcd-ceil" hidden></div>
+        </div>
+        <div class="navi-marks" id="navi-marks"><span></span><span></span><span></span></div>
+        <div class="reels" id="reels">
+          <div class="reel"><div class="strip"></div></div>
+          <div class="reel"><div class="strip"></div></div>
+          <div class="reel"><div class="strip"></div></div>
+          <svg class="paylines" id="paylines" viewBox="0 0 268 156" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="78" x2="268" y2="78"/><line x1="0" y1="26" x2="268" y2="26"/><line x1="0" y1="130" x2="268" y2="130"/>
+            <line x1="0" y1="26" x2="268" y2="130"/><line x1="0" y1="130" x2="268" y2="26"/>
+          </svg>
+        </div>
+        <div class="ctrl">
+          <button class="lever" id="lever" type="button" aria-label="レバー（Space）" title="レバー（Space）"><span class="lv-base" aria-hidden="true"></span><span class="lv-arm" aria-hidden="true"><span class="lv-stick"></span><span class="lv-knob"></span></span><i class="replay-lamp" id="replay-lamp" aria-hidden="true">REPLAY</i></button>
+          <button class="stop" data-i="0" disabled>停止</button>
+          <button class="stop" data-i="1" disabled>停止</button>
+          <button class="stop" data-i="2" disabled>停止</button>
+        </div>
+        <button type="button" class="auto-btn" id="auto" aria-pressed="false" title="オート（自動で回す）"><i class="led" aria-hidden="true"></i>AUTO</button>
+        <p class="keys">Space = レバー ／ J・K・L = 停止（左・中・右）</p>
+      </div>
+      <div class="slot-bar" id="slot-bar"><div class="wrap">
+        <span>🪙 <b id="bar-medals">1,000</b>枚</span>
+        <span id="bar-at">今回 +0枚</span>
+        <span id="bar-stats" class="muted">見本</span>
+      </div></div>
+      <div class="fx-now" id="fx-now" aria-live="polite"></div>
+    </div>
+    <div>
+      <div class="fx-ctl">
+        <label>熱さ <select id="fx-heat">
+          <option value="">見本どおり</option><option value="0">白</option><option value="1">青</option><option value="2">緑</option>
+          <option value="3">赤</option><option value="4">金</option><option value="5">虹</option></select></label>
+        <label>速さ <select id="fx-speed"><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label>
+        <label>タイミング <select id="fx-timing"><option value="">見本どおり</option><option value="lever">レバー</option><option value="stop1">第1停止</option>
+          <option value="stop2">第2停止</option><option value="stop3">第3停止</option><option value="after">全停止後</option></select></label>
+        <label><input type="checkbox" id="fx-sound"> 音</label>
+        <button type="button" class="btn" id="fx-all">全部を順番に</button>
+        <button type="button" class="btn" id="fx-stop" disabled>止める</button>
+      </div>
+      <div id="fx-list"></div>
+    </div>
+  </div>
+</main>
+<script src="/js/util.js"></script>
+<script src="/js/slot-spec.js"></script>
+<script src="/js/slot-reels.js"></script>
+<script src="/js/slot-audio.js"></script>
+<script src="/js/slot-view.js"></script>
+<script src="/js/slot-stage.js"></script>
+<script src="/js/slot-stage-at.js"></script>
+<script src="/js/slot-stage-fx.js"></script>
+<script src="/js/slot-stage-fx4.js"></script>
+<script src="/js/slot-stage-battle.js"></script>
+<script src="/js/slot-stage-fx5.js"></script>
+<script src="/js/slot-stage-fx6.js"></script>
+<script src="/js/slot-stage-fx7.js"></script>
+<script src="/js/slot-fx-catalog.js"></script>
+<script src="/js/slot-fx.js"></script>
+</body>
+</html>

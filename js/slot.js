@@ -728,6 +728,7 @@
     $('#demo-refill').hidden = false;
     $('#demo-refill').addEventListener('click', function () { backend.refill().then(function () { location.reload(); }); });
     $('#demo-reroll').hidden = false;
+    $('#demo-fx').hidden = false;                       // 演出の確認ページ（slot-fx.html）
     $('#demo-reroll').addEventListener('click', function () { backend.reroll().then(function () { location.reload(); }); });
   }
   // 音: 🔇/🔊 と音量（SlotAudio が端末に記憶する。初期はミュート）
