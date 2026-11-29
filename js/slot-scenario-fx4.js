@@ -101,7 +101,7 @@
   function isReveal(s) { return REVEAL.indexOf(s.type) >= 0; }
 
   // 空気の演出を出す割合（熱さごと）。白は今あるレバーの軽い予告と入れ替えることが多い（演出の頻度を増やしすぎない）
-  var AMB = [0.1, 0.16, 0.16, 0.12, 0.08, 0.05];
+  var AMB = [0.12, 0.2, 0.2, 0.12, 0.08, 0.05];
   var HOT = [0, 0, 0.06, 0.3, 0.42, 0.45];
   var LIGHT = ['telop', 'serif', 'flash', 'tint', 'zenchoAura'];
 
@@ -121,10 +121,10 @@
         var li = -1;
         for (var i = 0; i < out.lever.length; i++) if (LIGHT.indexOf(out.lever[i].type) >= 0 && !out.lever[i].announce && (out.lever[i].color | 0) <= (a.color | 0)) li = i;
         if (li >= 0) out.lever.splice(li, 1, a);
-        else if (h.hasAny(out) || (H >= 1 && rng() < 0.3)) h.add(out, 'lever', a);
+        else if (h.hasAny(out)) h.add(out, 'lever', a);   // 何も出ないゲームには足さない（演出の頻度を変えない）
       }
     }
-    if (rng() < HOT[H]) hot(out, c, rng, h);
+    if (rng() < HOT[H] && (H >= 3 || h.hasAny(out))) hot(out, c, rng, h);
     confirm(out, c, rng);
   }
 

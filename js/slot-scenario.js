@@ -889,8 +889,9 @@
   }
 
   // 1ゲームで何か演出が出るか（頻度の確認・オートの待ち時間の判断に使う）。next は次のゲームの分なので数えない
+  // 先読みカウントダウン（液晶の隅の数字）は表示の一部なので数えない
   function hasAny(sc) {
-    for (var i = 0; i < TIMINGS.length; i++) if (sc[TIMINGS[i]].length) return true;
+    for (var i = 0; i < TIMINGS.length; i++) if (sc[TIMINGS[i]].some(function (s) { return s.type !== 'countdown'; })) return true;
     return false;
   }
 
