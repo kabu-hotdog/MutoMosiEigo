@@ -546,3 +546,22 @@
 #cab,#cab button,#cab label,#slot-bar,#end-ov{touch-action:manipulation}
 #cab .pushb,#cab .pushw{touch-action:none}
 #cab input,#cab select,#slot-bar input,#slot-bar select{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+
+/* 本物のレバー: 台に付いた棒と握り玉。押す（タップ・クリック・Space）とガコンと下がってバネで戻る（.pulled）。
+   熱いときは握り玉が熱さの色に光る（ボタン色変化 .bt-tint と同じ色）。大きさは前の丸ボタンと同じ 56px 四方 */
+#lever.lever{width:56px;height:56px;padding:0;border:none;border-radius:10px;background:transparent;color:transparent;font-size:0;box-shadow:none;cursor:pointer;overflow:visible}
+#lever:disabled{opacity:.75}
+#lever:focus-visible{outline:2px solid #9ef;outline-offset:2px}
+#lever .lv-base{position:absolute;left:8px;right:8px;bottom:2px;height:12px;border-radius:6px 6px 4px 4px;background:linear-gradient(#777,#2a2a2a 60%,#111);box-shadow:0 2px 3px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+#lever .lv-arm{position:absolute;left:50%;bottom:8px;width:30px;height:46px;margin-left:-15px;transform-origin:50% 100%;will-change:transform}
+#lever .lv-stick{position:absolute;left:50%;bottom:0;width:7px;height:28px;margin-left:-3.5px;border-radius:3px;background:linear-gradient(90deg,#666,#eee 40%,#999 70%,#555)}
+#lever .lv-knob{position:absolute;left:2px;top:0;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#ff6a6a 18%,#d00 55%,#600 100%);box-shadow:0 2px 4px rgba(0,0,0,.6)}
+#lever.pulled .lv-arm{animation:lvpull calc(420ms / var(--slot-speed,1)) cubic-bezier(.3,.7,.4,1)}
+@keyframes lvpull{0%{transform:none}30%{transform:perspective(110px) rotateX(-68deg)}52%{transform:perspective(110px) rotateX(-68deg)}78%{transform:perspective(110px) rotateX(14deg)}90%{transform:perspective(110px) rotateX(-5deg)}100%{transform:none}}
+#lever.lever.bt-tint,#lever.lever.lv-high,#lever.lever.lv-silent{background:transparent;box-shadow:none;filter:none;animation:none}
+#lever.bt-tint .lv-knob{background:radial-gradient(circle at 35% 30%,#fff 0,var(--hc) 40%,#000 135%);box-shadow:0 0 12px 4px var(--hg),0 2px 4px rgba(0,0,0,.6);animation:bttint calc(600ms / var(--slot-speed,1)) ease-in-out infinite alternate}
+#lever.bt-tint.c5 .lv-knob{background:conic-gradient(#f33,#f93,#ff3,#3f6,#39f,#93f,#f33);box-shadow:0 0 14px 5px rgba(255,255,255,.8)}
+#lever.lv-high .lv-knob{box-shadow:0 0 18px 6px var(--h2)}
+#lever.lv-silent .lv-knob{box-shadow:0 0 18px 6px var(--h3);filter:brightness(.6)}
+#lever .replay-lamp{top:-13px}
+@media (prefers-reduced-motion:reduce){#lever.pulled .lv-arm,#lever.bt-tint .lv-knob{animation:none!important}}

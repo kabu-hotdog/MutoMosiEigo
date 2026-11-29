@@ -228,6 +228,12 @@
     View.shift($('#bar-at'), -bet, fmtGain);
     renderBar();
   }
+  // レバーがガコンと下がってバネで戻る（見た目だけ。音はレバーの音）
+  function pullAnim() {
+    var lv = $('#lever'); if (!lv) return;
+    lv.classList.remove('pulled'); void lv.offsetWidth; lv.classList.add('pulled');
+    clearTimeout(pullAnim.t); pullAnim.t = setTimeout(function () { lv.classList.remove('pulled'); }, 450 / (window.slotSpeed || 1));
+  }
   // REPLAY ランプ（レバーの上）: 次のゲームが無料のあいだ点く
   function replayLamp(on) { var l = $('#replay-lamp'); if (l) l.classList.toggle('on', !!on); }
   var busy = false, game = null, premiumNext = false;
@@ -390,6 +396,7 @@
     if (medalsAll() < bet) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
+    pullAnim();
     var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
     var before = state;
     // 画面に見えているステージ（後告知の間は当たる前の見た目 = 昼のことがある）。ステージ移動はここから見せる
