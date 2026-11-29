@@ -1176,3 +1176,76 @@ test('ナビ消失: 上乗せ・極昇格のあるゲームは約25%、それ以
     assert.deepEqual(c1.cue.battleTurn, c2.cue.battleTurn);
   });
 }
+
+// ---- 先読みカウントダウン（前兆が本物ほど始まりやすい。0 は本物なら前兆の決着ゲーム） ----
+{
+  const { mulberry32 } = require('../scripts/slot-sim');
+  const CD = SPEC.COUNTDOWN;
+  const zst = (dest, left) => Object.assign(E.initialState(), { mode: 'zencho', sinceHit: 10,
+    zencho: { left, total: 20, dest, stageAt: 1, battle: false, freeze: false } });
+
+  test('カウントダウン: 本物の前兆（行き先 at/cz）では N = 残り G で始まり、0 は決着ゲーム（reveal）に来る', () => {
+    for (const dest of ['at', 'cz']) for (const left of [4, 5, 6]) {
+      let st = zst(dest, left);
+      const r0 = E.spin(A, 1, st, hi, 'miss', () => 0);
+      assert.equal(r0.cue.countdown, left - 1);
+      st = r0.state;
+      let n = left - 1;
+      while (n > 0) {
+        const r = E.spin(A, 1, st, hi, 'miss', () => 0.5);
+        n--;
+        assert.equal(r.cue.countdown, n);
+        assert.equal(!!r.cue.reveal, n === 0, '0 のゲーム = 決着');
+        st = r.state;
+      }
+      assert.equal(st.cd, null);
+    }
+    // 残りが 3G 未満・6G 以上の本物の前兆では始めない
+    for (const left of [2, 3, 7, 20]) assert.equal(E.spin(A, 1, zst('at', left), hi, 'miss', () => 0).cue.countdown, undefined);
+  });
+
+  test('カウントダウン: 始まる割合は本物の前兆ほど高い（per game の表どおり）。ガセは通常時の 0.8%', () => {
+    const rate = (mk, n) => { let c = 0; for (let i = 0; i < n; i++) if (typeof E.spin(A, 1, mk(), hi, 'miss', Math.random).cue.countdown === 'number') c++; return c / n; };
+    for (const left of [3, 4, 5]) {
+      const r = rate(() => zst('at', left + 1), 20000);
+      assert.ok(Math.abs(r - CD.hit[left]) < 0.012, left + ': ' + r);
+    }
+    const m = rate(() => E.initialState(), 60000);
+    assert.ok(Math.abs(m - CD.miss) < 0.002, 'miss ' + m);
+    assert.equal(rate(() => zst('fake', 5), 5000), 0, 'ガセ前兆の中では始めない');
+    assert.ok(CD.hit[3] > CD.miss * 10);
+  });
+
+  test('カウントダウン: AT/CZ の開始を越えて続かない・publicState に出さない・fromData で検査', () => {
+    const rng = mulberry32(11), fx = mulberry32(12);
+    let st = E.initialState(), started = 0, real = 0;
+    for (let i = 0; i < 300000; i++) {
+      const r = E.lever(A, 6, st, rng, undefined, fx).result;
+      if (r.state.mode !== 'normal' && r.state.mode !== 'zencho') assert.equal(r.state.cd, null);
+      if (typeof r.cue.countdown === 'number') {
+        if (st.cd == null) { started++; if (r.state.mode === 'zencho' && r.state.zencho.dest !== 'fake') real++; }
+        assert.ok(r.cue.countdown >= 0 && r.cue.countdown <= 5);
+        const p = E.publicState(r.state);
+        assert.equal(p.cd, undefined);
+      }
+      st = r.state;
+      if (r.pendingStop) st = E.settleStop(A, 6, st, r.navi || [0, 1, 2], rng).state;
+    }
+    assert.ok(started > 100 && real > 0, started + ' ' + real);
+    const s1 = E.spin(A, 1, E.initialState(), hi, 'miss', () => 0).state;
+    assert.equal(s1.cd.n, 3);
+    assert.deepEqual(E.fromData(JSON.parse(JSON.stringify(s1))).cd, s1.cd);
+    assert.equal(E.fromData(Object.assign({}, s1, { cd: { n: 'x' } })).cd, null);
+    assert.equal(E.fromData(Object.assign({}, s1, { cd: { n: 9 } })).cd, null);
+    assert.equal(E.fromData(Object.assign({}, s1, { mode: 'at', atLeft: 5 })).cd, null);
+  });
+
+  test('カウントダウン: 結果は fxRng に左右されない', () => {
+    const play = f => { const rng = mulberry32(21), fx = mulberry32(f); let st = E.initialState(); const log = [];
+      for (let i = 0; i < 20000; i++) { const r = E.lever(A, 6, st, rng, undefined, fx).result;
+        log.push(r.koyaku + r.events.map(e => e.type).join(',')); st = r.state;
+        if (r.pendingStop) st = E.settleStop(A, 6, st, r.navi || [0, 1, 2], rng).state; }
+      return log; };
+    assert.deepEqual(play(1), play(2));
+  });
+}

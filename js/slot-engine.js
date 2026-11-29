@@ -21,7 +21,7 @@
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
              hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false,
-             replay: false, promo: null };
+             replay: false, promo: null, cd: null };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -574,6 +574,26 @@
       }
     }
 
+    // 7. 先読みカウントダウン（見た目だけ。結果が全部決まった後に fxRng で引く）。cue.countdown = N..0（毎ゲーム 1 ずつ減る）。
+    // 本物の前兆（行き先 at/cz）で残り G が 3〜5 のゲームに COUNTDOWN.hit の割合で N = 残り G で始める → 0 は前兆の決着ゲーム。
+    // 通常時は COUNTDOWN.miss の割合で N（len の重み）で始める（ガセ: 0 は普通のゲーム）。ガセ前兆の中では始めない。
+    // 秘密（st.cd = { n }）は publicState で消す。AT/CZ などに移ったら（0 に届かなくても）そこで消す
+    if (st.cd) {
+      st.cd.n -= 1;
+      if (st.cd.n <= 0) { cue.countdown = 0; st.cd = null; }
+      else if (st.mode !== 'normal' && st.mode !== 'zencho') st.cd = null;
+      else cue.countdown = st.cd.n;
+    } else if (SPEC.COUNTDOWN && (mode === 'normal' || mode === 'zencho') && !cue.reveal) {
+      var CD = SPEC.COUNTDOWN;
+      if (st.mode === 'zencho' && (st.zencho.dest === 'at' || st.zencho.dest === 'cz')) {
+        var zl = st.zencho.left;
+        if (CD.hit[zl] && fxRng() < CD.hit[zl]) { st.cd = { n: zl }; cue.countdown = zl; }
+      } else if (st.mode === 'normal' && fxRng() < CD.miss) {
+        var cn = CD.len[pickWeighted(CD.len.map(function (x) { return x[1]; }), fxRng)][0];
+        st.cd = { n: cn }; cue.countdown = cn;
+      }
+    }
+
     if (st.kiwami) st.everKiwami = true;
     cue.stage = st.stage;
     return { koyaku: koyaku, payout: payout, bet: bet, freeNext: koyaku === 'replay',
@@ -619,6 +639,7 @@
     var p = clone(state);
     if (p.mode === 'zencho') p.mode = 'normal';
     p.zencho = null;
+    delete p.cd;                                           // 先読みカウントダウン（画面は cue.countdown だけ）
     delete p.promo;                                        // 昇格バトルの勝敗・長さ（画面は cue だけ）
     delete p.forceReversal;
     delete p.forceHiki;
@@ -679,6 +700,9 @@
     st.promo = st.mode === 'at' && pm && typeof pm.win === 'boolean' && isN(pm.total) && pm.total >= 1 &&
       isN(pm.left) && pm.left >= 0 && pm.left <= pm.total && [1, 2, 3].indexOf(pm.enemy) >= 0 && isN(pm.bseed)
       ? { left: pm.left, total: pm.total, win: pm.win, bseed: pm.bseed, enemy: pm.enemy, bs: pbs } : null;
+    // 先読みカウントダウン（通常時・前兆中だけ）
+    var cd = obj(data.cd);
+    st.cd = (st.mode === 'normal' || st.mode === 'zencho') && cd && [1, 2, 3, 4, 5].indexOf(cd.n) >= 0 ? { n: cd.n } : null;
     // mode に必要な中身がなければ normal に戻す
     var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge', hikimodoshi: 'hiki' }[st.mode];
     if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }

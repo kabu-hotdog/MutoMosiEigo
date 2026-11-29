@@ -123,7 +123,11 @@
     bg:    { hit: [0, 30, 25, 25, 12, 8], miss: [0, 50, 30, 17, 3, 0] },      // 継続チャレンジ開始の背景（1〜5）
     enemy: { win: [50, 35, 15], lose: [15, 35, 50] }                           // 前兆バトルの敵 1 弱 / 2 中 / 3 強
   };
+  // 先読みカウントダウン（液晶の隅の数字が N→0。見た目だけ・fxRng で引く）。
+  // hit = 本物の前兆（行き先 at/cz）で残り G がちょうど N のゲームに始まる割合（N = 残り G なので 0 は前兆の決着ゲーム）。
+  // miss = 通常時（前兆でない）の 1 ゲームあたり。N は len の重み（3 が多い）。ガセ前兆の中では始めない
+  var COUNTDOWN = { hit: { 3: 0.12, 4: 0.06, 5: 0.04 }, miss: 0.008, len: [[3, 70], [4, 20], [5, 10]] };
   return { PAYOUT: PAYOUT, BET: BET, MODELS: MODELS, MACHINES: MACHINES, SETTING_WEIGHTS: SETTING_WEIGHTS,
            FEED_MIN_GAIN: FEED_MIN_GAIN, FEED_MIN_SETS: FEED_MIN_SETS, HEAT: HEAT,
-           CHALLENGE_GAMES: CHALLENGE_GAMES, STAGE_MOVE: STAGE_MOVE };
+           CHALLENGE_GAMES: CHALLENGE_GAMES, STAGE_MOVE: STAGE_MOVE, COUNTDOWN: COUNTDOWN };
 });
