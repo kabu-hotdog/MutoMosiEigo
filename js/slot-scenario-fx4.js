@@ -114,13 +114,15 @@
 
   function decorate(out, c, rng, h) {
     var lottery = ['normal', 'cz', 'hikimodoshi'].indexOf(c.mode) >= 0;
-    if (!lottery || (c.cue && c.cue.battle)) return;   // バトル中はバトルが主役
-    var H = c.heat;
-    // 先読みカウントダウン（サーバーの cue.countdown: 3..0）
-    if (c.cue && typeof c.cue.countdown === 'number') {
+    // 先読みカウントダウン（サーバーの cue.countdown: N..0）: このゲームのほかの演出（カットイン・バトルの画面・フリーズなど）より先に、
+    // レバーの最初で真ん中に大きく出す（block なので出し終わるまで停止できない）。前兆バトルのゲームにも出す
+    // （バトルのレバーの画面は止めない演出なので、数字の後に出るだけで攻防の順番は変わらない）
+    if (lottery && c.cue && typeof c.cue.countdown === 'number') {
       var n = Math.max(0, Math.min(9, c.cue.countdown | 0));
-      h.add(out, 'lever', { type: 'countdown', n: n, color: 0, sound: n === 0 ? 'countdown_zero' : 'countdown' });
+      out.lever.unshift({ type: 'countdown', n: n, color: 0, sound: n === 0 ? 'countdown_zero' : 'countdown' });
     }
+    if (!lottery || (c.cue && c.cue.battle)) return;   // バトル中はバトルが主役（ほかの追加演出は出さない）
+    var H = c.heat;
     if (rng() < AMB[H]) {
       var a = ambient(c, rng);
       if (a) {

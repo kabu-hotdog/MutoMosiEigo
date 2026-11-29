@@ -94,3 +94,21 @@ test('先読みカウントダウン: cue.countdown があればレバーで数�
   }
   assert.equal(S.build({ mode: 'normal', heat: 1, koyaku: 'miss', cue: { heat: 1 }, events: [] }, rng).lever.filter(s => s.type === 'countdown').length, 0);
 });
+
+test('先読みカウントダウン: ほかのレバーの演出（カットイン・フリーズ・バトルの画面など）より先（レバーの最初）', () => {
+  const rng = seeded(34);
+  let withOthers = 0, battles = 0;
+  for (let i = 0; i < 20000; i++) {
+    const ctx = anyCase(rng);
+    ctx.cue.countdown = Math.floor(rng() * 6);
+    if (i % 5 === 0 && ctx.mode !== 'cz' && ctx.mode !== 'hikimodoshi') { ctx.cue.battle = 1 + (i % 7); ctx.cue.enemy = 2; battles++; }
+    const sc = S.build(ctx, rng);
+    const k = sc.lever.findIndex(s => s.type === 'countdown');
+    assert.equal(k, 0, 'countdown at ' + k + ': ' + sc.lever.map(s => s.type).join(','));
+    assert.equal(sc.lever.filter(s => s.type === 'countdown').length, 1);
+    assert.equal(sc.lever[0].block, true);
+    if (sc.lever.length > 1) withOthers++;
+    if (ctx.cue.battle) assert.ok(sc.lever.some(s => s.type === 'battle'));
+  }
+  assert.ok(withOthers > 1000 && battles > 1000);
+});
