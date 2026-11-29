@@ -46,7 +46,7 @@ function check(sc, ctx) {
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown'].includes(s.type) || s.hold === true, t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown', 'sevenRain'].includes(s.type) || s.hold === true, t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
@@ -623,8 +623,8 @@ test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5
     for (const t of ['stop1', 'stop2', 'stop3']) assert.equal(sc[t].some(s => s.type === 'sevenTenpai'), c.count > 0, t);
     const h = sc.lever.find(s => s.type === 'sevenHeart');
     if (h) { heart++; assert.ok(c.got >= 5 && c.got <= 6 && !c.last); assert.equal(h.n, 7 - c.got); }
-    const rn = steps(sc).find(s => s.type === 'sevenRain');
-    if (rn) { rain++; assert.ok(heat >= 3 && c.count === 0 && !c.last); assert.equal(rn.block, false); }
+    const rn = sc.stop3.find(s => s.type === 'sevenRain');
+    if (rn) { rain++; assert.ok(heat >= 3 && c.count === 0 && !c.last); assert.equal(rn.block, true); }   // 見せ終わるまで最後のリールは止まらない
     const lg = sc.lever.find(s => s.type === 'lastGame');
     if (c.last) {
       assert.ok(lg);
@@ -633,6 +633,34 @@ test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5
     } else assert.ok(!lg);
   }
   assert.ok(rain > 50 && heart > 200, rain + ' ' + heart);
+});
+
+test('7の雨（レバー）: 7 が来るゲームで多く、0 個のゲームはまれ（熱いときだけ）。ルーレット・第3停止の雨と同じゲームには出さない・止められない', () => {
+  const rng = seeded(74);
+  const t = { hit: { n: 0, rain: 0 }, zero: { n: 0, rain: 0 }, zeroHot: { n: 0, rain: 0 } };
+  for (let i = 0; i < 30000; i++) {
+    const heat = Math.floor(rng() * 5);
+    const c = challengeCase(rng, heat);
+    const sc = S.build(c.ctx, rng);
+    const lv = sc.lever.filter(s => s.type === 'sevenRain'), s3 = sc.stop3.filter(s => s.type === 'sevenRain');
+    assert.ok(lv.length <= 1);
+    if (lv.length) {
+      assert.equal(lv[0].block, true);
+      assert.ok(!sc.lever.some(s => s.type === 'sevenRoulette'), 'ルーレットと雨が同じレバー');
+      assert.equal(s3.length, 0, 'レバーと第3停止の雨が両方');
+      assert.ok(c.got + c.count < 7, '7 個に届くゲームで雨');
+      assert.ok(lv[0].color <= heat);
+      if (c.count === 0) assert.ok(heat >= 3);
+    }
+    if (c.got + c.count >= 7) continue;
+    const k = c.count >= 1 ? 'hit' : 'zero';
+    t[k].n++; if (lv.length) t[k].rain++;
+    if (k === 'zero' && heat >= 3) { t.zeroHot.n++; if (lv.length) t.zeroHot.rain++; }
+  }
+  const r = k => t[k].rain / t[k].n;
+  assert.ok(r('hit') > 0.1, 'hit ' + r('hit'));
+  assert.ok(r('zeroHot') <= 0.05, 'zero hot ' + r('zeroHot'));
+  assert.ok(r('hit') > 6 * r('zero'), JSON.stringify(t));
 });
 
 // ── カットイン（レバーで 1〜2 回・2 回なら最後の停止で 3 回目）─────────────

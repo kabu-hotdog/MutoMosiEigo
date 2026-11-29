@@ -651,7 +651,9 @@
     }
     // 7予告（レバー）: このゲームの 7 の数をルーレットで当てる。たまに多めに止まってから「…」で本当の数に直す（上振れのガセだけ）。
     // 7 が 7 個に届くゲームでは出さない（「？」も出さない）。出す割合 約45%、「？」は約45%（ラスト1G は必ず「？」）。止められない（block）
+    var rouletteOn = false;
     if (gotBefore + count < 7 && rng() < 0.45) {
+      rouletteOn = true;
       var mystery = final || rng() < 0.42;
       var r = { type: 'sevenRoulette', count: mystery ? null : count, mystery: mystery, sound: 'stepup' };
       if (!mystery && count >= 1 && H >= 3 && rng() < (H >= 4 ? 0.4 : 0.25)) r.under = Math.floor(rng() * count);   // 矛盾: 予告より多く出る
@@ -660,8 +662,15 @@
     }
     // 7テンパイ（停止ごと）: 止めたリールに 7 が見えていれば枠が光り 7 の影がちらつく（どのリールかは画面が見て決める）
     if (count > 0) ['stop1', 'stop2', 'stop3'].forEach(function (t) { add(out, t, { type: 'sevenTenpai' }); });
-    // 7の雨（熱いときだけ・7 が 0 個のゲーム）: 7 が降って「まだまだ！」（数は変わらない）
-    if (count === 0 && !final && H >= 3 && rng() < 0.5) add(out, 'stop3', { type: 'sevenRain', color: Math.min(H, 4), text: 'まだまだ！' });
+    // 7の雨（レバー）: このゲームに 7 が来る合図（7 が多いほど・熱いほど出やすい）。7 が 0 個のときは熱いゲームでまれに（ガセ）。
+    // 7予告ルーレットと同じゲームには出さない（どちらか 1 つ）・7 が 7 個に届くゲームには出さない。見せ終わるまで停止できない（block）
+    var leverRain = false;
+    if (!rouletteOn && gotBefore + count < 7) {
+      var pr = count >= 1 ? Math.min(0.6, 0.12 + 0.08 * count + 0.05 * Math.max(0, H - 2)) : H >= 3 ? 0.04 : 0;
+      if (rng() < pr) { leverRain = true; add(out, 'lever', { type: 'sevenRain', color: Math.min(H, 4), text: '7が来る…!?' }); }
+    }
+    // 7の雨（第3停止・熱いときだけ・7 が 0 個のゲーム）: 7 が降って「まだまだ！」（数は変わらない）。レバーの雨と同じゲームには出さない
+    if (!leverRain && count === 0 && !final && H >= 3 && rng() < 0.5) add(out, 'stop3', { type: 'sevenRain', color: Math.min(H, 4), text: 'まだまだ！' });
     // 集めた 7 の色 = 熱さ（虹は このゲームで継続するときだけ）
     var sevenColor = cont ? H : Math.min(H, 4);
     var flyN = seven ? Math.max(0, Math.min(seven.count | 0, 7 - gotBefore)) : 0;   // 7 個を超えた分はボーナス（bonusStart）
@@ -883,7 +892,7 @@
   // ほかは停止と並行して再生する。after / next（全停止後・次のレバー）は順番に見せるので待たせる（counter・leverSound を除く）
   // 大事な演出（スマホ通知・宝箱・先読みカウントダウンの大きい数字）も見せ終わるまで停止できない（宝箱が第3停止で開くときは最後のリールを止めない）。
   // ステップの hold: true も同じ（役物落下・金のひび割れ・金の群れ・5 人の観戦者など）
-  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown'];
+  var BLOCK_REEL = ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown', 'sevenRain'];
   var NOBLOCK_AFTER = ['counter', 'leverSound'];
   function setBlock(out) {
     TIMINGS.concat(['next']).forEach(function (t) {
