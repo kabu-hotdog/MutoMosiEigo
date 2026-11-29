@@ -193,6 +193,9 @@
       };
       if (kind === 'mash') p.iv = setInterval(function () { if (p.v > 0 && p.v < 1) setGauge(p.v - 0.01); }, 60);
       btn.addEventListener('pointerdown', function (e) { e.preventDefault(); p.down(); });
+      // タッチの既定動作（長押しの選択・メニュー・ダブルタップ拡大）を止める。押す処理は pointerdown/up だけ
+      btn.addEventListener('touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+      btn.addEventListener('touchend', function (e) { if (e.cancelable) e.preventDefault(); p.up(); }, { passive: false });
       btn.addEventListener('pointerup', function () { p.up(); });
       btn.addEventListener('pointerleave', function () { p.up(); });
       btn.addEventListener('pointercancel', function () { p.up(); });
@@ -218,6 +221,15 @@
     return true;
   }
   document.addEventListener('keyup', function (e) { if (push) onKey(e); });
+  // スマホの長押し・連打: 台・演出・バー・AT 終了画面では長押しメニュー・文字選択・ドラッグを出さない（入力欄・選択欄は除く）
+  var NOSEL = '#cab, .stg-fly, #slot-bar, #end-ov';
+  function inSlotUi(t) {
+    if (!t || !t.closest) t = t && t.parentElement;
+    return !!(t && t.closest && t.closest(NOSEL) && !t.closest('input, select, textarea'));
+  }
+  ['contextmenu', 'selectstart', 'dragstart'].forEach(function (type) {
+    document.addEventListener(type, function (e) { if (inSlotUi(e.target)) e.preventDefault(); });
+  });
 
   // ── バトル（前兆の最後の 4G）。敵の強さ 1 弱 / 2 中 / 3 強 ──
   function vsHtml(s, me, foe) {

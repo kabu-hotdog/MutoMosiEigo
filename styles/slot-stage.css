@@ -540,3 +540,9 @@
 .ally-ch.side{transition:transform calc(300ms / var(--slot-speed,1));transform:translateX(34px) scale(.85)}
 @keyframes allyin{from{transform:translateX(-140px) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.bparry,.bboom,.bcircle,.ally-ch{animation:none!important}}
+
+/* スマホで長押し・連打しても文字選択・長押しメニュー・ドラッグ・ダブルタップ拡大にならない（台・演出・バー・AT 終了画面） */
+#cab,#cab *,.stg-fly,.stg-fly *,#slot-bar,#slot-bar *,#end-ov,#end-ov *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-tap-highlight-color:transparent}
+#cab,#cab button,#cab label,#slot-bar,#end-ov{touch-action:manipulation}
+#cab .pushb,#cab .pushw{touch-action:none}
+#cab input,#cab select,#slot-bar input,#slot-bar select{-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
