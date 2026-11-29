@@ -652,6 +652,47 @@ function getProgress(storageKey, totalItems) {
   }
 }
 
+// ── ロードマップのチェック数(roadmap-engine.js と同じ判定)で科目の進捗を出す ──
+const rmCache = {}; // subject -> ロードマップJSON
+function rmRead(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return (v && typeof v === 'object') ? v : null; } catch { return null; }
+}
+function rmChecked(step, M) {
+  const man = (M.manual || {})[step.id];
+  if (man !== undefined) return !!man;
+  if ((M.ach || {})[step.id]) return true;
+  const d = step.done || {};
+  if (d.lesson) { const s = rmRead(d.lesson); return !!(s && s.learned); }
+  if (d.quiz) {
+    const s = rmRead(d.quiz) || {};
+    const secs = d.section ? [].concat(d.section) : null;
+    let answered = 0;
+    Object.keys(s).forEach(k => {
+      if (!/_\d+$/.test(k)) return;
+      if (secs && !secs.some(x => k.indexOf(x + '_') === 0)) return;
+      if (s[k] === 1 || s[k] === -1) answered++;
+    });
+    return !!d.total && answered >= d.total;
+  }
+  return false;
+}
+function rmProgress(subject) {
+  const D = rmCache[subject];
+  if (!D) return null;
+  const steps = D.steps || [];
+  const M = rmRead(D.storageKey || ('roadmap_' + (D.title || 'x'))) || {};
+  return { done: steps.filter(st => rmChecked(st, M)).length, total: steps.length };
+}
+function loadRoadmaps() {
+  const rms = tests.filter(t => /^\/roadmap\.html\?d=/.test(t.path || ''));
+  return Promise.all(rms.map(t => {
+    const d = (t.path.match(/[?&]d=([^&]+)/) || [])[1];
+    if (!d) return null;
+    return fetch('/' + decodeURIComponent(d).replace(/^\/+/, '')).then(r => r.json())
+      .then(j => { rmCache[t.subject] = j; }).catch(() => {});
+  })).then(() => renderFolders());
+}
+
 function renderFolders() {
   const subjects = [...new Set(tests.map(t => t.subject))];
   const cards = subjects.map(s => {
@@ -659,7 +700,9 @@ function renderFolders() {
     if (!stests.length) return '';
     const allArchived = tests.filter(t => t.subject === s).every(t => t.archived);
     let totalItems = 0, done = 0;
-    stests.forEach(t => {
+    const rp = rmProgress(s); // ロードマップがある科目は、チェックが全部ついたら100%
+    if (rp && rp.total) { totalItems = rp.total; done = rp.done; }
+    else stests.forEach(t => {
       if (t.storageKey && t.totalItems) {
         const p = getProgress(t.storageKey, t.totalItems);
         totalItems += p.total;
@@ -817,6 +860,7 @@ fetch("/api/tests")
   .then(r => r.json())
   .then(data => {
     tests = data;
+    loadRoadmaps();
     loadExamSchedule();
     const want = new URLSearchParams(location.search).get('list');
     if (want && tests.some(t => t.subject === want)) openSubject(want, true);
