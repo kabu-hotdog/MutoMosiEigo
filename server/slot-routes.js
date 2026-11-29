@@ -46,6 +46,8 @@ async function initSlotDB(pool) {
     // 台ごとの差枚（今回打ち始めてから: 払い出し − BET。ボーナス・救済・勉強のメダルは入れない）。3 分空いたら 0 から
     `ALTER TABLE slot_state ADD COLUMN IF NOT EXISTS net INTEGER NOT NULL DEFAULT 0`,
     // いま打っている人（GET /api/slot/live）を last_spin_at で引く
+    // 後告知の間に「いま打っている人」へ出す当たる前の見た目（public state）。次の spin で消す
+    `ALTER TABLE slot_state ADD COLUMN IF NOT EXISTS live JSONB`,
     `CREATE INDEX IF NOT EXISTS slot_state_last_spin_idx ON slot_state (last_spin_at)`,
   ];
   for (const sql of stmts) await pool.query(sql).catch(e => console.error('[slot] initSlotDB', e.message));
@@ -88,13 +90,15 @@ async function loadState(client, uid, machineId) {
   return { state: stateFromRow(row), tooFast: row.too_fast, row };
 }
 
-// state を JSONB と旧列に保存。last_spin_at は spin のときだけ更新。net = 差枚（Live.applyNet 済み）
-async function saveState(client, uid, machineId, state, touchSpin, net) {
+// state を JSONB と旧列に保存。last_spin_at と live（後告知の見た目）は spin のときだけ更新（stop は live をそのまま）。
+// net = 差枚（Live.applyNet 済み）
+async function saveState(client, uid, machineId, state, touchSpin, net, live) {
   const s = Engine.toLegacyRow(state);
   await client.query(
-    `UPDATE slot_state SET data=$1::jsonb, mode=$2, at_games_left=$3, at_set=$4, at_gain=$5, since_hit=$6, net=$9${touchSpin ? ', last_spin_at=clock_timestamp()' : ''}
+    `UPDATE slot_state SET data=$1::jsonb, mode=$2, at_games_left=$3, at_set=$4, at_gain=$5, since_hit=$6, net=$9${touchSpin ? ', last_spin_at=clock_timestamp(), live=$10::jsonb' : ''}
      WHERE user_id=$7 AND machine_id=$8`,
-    [JSON.stringify(state), s.mode, s.at_games_left, s.at_set, s.at_gain, s.since_hit, uid, machineId, net]);
+    [JSON.stringify(state), s.mode, s.at_games_left, s.at_set, s.at_gain, s.since_hit, uid, machineId, net,
+      ...(touchSpin ? [live ? JSON.stringify(live) : null] : [])]);
 }
 
 // 統計と速報。countGame: games を +1 するか（spin のときだけ）。koyaku は列のある小役だけ数える
@@ -212,15 +216,18 @@ function mount(app, { pool, auth, getFlags, bonusDay, isAdmin, ready }) {
       const medals = u.medals + delta;
       await client.query('UPDATE users SET medals=$1 WHERE id=$2', [medals, uid]);
       const net = Live.spinNet(row.fresh_session, row.net, settled ? settled.payout : 0, r.payout, r.bet); // 3 分空いていたら 0 から
-      await saveState(client, uid, machineId, r.state, true, net);
+      r.cue.annRoll = cryptoRng();   // 告知のタイミングの乱数（毎ゲーム。画面のシナリオが使う。当たりの有無は分からない）
+      const out = { koyaku: r.koyaku, payout: r.payout, bet: r.bet, freeNext: r.freeNext, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
+        events: r.events, medals, net, state: Engine.publicState(r.state),
+        settledPayout: settled ? settled.payout : null, settledEvents: settled ? settled.events : [] };
+      // 後告知なら一覧には当たる前の見た目（次の spin まで）
+      await saveState(client, uid, machineId, r.state, true, net, Live.heldAfterSpin(out, Engine.publicState(cur), out.state));
       if (settled) await applyEvents(client, today, machineId, uid, null, settled.events, false);
       const stats = await applyEvents(client, today, machineId, uid, r.koyaku, r.events, true);
       await client.query('COMMIT');
       // 精算まで終わったゲームだけ合図（押し順ベルの途中は stop のときに送る）。失敗しても応答は返す
       if (settled || !r.pendingStop) await Live.ping(machineId);
-      res.json({ koyaku: r.koyaku, payout: r.payout, bet: r.bet, freeNext: r.freeNext, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
-        events: r.events, medals, net, state: Engine.publicState(r.state), stats,
-        settledPayout: settled ? settled.payout : null, settledEvents: settled ? settled.events : [] });
+      res.json(Object.assign(out, { stats }));
     } catch (e) {
       failed = e; // 壊れた接続をプールに戻さない
       await client.query('ROLLBACK').catch(() => {});

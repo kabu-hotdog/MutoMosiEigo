@@ -131,3 +131,71 @@ test('差枚: エンジンで 3000G 回すと、差枚 = その間のメダル�
   assert.ok(sawFree && sawSettled);
   assert.equal(net, medals - base);
 });
+
+// ── 後告知（当たりを次のレバーまで隠す）の間は一覧も当たる前の見た目 ──
+const S = require('../js/slot-scenario');
+function resOf(lv, roll) {
+  const r = lv.result;
+  r.cue.annRoll = roll;
+  return { koyaku: r.koyaku, payout: r.payout, bet: r.bet, freeNext: r.freeNext, pendingStop: r.pendingStop, navi: r.navi, cue: r.cue,
+    events: r.events, state: E.publicState(r.state), settledPayout: lv.settled ? lv.settled.payout : null, settledEvents: lv.settled ? lv.settled.events : [] };
+}
+// AT が始まるゲーム（前兆の決着）まで回す。戻り値 = { before(public), lv }
+function untilAtStart(seedState) {
+  const A = SPEC.MODELS.A;
+  let s = seedState || E.initialState();
+  for (let i = 0; i < 400; i++) {
+    const lv = E.lever(A, 6, s, Math.random, i === 0 ? 'at' : undefined);
+    if (lv.result.events.some(e => e.type === 'at_start' && !e.freeze) && E.publicState(s).mode === 'normal') return { before: E.publicState(s), lv };
+    s = lv.result.state;
+    if (lv.result.pendingStop) s = E.settleStop(A, 6, s, [0, 1, 2], Math.random).state;
+  }
+  throw new Error('AT が始まらない');
+}
+
+test('後告知かどうかは cue.annRoll だけで決まる（シナリオの rng によらない・画面と同じ判定）', () => {
+  const A = SPEC.MODELS.A;
+  let s = E.initialState(), wins = 0;
+  for (let i = 0; i < 1500; i++) {
+    const before = E.publicState(s);
+    const lv = E.lever(A, 6, s, Math.random, i % 40 === 0 ? 'at' : i % 97 === 0 ? 'cz' : undefined);
+    const res = resOf(lv, Math.random());
+    const ctx = S.context(res, before);
+    const hide = rng => { const sc = S.build(ctx, rng); return sc.announce === 'nextLever' && sc.next.length > 0; };
+    const h0 = hide(Math.random);
+    for (let k = 0; k < 3; k++) assert.equal(hide(Math.random), h0);
+    assert.equal(!!Live.heldAfterSpin(res, before, res.state), h0);
+    if (S.winOf(res.cue, res.events)) wins++;
+    s = lv.result.state;
+    if (lv.result.pendingStop) s = E.settleStop(A, 6, s, [0, 1, 2], Math.random).state;
+  }
+  assert.ok(wins > 10);
+});
+
+test('後告知の間は当たる前の見た目（通常・ハマり+1・昼）、次の spin で本当の状態に。秘密は出ない', () => {
+  const { before, lv } = untilAtStart();
+  const battle = !!lv.result.cue.battle;
+  // 0.5 → 後告知（stop3 35 / nextLever 50 / battle 15）。バトルの決着で勝ったときは annRoll によらず後告知
+  const held = Live.heldAfterSpin(resOf(lv, 0.5), before, E.publicState(lv.result.state));
+  assert.ok(held, '後告知になるはず');
+  const o = Live.liveSummary(row({ live: held }), lv.result.state);
+  assert.equal(o.status, 'normal');
+  assert.equal(o.sinceHit, (before.sinceHit | 0) + 1);
+  assert.equal(o.stage, 'day');
+  noSecrets(o);
+  // 次の spin（当たりを告知するレバー）で live は消える → 本当の状態
+  const next = E.lever(SPEC.MODELS.A, 6, lv.result.state, Math.random);
+  const held2 = Live.heldAfterSpin(resOf(next, 0.5), E.publicState(lv.result.state), E.publicState(next.result.state));
+  assert.equal(held2, null);
+  const o2 = Live.liveSummary(row({ live: held2 }), next.result.state);
+  assert.ok(['at'].includes(o2.status), o2.status);
+  noSecrets(o2);
+  // 告知がその場（annRoll 0.1 → stop3）なら隠さない（バトルの決着の勝ちは除く）
+  if (!battle) assert.equal(Live.heldAfterSpin(resOf(lv, 0.1), before, E.publicState(lv.result.state)), null);
+});
+
+test('live 列が壊れていても秘密は出ない', () => {
+  const o = Live.liveSummary(row({ live: { mode: 'zencho', zencho: { dest: 'at', left: 3 }, cd: { n: 2 }, stage: 'zencho' } }), st());
+  assert.equal(o.status, 'normal'); noSecrets(o);
+  assert.equal(Live.liveSummary(row({ live: [1, 2] }), st({ mode: 'cz', cz: { left: 2 } })).status, 'cz');
+});

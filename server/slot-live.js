@@ -4,6 +4,7 @@
 // 合図は中身のない ping（{ m: 台番号 }）だけ。受け取った画面が GET /api/slot/live を取り直す。
 const Engine = require('../js/slot-engine');
 const SPEC = require('../js/slot-spec');
+const Scenario = require('../js/slot-scenario');
 
 // フロントと同じ公開値（js/api.js）。環境変数で上書きできる
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://gwknnqceiozbmxrqjcae.supabase.co';
@@ -24,10 +25,26 @@ function spinNet(fresh, net, settledPayout, payout, bet) {
   return applyNet(fresh, net, (fresh ? 0 : int(settledPayout)) + int(payout) - int(bet));
 }
 
-// row = slot_state の行（data / 旧列 / net）＋ users の username・avatar ＋ ago（秒）。
+// 後告知（このゲームの当たりを次のレバーまで隠す）なら、一覧に出す「当たる前の見た目」の public state を返す（隠さないなら null）。
+// res = spin の応答（cue.annRoll 入り）、before = 回す前の public state。判定は画面（js/slot.js）と同じく Scenario.build の
+// announce === 'nextLever' && next あり。告知のタイミングは cue.annRoll だけで決まるので、build の rng によらない（テストで確認）。
+// 見た目も画面と同じ: 通常時なら回す前の state に stage 'day'・sinceHit+1、それ以外は新しい state のまま
+function heldAfterSpin(res, before, after) {
+  let hide = false;
+  try {
+    const sc = Scenario.build(Scenario.context(res, before), Math.random);
+    hide = sc.announce === 'nextLever' && sc.next.length > 0;
+  } catch (e) { hide = false; }
+  if (!hide) return null;
+  return before.mode === 'normal' ? Object.assign({}, before, { stage: 'day', sinceHit: int(before.sinceHit) + 1 }) : after;
+}
+
+// row = slot_state の行（data / 旧列 / net / live = 後告知の間の見た目）＋ users の username・avatar ＋ ago（秒）。
 // state = エンジンの state（stateFromRow 済み）
 function liveSummary(row, state) {
-  const p = Engine.publicState(state);
+  // 後告知の間は本人の画面と同じ「当たる前の見た目」（live）。次の spin で消える
+  const held = row.live && typeof row.live === 'object' && !Array.isArray(row.live) ? row.live : null;
+  const p = Engine.publicState(held ? Engine.fromData(held) : state);
   let status = 'normal';
   if (p.mode === 'cz') status = 'cz';
   else if (p.mode === 'decide' || p.mode === 'at') status = 'at';
@@ -86,4 +103,4 @@ function createPinger(opts) {
 const disabled = !!process.env.NODE_TEST_CONTEXT || process.env.SLOT_LIVE_PING === '0';
 const ping = disabled ? () => Promise.resolve() : createPinger();
 
-module.exports = { liveSummary, applyNet, spinNet, SESSION_GAP_SEC, createPinger, ping, TOPIC, EVENT };
+module.exports = { liveSummary, heldAfterSpin, applyNet, spinNet, SESSION_GAP_SEC, createPinger, ping, TOPIC, EVENT };

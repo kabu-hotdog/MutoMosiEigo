@@ -383,8 +383,11 @@
     var atStart = findEv(ev, 'at_start');
     var kw = atStart && (atStart.kiwami || atStart.freeze) ? (atStart.freeze ? 'freeze' : 'at') : null;
     var timing;
+    // 告知のタイミングの乱数はサーバーが毎ゲーム引いた cue.annRoll（0〜1）を使う（後告知かどうかをサーバーも同じ計算で知り、
+    // 「いま打っている人」の一覧で告知前の当たりを出さないため）。無ければ（デモ・古い応答）rng。分布は同じ
+    var tr = typeof cue.annRoll === 'number' && cue.annRoll >= 0 && cue.annRoll < 1 ? function () { return cue.annRoll; } : rng;
     if (mode === 'cz' || mode === 'challenge' || mode === 'hikimodoshi') timing = 'stop3';   // PUSH の後にその場で告知
-    else timing = pickW([['stop3', 35], ['nextLever', 50], ['battle', cue.battle ? 15 : 0]], rng);   // 次ゲームのレバーオン寄り
+    else timing = pickW([['stop3', 35], ['nextLever', 50], ['battle', cue.battle ? 15 : 0]], tr);   // 次ゲームのレバーオン寄り
     out.announce = timing;
     out.timing = timing;
     // フリーズ（極）: レバーが効かなくなる → 暗転 → 逆回転
