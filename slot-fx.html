@@ -13,9 +13,10 @@
   .fx-head a{color:var(--teal);white-space:nowrap}
   .fx-head .fx-title{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .fx-head .appshell-name{flex:none}
-  .fx-wrap{display:grid;grid-template-columns:1fr;gap:14px}
+  .fx-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .fx-wrap>*{min-width:0}
   @media (min-width:1000px){.fx-wrap{grid-template-columns:440px minmax(0,1fr);align-items:start}.fx-wrap>.fx-stage{position:sticky;top:64px}}
-  .fx-stage .cab{width:100%;max-width:440px;box-sizing:border-box}
+  .fx-stage .cab{max-width:440px;box-sizing:border-box}
   .fx-ctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;font-size:.85rem}
   .fx-ctl select{max-width:9em}
   .fx-now{min-height:1.4em;font-size:.85rem;color:var(--muted);margin:4px 0}
