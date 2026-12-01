@@ -121,7 +121,7 @@
     }
     lcd.classList.toggle('bonus', mode === 'challenge' && !!(st.challenge && st.challenge.bonus));
     ceiling(mode === 'normal' && !battle ? st.sinceHit | 0 : -1, opts.ceiling | 0);
-    if (at && mode !== 'challenge' && opts.endingGain && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
+    if (at && mode !== 'challenge' && opts.endingGain && !st.endingShown && st.atGain >= opts.endingGain - 600) sub += ' ／ ENDING まで ' + Math.max(0, opts.endingGain - st.atGain) + '枚';
     if (mode !== 'challenge') meterColors = [];
     $('#lcd-label').textContent = label;
     $('#lcd-msg').innerHTML = msg;

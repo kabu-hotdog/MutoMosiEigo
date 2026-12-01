@@ -16,7 +16,7 @@ fetch('/api/site-status').then(r => r.json()).then(d => {
     if (custom) { _token = custom; return _token; }
     try {
       if (!window.supabase) return null;
-      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const client = (window.__mutoSb || (window.__mutoSb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))); // ページ全体で1つだけ作って使い回す
       const { data: { session } } = await client.auth.getSession();
       _token = session?.access_token || null;
     } catch (e) {}

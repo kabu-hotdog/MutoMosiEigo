@@ -21,7 +21,7 @@
     return { mode: 'normal', sinceHit: 0, stage: 'day', zencho: null, cz: null, decide: null,
              atLeft: 0, challenge: null, kiwami: false, atGain: 0, atSets: 0, pending: null, forceReversal: false,
              hiki: null, forceHiki: false, forceRetry: false, forceExtend: false, everKiwami: false,
-             replay: false };
+             replay: false, promo: null, cd: null, endingShown: false };
   }
 
   function inAT(mode) { return AT_MODES.indexOf(mode) >= 0; }
@@ -36,13 +36,14 @@
 
   // 小役を1つ引く。force が小役名ならそれを返す（rng は消費しない）
   // atMode = AT 中（decide/at/challenge）。AT 中は押し順ベルが atBell、極なら atBellKiwami に上がる（その分ハズレが減る）
-  function drawKoyaku(m, s, rng, force, atMode, kiwami) {
+  // battle = バトルのゲーム（前兆バトル・昇格バトル）。チャンス目が battleChanceMult 倍（その分ハズレが減る）
+  function drawKoyaku(m, s, rng, force, atMode, kiwami, battle) {
     if (force && KOYAKU.indexOf(force) >= 0) return force;
     var r = rng();
     var bell = m.bell;
     if (atMode && m.atBell) bell = kiwami && m.atBellKiwami ? m.atBellKiwami : m.atBell;
     var table = [['replay', m.replay], ['bell', bell], ['cherry', m.cherry[s]],
-                 ['watermelon', m.watermelon[s]], ['chance', m.chance[s]]];
+                 ['watermelon', m.watermelon[s]], ['chance', m.chance[s] * (battle && m.battleChanceMult ? m.battleChanceMult : 1)]];
     for (var i = 0; i < table.length; i++) {
       if (r < table[i][1]) return table[i][0];
       r -= table[i][1];
@@ -121,6 +122,14 @@
     };
   }
 
+  // 画面に渡すバトルの 1 ゲーム分（長さ・残り・勝敗は入れない）
+  function battleCue(t) {
+    return { exchanges: t.exchanges, after: t.after,
+             hp: { me: t.next.me, meMax: t.next.meMax, en: t.next.en, enMax: t.next.enMax },
+             allies: t.allies || [], joins: t.joins || [], gauge: t.gauge | 0, enemyCharge: !!t.enemyCharge,
+             combo: t.combo | 0, phase: t.phase || 'early' };
+  }
+
   // 上乗せの G 数を引く。[G, 重み] の表。0G（なし）は最後に並べる（rng が大きいほど「なし」）
   function drawUwanose(table, rng) {
     var items = table.filter(function (x) { return x[0] !== 0; }).concat(table.filter(function (x) { return x[0] === 0; }));
@@ -139,11 +148,14 @@
   }
 
   // AT 開始（前兆の決着・CZ 成功・天井の共通処理）
-  function startAT(model, st, events, freeze, ceiling) {
-    st.sinceHit = 0; st.atGain = 0; st.atSets = 0;
+  function startAT(model, st, events, freeze, ceiling, rng) {
+    st.sinceHit = 0; st.atGain = 0; st.atSets = 0; st.endingShown = false;
     st.zencho = null; st.cz = null; st.challenge = null; st.atLeft = 0; st.stage = 'day';
     if (freeze && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'freeze' });
-    st.kiwami = !!(st.kiwami || freeze);
+    // 天井の AT は ceilingKiwami（50%）で極（結果なので rng で引く）
+    var ceilKw = !!(ceiling && rng && rng() < (model.ceilingKiwami || 0));
+    if (ceilKw && !st.kiwami) events.push({ type: 'kiwami_up', reason: 'ceiling' });
+    st.kiwami = !!(st.kiwami || freeze || ceilKw);
     startDecide(model, st);
     st.atSets = 1;
     events.push({ type: 'at_start', kiwami: st.kiwami, freeze: !!freeze, ceiling: !!ceiling });
@@ -152,7 +164,7 @@
   // AT 終了。state を normal に戻す（pending はそのゲームのベル精算のため残す）
   function endAT(setting, st, events, rng, ending) {
     // kiwami = 終わったときに極か、everKiwami = この一連の AT で一度でも極になったか（引き戻しで解除されても true）
-    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!ending,
+    events.push({ type: 'at_end', sets: st.atSets, gain: st.atGain, kiwami: st.kiwami, everKiwami: !!(st.everKiwami || st.kiwami), ending: !!(ending || st.endingShown),
                   endScreen: Suggest.endScreen(setting, rng), trophy: Suggest.trophy(setting, rng) });
     var pending = st.pending, replay = st.replay;
     var fresh = initialState();
@@ -234,10 +246,19 @@
     var hk = mode === 'hikimodoshi' ? st.hiki : null;
     var hikiWinGame = !!hk && hk.win && hk.left - 1 === hk.winLeft;
     var forcedKoyaku = !!force && KOYAKU.indexOf(force) >= 0;
+    // バトルのゲームか（小役を引く前に決まっている = 結果の乱数 rng だけで決まる）。前兆バトルの長さは台本（rng）で決まる。
+    // 長さのない古い前兆（DB に残っているもの）はここで rng で引く（残り G 以下）
+    var zb = mode === 'zencho' && st.zencho && st.zencho.battle ? st.zencho : null;
+    if (zb && typeof zb.battleLen !== 'number') zb.battleLen = Math.max(1, Math.min(Script.battleLength(rng, 3), zb.left | 0));
+    var battleGame = !!(zb && zb.left - 1 < zb.battleLen) || (mode === 'at' && !!st.promo && st.promo.total > 0);
     var koyaku = czNew && !forcedKoyaku ? drawKoyakuCz(model, s, rng, czWinGame)
       : hk && !forcedKoyaku ? drawKoyakuZone(model, s, rng, hikiWinGame, hikiP)
-      : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami);
-    var truth = false, decideG = 0, push = false, battleZ = null;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
+      : drawKoyaku(model, s, rng, force, inAT(mode), st.kiwami, battleGame);
+    // バトル中のチャンス目は仲間の参戦専用（AT/CZ の抽選・上乗せ・極昇格・新しいバトルはない。払い出しはふつう）
+    var battleChance = battleGame && koyaku === 'chance';
+    var truth = false, decideG = 0, push = false, battleZ = null;
+    // AT 本編の昇格バトル: promoZ = このゲームで攻防を出すバトル、promoFinal = 決着ゲーム、promoOne = 1G の決戦（このゲームで始まって決着）
+    var promoZ = null, promoFinal = false, promoOne = false;  // 熱さの材料（真実・決定フェーズの上乗せ・PUSH を出すゲームか）
     // 継続チャレンジ中、このゲームの7が2個未満ならチャンス目(7-7-BAR)は出せない（7が数と合わなくなる）のでハズレにする
     if (mode === 'challenge' && koyaku === 'chance' && st.challenge &&
         (st.challenge.script[playedOf(st.challenge)] | 0) < 2) koyaku = 'miss';
@@ -290,7 +311,7 @@
       }
       if (!dest && rng() < model.fakeZencho) dest = 'fake';
       if (st.sinceHit >= model.ceiling) {
-        startAT(model, st, events, false, true);           // 天井は前兆を経ずに AT
+        startAT(model, st, events, false, true, rng);           // 天井は前兆を経ずに AT
       } else {
         // 液晶ステージ: 天井の 80% を超えたら night 固定。それ以外の移り変わりは下（6.）で fxRng で引く
         if (st.sinceHit > model.ceiling * 0.8) st.stage = 'night';
@@ -303,16 +324,13 @@
       st.sinceHit += 1;
       z.left -= 1;
       if (z.left <= z.stageAt) st.stage = 'zencho';
-      // バトルの準備は「最長 6G のバトルが始まりうる最初のゲーム」（残り 5 以下）に fxRng を 1 回だけ引いて決める:
-      // 長さ 3〜6G・敵の強さ・バトルの展開用の乱数（z.bseed から作る専用の乱数）。fxRng を引く回数は
-      // 1 前兆あたり 1 回（従来の敵の抽選と同じ）なので、その後の演出の乱数の並びは変わらない
-      if (z.battle && typeof z.battleLen !== 'number' && z.left <= 5) {
-        var bu = fxRng();
-        z.battleLen = Math.min(Math.max(1, z.left + 1), 3 + Math.floor(bu * 4));
-        z.bseed = Math.floor(bu * 4294967296) | 0;
-        z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[(z.dest === 'at' || z.dest === 'cz') ? 'win' : 'lose'], battleRng(z));
-      }
+      // バトルの長さ（battleLen・3〜20G）は台本（rng）で決まっている。バトルの最初のゲームで fxRng を 1 回だけ引いて
+      // 敵の強さ・展開用の乱数の種（z.bseed から作る専用の乱数）を決める（1 前兆あたり 1 回）
       if (z.battle && typeof z.battleLen === 'number' && z.left < z.battleLen) {
+        if (typeof z.bseed !== 'number') {
+          z.bseed = Math.floor(fxRng() * 4294967296) | 0;
+          z.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[(z.dest === 'at' || z.dest === 'cz') ? 'win' : 'lose'], battleRng(z));
+        }
         cue.battle = z.battleLen - Math.max(0, z.left);   // バトルの何ゲーム目か（1..）。長さは出さない
         if (z.left <= 0) cue.battleFinal = true;           // 決着ゲームだけ
         battleZ = z;
@@ -328,7 +346,7 @@
           // 前兆中に天井へ届いていたら、決着で天井 AT
           truth = true;
           cue.reveal = 'at';
-          startAT(model, st, events, false, true);
+          startAT(model, st, events, false, true, rng);
         } else if (z.dest === 'cz') {
           cue.reveal = 'cz';
           st.zencho = null; st.stage = 'day';
@@ -382,11 +400,34 @@
       }
     } else if (mode === 'at') {
       st.atLeft -= 1;
-      var u = model.atUwanose[koyaku];
+      var u = battleChance ? null : model.atUwanose[koyaku];
       if (u && rng() < u[0]) { st.atLeft += u[1]; events.push({ type: 'uwanose', games: u[1], phase: 'at' }); truth = true; }
-      if (koyaku === 'chance' && !st.kiwami && rng() < model.kiwamiOnChance[s]) {
-        st.kiwami = true; truth = true;
-        events.push({ type: 'kiwami_up', reason: 'chance' });
+      // チャンス目からの極昇格は「昇格バトル」で見せる。勝敗（= 極になるか）と長さはチャンス目のゲームで rng で決め（確率は従来の
+      // kiwamiOnChance のまま）、次のゲームから L G（5〜20・残り G 以下）のバトル、決着ゲームで極に昇格（kiwami_up reason battle）
+      // か promo_lose。残り 3G 未満ならそのゲームで 1G の決戦。バトル中のチャンス目（battleChanceMult 倍）は仲間の参戦専用:
+      // 新しいバトル・上乗せ・極昇格の抽選はしない。
+      // 熱さの真実は バトル中 = 勝敗
+      var pr = st.promo && st.promo.total > 0 ? st.promo : null;
+      if (pr) {
+        pr.left -= 1;
+        promoZ = pr; truth = pr.win;
+        if (pr.left <= 0 || st.atLeft <= 0) promoFinal = true;   // AT 本編が先に終わるならこのゲームで決着
+      } else if (koyaku === 'chance' && !st.kiwami) {
+        var pwin = rng() < model.kiwamiOnChance[s];
+        if (st.atLeft < 3) {
+          promoZ = { left: 0, total: 1, win: pwin }; promoFinal = true; promoOne = true; truth = pwin;
+        } else {
+          // 長さは結果の乱数（rng）で引く: 極になるゲーム（= 極のベル確率に変わるゲーム）が決まるので結果の一部。
+          // 敵・展開の乱数の種は下で fxRng から決める
+          st.promo = { left: 0, total: 0, win: pwin, len: Math.min(st.atLeft, Script.battleLength(rng, 5)) };
+          cue.promoStart = true;
+          truth = truth || pwin;
+        }
+      }
+      if (promoFinal) {
+        st.promo = null;
+        if (promoZ.win) { st.kiwami = true; events.push({ type: 'kiwami_up', reason: 'battle' }); }
+        else events.push({ type: 'promo_lose' });
       }
       if (st.atLeft <= 0) {
         st.atLeft = 0;
@@ -468,11 +509,11 @@
       cue.surpriseNavi = true;
     }
 
-    // 4. エンディング
-    if (inAT(st.mode) && st.atGain >= model.endingGain) {
+    // 4. エンディング（演出だけ: 一連の AT で 1 回、差枚が endingGain に届いたら見せる。AT はそのまま続く）
+    if (inAT(st.mode) && !st.endingShown && st.atGain >= model.endingGain) {
+      st.endingShown = true;
       events.push({ type: 'ending' });
-      cue.reveal = 'ending';
-      endAT(setting, st, events, rng, true);
+      if (!cue.reveal) cue.reveal = 'ending';
     }
 
     // 5. 熱さ（見た目だけ。結果はすべて決まった後に fxRng で引く）。場面は このゲーム開始時の mode
@@ -500,9 +541,35 @@
       var bt = Battle.turn(battleZ.bs, { win: truth, gamesLeftIncludingThis: Math.max(0, battleZ.left) + 1,
                                          koyaku: koyaku, heat: cue.heat }, brng);
       battleZ.bs = bt.next;
-      cue.battleTurn = { exchanges: bt.exchanges, after: bt.after,
-                         hp: { me: bt.next.me, meMax: bt.next.meMax, en: bt.next.en, enMax: bt.next.enMax } };
+      cue.battleTurn = battleCue(bt);
     }                 // 前兆の決着・CZ と継続チャレンジの最終ゲーム
+
+    // 昇格バトルの準備（fxRng を 1 回だけ）: 展開用の乱数の種・敵の強さ（勝つバトルほど弱い敵）
+    var promoSetup = function (p, L) {
+      p.total = L; p.left = L;
+      delete p.len;
+      p.bseed = Math.floor(fxRng() * 4294967296) | 0;
+      p.enemy = 1 + pickWeighted(SPEC.HEAT.enemy[p.win ? 'win' : 'lose'], battleRng(p));
+      p.bs = null;
+    };
+    if (st.promo && st.promo.total === 0) {
+      if (st.mode === 'at') promoSetup(st.promo, st.promo.len);
+      else { st.promo = null; delete cue.promoStart; }    // 同じゲームで AT が終わった（エンディング）
+    }
+    if (promoOne) { promoSetup(promoZ, 1); promoZ.left = 0; }
+    // 昇格バトルの攻防（SlotBattle。勝敗 = promo.win、決着ゲームでちょうど KO。エンディングで途中終了したら出さない）
+    if (promoZ && Battle && (promoFinal || st.mode === 'at')) {
+      var prng = battleRng(promoZ);
+      if (!promoZ.bs) promoZ.bs = Battle.start(promoZ.enemy, prng);
+      var pt = Battle.turn(promoZ.bs, { win: promoZ.win, gamesLeftIncludingThis: promoFinal ? 1 : promoZ.left + 1,
+                                        koyaku: koyaku, heat: cue.heat }, prng);
+      promoZ.bs = pt.next;
+      cue.promoBattle = true;
+      cue.battle = promoZ.total - promoZ.left;
+      if (promoFinal) cue.battleFinal = true;
+      cue.enemy = promoZ.enemy;
+      cue.battleTurn = battleCue(pt);
+    }
 
     // 6. 液晶ステージの移り変わり（見た目だけの示唆。結果が全部決まった後に fxRng で引く）。
     // 通常時・前兆中（前兆ステージに入る前）に、本物の前兆（行き先 AT/CZ）やこのゲームの当選なら上がりやすく、
@@ -519,6 +586,26 @@
         var T = SPEC.STAGE_MOVE[real ? 'hit' : 'miss'], si = STAGES.indexOf(st.stage), sr = fxRng();
         if (sr < T.up) { if (si < STAGES.length - 1) { st.stage = STAGES[si + 1]; cue.stageChange = 'up'; } }
         else if (sr < T.up + T.down && si > 0) { st.stage = 'day'; cue.stageChange = 'down'; }
+      }
+    }
+
+    // 7. 先読みカウントダウン（見た目だけ。結果が全部決まった後に fxRng で引く）。cue.countdown = N..0（毎ゲーム 1 ずつ減る）。
+    // 本物の前兆（行き先 at/cz）で残り G が 3〜5 のゲームに COUNTDOWN.hit の割合で N = 残り G で始める → 0 は前兆の決着ゲーム。
+    // 通常時は COUNTDOWN.miss の割合で N（len の重み）で始める（ガセ: 0 は普通のゲーム）。ガセ前兆の中では始めない。
+    // 秘密（st.cd = { n }）は publicState で消す。AT/CZ などに移ったら（0 に届かなくても）そこで消す
+    if (st.cd) {
+      st.cd.n -= 1;
+      if (st.cd.n <= 0) { cue.countdown = 0; st.cd = null; }
+      else if (st.mode !== 'normal' && st.mode !== 'zencho') st.cd = null;
+      else cue.countdown = st.cd.n;
+    } else if (SPEC.COUNTDOWN && (mode === 'normal' || mode === 'zencho') && !cue.reveal) {
+      var CD = SPEC.COUNTDOWN;
+      if (st.mode === 'zencho' && (st.zencho.dest === 'at' || st.zencho.dest === 'cz')) {
+        var zl = st.zencho.left;
+        if (CD.hit[zl] && fxRng() < CD.hit[zl]) { st.cd = { n: zl }; cue.countdown = zl; }
+      } else if (st.mode === 'normal' && fxRng() < CD.miss) {
+        var cn = CD.len[pickWeighted(CD.len.map(function (x) { return x[1]; }), fxRng)][0];
+        st.cd = { n: cn }; cue.countdown = cn;
       }
     }
 
@@ -545,9 +632,9 @@
     // そのベルのゲームで AT が終わった場合は at_end 済みなので、払い出しは差枚に入らない（少なめに数えるのは許容）
     if (startedInAT && countsGain(st.mode)) {
       st.atGain += payout;
-      if (inAT(st.mode) && st.atGain >= model.endingGain) {
+      if (inAT(st.mode) && !st.endingShown && st.atGain >= model.endingGain) {
+        st.endingShown = true;
         events.push({ type: 'ending' });
-        endAT(setting, st, events, rng, true);
       }
     }
     return { payout: payout, correct: correct, events: events, state: st };
@@ -567,6 +654,8 @@
     var p = clone(state);
     if (p.mode === 'zencho') p.mode = 'normal';
     p.zencho = null;
+    delete p.cd;                                           // 先読みカウントダウン（画面は cue.countdown だけ）
+    delete p.promo;                                        // 昇格バトルの勝敗・長さ（画面は cue だけ）
     delete p.forceReversal;
     delete p.forceHiki;
     delete p.forceRetry;
@@ -617,8 +706,19 @@
     st.forceExtend = data.forceExtend === true;
     st.everKiwami = data.everKiwami === true || st.kiwami;
     st.replay = data.replay === true;
+    st.endingShown = data.endingShown === true;
     var h = obj(data.hiki);
     st.hiki = h && typeof h.left === 'number' && typeof h.win === 'boolean' && typeof h.winLeft === 'number' ? h : null;
+    // 昇格バトル（AT 本編だけ）
+    var pm = obj(data.promo), pbs = pm && obj(pm.bs);
+    var isN = function (v) { return typeof v === 'number' && isFinite(v); };
+    if (pbs && !['me', 'meMax', 'en', 'enMax'].every(function (k) { return isN(pbs[k]); })) pbs = null;
+    st.promo = st.mode === 'at' && pm && typeof pm.win === 'boolean' && isN(pm.total) && pm.total >= 1 &&
+      isN(pm.left) && pm.left >= 0 && pm.left <= pm.total && [1, 2, 3].indexOf(pm.enemy) >= 0 && isN(pm.bseed)
+      ? { left: pm.left, total: pm.total, win: pm.win, bseed: pm.bseed, enemy: pm.enemy, bs: pbs } : null;
+    // 先読みカウントダウン（通常時・前兆中だけ）
+    var cd = obj(data.cd);
+    st.cd = (st.mode === 'normal' || st.mode === 'zencho') && cd && [1, 2, 3, 4, 5].indexOf(cd.n) >= 0 ? { n: cd.n } : null;
     // mode に必要な中身がなければ normal に戻す
     var need = { zencho: 'zencho', cz: 'cz', decide: 'decide', challenge: 'challenge', hikimodoshi: 'hiki' }[st.mode];
     if (need && !st[need]) { st.mode = 'normal'; st.stage = 'day'; }

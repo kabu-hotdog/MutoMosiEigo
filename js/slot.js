@@ -105,9 +105,11 @@
           return { payout: r.payout, correct: r.correct, order: want, medals: medals, events: r.events, state: Engine.publicState(r.state), stats: st };
         });
       },
-      rescue: function () { medals = 30; save(); return Promise.resolve({ medals: medals }); },
+      rescue: function () { medals = 100; save(); return Promise.resolve({ medals: medals }); },
       // デモ専用: メダル補充（+1000）
-      refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); }
+      refill: function () { medals += 1000; save(); return Promise.resolve({ medals: medals }); },
+      // デモ専用: 8台の設定だけを引き直す（メダル・台の状態はそのまま）
+      reroll: function () { settings = Engine.pickSettings(SPEC.MACHINES.length, Math.random); save(); return Promise.resolve(settings); }
     };
   }
   var backend = DEMO ? demoBackend() : serverBackend();
@@ -193,6 +195,10 @@
   // 飛んでいる途中の「+N」は次のレバーでも打ち切らない（着いたら足す。レバーの −3 はその上に重ねる）。
   // 合わせ込み（reconcile）は飛んでいる分（p.n）を見込んで、全部着いたときにサーバーの値になるようにする（表示が跳ねない）
   var serverMedals = 0, pops = [];
+  // 「今回」（sessionGain）はサーバーの差枚（slot_state.net。この台で打ち始めてから・3 分空いたら 0 から）と同じ値。
+  // serverNet = サーバーの最新の差枚（デモは null = 画面だけで数える）。reconcile でメダルと一緒に合わせる。
+  // lastSpinMs = 前回 spin の時刻（3 分空いたらサーバーが 0 から数え直すので、レバーの時点で画面も 0 にする）
+  var serverNet = null, lastSpinMs = 0, NET_GAP_MS = 180 * 1000;
   function addPayout(n, where) {
     if (!(n > 0)) return null;
     var p = { landed: false, n: n };
@@ -214,9 +220,11 @@
   function reconcile(server) {
     if (server == null) return;
     var d = server - medalsAll();
-    if (!d) return;
-    medals += d; sessionGain += d;
-    renderBar();
+    var before = sessionGain;
+    if (d) medals += d;
+    if (serverNet != null) sessionGain = serverNet - inFlight();   // 飛んでいる「+N」が着いたらサーバーの差枚になる
+    else sessionGain += d;
+    if (d || sessionGain !== before) renderBar();
   }
   // レバーの −3: 数えている途中でも、表示と行き先をその場で 3 減らす（View.shift）
   // このゲームの BET: 前のゲームがリプレイなら 0（無料の1回転・state.replay）
@@ -228,11 +236,18 @@
     View.shift($('#bar-at'), -bet, fmtGain);
     renderBar();
   }
+  // レバーがガコンと下がってバネで戻る（見た目だけ。音はレバーの音）
+  function pullAnim() {
+    var lv = $('#lever'); if (!lv) return;
+    lv.classList.remove('pulled'); void lv.offsetWidth; lv.classList.add('pulled');
+    clearTimeout(pullAnim.t); pullAnim.t = setTimeout(function () { lv.classList.remove('pulled'); }, 450 / (window.slotSpeed || 1));
+  }
   // REPLAY ランプ（レバーの上）: 次のゲームが無料のあいだ点く
   function replayLamp(on) { var l = $('#replay-lamp'); if (l) l.classList.toggle('on', !!on); }
   var busy = false, game = null, premiumNext = false;
   // shown = 液晶とバーに見せている state。後告知（次ゲームのレバーで告知）の間は、当たる前の見た目のまま
   var shown = state, pendingNext = null, heldStats = null, curBgm = null;
+  var battleBgm = false, lastCue = null;   // 前兆バトルの途中（決着のゲームの後まで）: バトルの BGM（js/slot-audio.js bgm_battle）
   // 後告知の保存（台ごと・sessionStorage）。ホールへ戻ったり再読み込みしても、次のレバーまで当たりを隠し、そこで告知する。
   //   { next: 告知のステップ, shown: 見せている state, shownStats: 見せている台データ, stats: 告知後の台データ, real: 本当の state }
   //   real が今の state と違えば（別の端末で回した等）捨てる
@@ -252,7 +267,7 @@
     return h;
   }
   var stopBtns = Array.prototype.slice.call(document.querySelectorAll('.stop'));
-  function setStopsEnabled() { stopBtns.forEach(function (b, i) { b.disabled = !game || game.pressed[i] || game.holding; }); }
+  function setStopsEnabled() { stopBtns.forEach(function (b, i) { b.disabled = !game || game.pressed[i] || game.holding || !!game.autoSeq || !!(game.spinBtn && game.spun[i]); }); }
   function sameOrder(a, b) { return !!a && !!b && a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
 
   function fmtMedals(v) { return v.toLocaleString(); }
@@ -304,6 +319,9 @@
   // block: true の演出（止まらない・遅れ）だけは見せ終わるまでリールを止めない（熱い合図）
   function stopReel(i) {
     var g = game;
+    if (g && g.spinBtn) { spinPress(g, i); return; }            // 回転ボタン（演出）: 押したリールが回り始める
+    if (g && g.autoSeq && !g.seqCall) return;                    // 回転ボタンの後の自動停止の途中は押せない
+    if (g && g.merge && !g.merging) { mergeStop(g); return; }   // 停止ボタンの合体（演出）: どれを押しても 3 リールが続けて止まる
     if (!g || g.pressed[i] || g.holding) return;
     g.pressed[i] = true;
     var nth = ++g.nPressed;
@@ -321,9 +339,56 @@
       if (lk.length) lockAfterStop(g, lk);
     }, function (e) { g.holding = false; g.err = e; g.done(); });
   }
+  // 停止ボタンの合体: 左→中→右（まだのもの）を順に止める。停止の演出（block / lock）は 1 本ずつ待つ。押し順ベル（/stop を使うゲーム）では出さない
+  async function mergeStop(g) {
+    if (g.merging) return;
+    g.merging = true;
+    try {
+      for (var r = 0; r < 3; r++) {
+        while (game === g && g.holding) await sleep(30);
+        if (game !== g) return;
+        if (g.pressed[r]) continue;
+        stopReel(r);
+        await sleep(110);
+      }
+    } finally { g.merging = false; }
+  }
+  // 回転ボタン（演出・仕様 §15-B3）: レバーで結果（spin）は済んでいる。リールは止まって見え、停止ボタンは「回転」。
+  // 押したリール（J/K/L・オートも同じ）から回り始め、3 本とも回ったら 左→中→右 で自動で止まる（停止の演出は 1 本ずつ待つ）。
+  // 押し順ベル（ナビ・/stop を待つゲーム）では使わない（mergeOk と同じ条件）
+  var SPIN_LABEL = '回転';
+  function spinStart(g) {
+    g.spinBtn = true; g.spun = [false, false, false];
+    strips.forEach(function (el) { el.classList.remove('spinning'); });
+    stopBtns.forEach(function (b) { b._label = b.textContent; b.textContent = SPIN_LABEL; b.classList.add('spin-mode'); });
+  }
+  function spinLabels() { stopBtns.forEach(function (b) { if (b._label != null) b.textContent = b._label; b._label = null; b.classList.remove('spin-mode'); }); }
+  function spinPress(g, i) {
+    if (g.spun[i] || g.holding) return;
+    g.spun[i] = true;
+    strips[i].classList.add('spinning');
+    stopBtns[i].textContent = '';
+    Audio.play('lever', { volume: 0.6 });
+    if (g.spun.every(Boolean)) {
+      g.spinBtn = false; g.autoSeq = true; spinLabels(); setStopsEnabled();
+      (async function () {
+        await sleep(600);
+        for (var r = 0; r < 3; r++) {
+          while (game === g && g.holding) await sleep(30);
+          if (game !== g) return;
+          if (g.pressed[r]) continue;
+          g.seqCall = true; try { stopReel(r); } finally { g.seqCall = false; }
+          await sleep(260);
+        }
+        g.autoSeq = false;
+        if (game === g) setStopsEnabled();
+      })();
+    } else setStopsEnabled();
+  }
   // lock のステップ（バトルの攻防）: リールは止めたうえで、見せ終わるまで停止ボタンを押せない（オートも待つ）
   function lockAfterStop(g, lk) {
-    if (game !== g || g.order.length >= 3) { Stage.playAll(lk); return; }   // 最後の停止なら待たない（全停止後に hpDone で待つ）
+    // 最後の停止なら待たない（全停止後に hpDone で待つ）。順番待ちにすぐ全部入れる（hpDone が最後の攻防まで待てるように）
+    if (game !== g || g.order.length >= 3) { lk.forEach(function (x) { Stage.play(x); }); return; }
     g.holding = true; setStopsEnabled();
     Stage.playAll(lk).then(function () { g.holding = false; if (game === g) setStopsEnabled(); });
   }
@@ -334,7 +399,8 @@
   }
   function stopReelInner(g, i, nth) {
     if (!(g.sc && g.sc.silent && g.sc.silent.indexOf(nth) >= 0))            // 無音停止（違和感の演出）
-      Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop'); // レア小役は第1停止の音が変わる
+      Audio.play(nth === 1 && g.special ? 'reel_stop_special' : 'reel_stop', g.highStop === nth ? { pitch: 4 } : undefined); // レア小役は第1停止の音が変わる・高い停止音（演出）
+
     g.stopped[i] = true; g.order.push(i);
     if (!g.bell) { g.pos[i] = g.stops[i]; setStop(i, g.pos[i]); }
     else if (g.order.length < 3) { g.pos[i] = Reels.bellNext(g.pos, i, rng, { sevens: g.sevens }); setStop(i, g.pos[i]); }
@@ -375,6 +441,7 @@
     }
     if (r.correct && !g.optimistic) Audio.play('bell');
     serverMedals = r.medals;
+    if (typeof r.net === 'number') serverNet = r.net;
     if (!g.optimistic) addPayout(r.payout, { line: Reels.judge(g.pos).line, koyaku: r.correct ? 'bell' : 'miss' });
     else if (!r.correct) {                              // 先に 8 枚を足したが外れだった（1 枚）
       if (g.optPop && !g.optPop.landed) g.optPop.n = r.payout | 0;
@@ -390,16 +457,18 @@
     if (medalsAll() < bet) { setAuto(false); noMedals(); return; }
     busy = true;
     $('#lever').disabled = true;
+    pullAnim();
     var my = gen, stale = function () { return my !== gen; }; // ログアウト等で世代が変わったら結果を捨てる
     var before = state;
     // 画面に見えているステージ（後告知の間は当たる前の見た目 = 昼のことがある）。ステージ移動はここから見せる
     var shownStage = shown && shown.mode === 'normal' ? (shown.stage || 'day') : null;
-    View.winLine(-1); View.setHint(''); View.navi(null); Stage.reset();
+    View.winLine(-1); View.setHint(''); View.navi(null); Stage.reset(); spinLabels();
     // レバー: リールと音はすぐ（応答を待たない）。後告知があるゲームはその演出が無音スタートなので鳴らさない
     spinAll();
     if (!pendingNext) Audio.play('lever');
     // 3 枚はレバーを押した時点で減らす（応答を待たない。回せなかったら戻す）
     reconcile(serverMedals);
+    if (serverNet != null && lastSpinMs && Date.now() - lastSpinMs > NET_GAP_MS) { serverNet = 0; sessionGain = 0 - inFlight(); }
     betNow(bet);
     replayLamp(false);
     var started = Date.now(), res;
@@ -431,10 +500,15 @@
         x.from = shownStage;
         return x.from !== x.to;                        // 見えているステージと同じなら移動は見せない
       });
+      if (typeof res.net === 'number') { serverNet = res.net; lastSpinMs = Date.now(); }
       serverMedals = res.medals;                       // 3 枚を引き、このゲームの払い出し（押し順ベルは /stop で）と前回の精算を足した値
       if (res.settledPayout) addPayout(res.settledPayout, { label: '前回のベル' });
       if (cue.enemy) enemy = ENEMIES[cue.enemy] || enemy;
       if (!cue.battle) Stage.endBattle();               // バトルが終わったら HP バーを片付ける（バトル中はゲームをまたいで残す）
+      // 前兆バトルの BGM（決着のゲームの間も鳴らし、ゲームの終わりの updateBgm で戻す）。昇格バトルは AT の曲のまま
+      battleBgm = !!(cue.battle && !cue.promoBattle && cue.battleTurn);
+      if (battleBgm && curBgm !== 'bgm_battle') { curBgm = 'bgm_battle'; Audio.bgm(curBgm); }
+      if (cue.battle === 1) allyPick = null;             // 仲間（ホールの他の人）の顔ぶれはバトルごとに選び直す
       // 前のゲームの後告知（次ゲームのレバーで告知）を先に見せ、液晶・台データを本当の state に戻す
       if (pendingNext) {
         await revealPending();
@@ -450,14 +524,23 @@
         View.setHint('<span class="hint">前回の押し順ベルを精算 +' + res.settledPayout + '枚</span>');
       }
       await sleep(Math.max(0, 300 - (Date.now() - started)));
+      // 停止ボタンの合体は押し順ベル（ナビ・/stop を待つゲーム）では見せない（シナリオも小役 bell には出さない）
+      var mergeOk = !res.pendingStop && !res.navi && res.koyaku !== 'bell';
+      if (!mergeOk) sc.lever = sc.lever.filter(function (x) { return x.type !== 'stopMerge' && x.type !== 'spinButtons'; });
       // レバーの演出: 遅れスタート・フリーズ（block）だけ待ち、ほかは停止と並行して見せる
       await Stage.playAll(sc.lever.filter(function (x) { return x.block; }));
       if (stale()) return;
       Stage.background(sc.lever.filter(function (x) { return !x.block; }));
+      if (Stage.armReels) Stage.armReels(sc);   // 全部7・偽の 7 揃い・アバター揃い: 止まった瞬間にそのリールを化けさせる
       var g = makeGame(res, sc);
       g.sc = sc;
       useReach(g, sc, res);
       g.special = sc.stop1.some(function (x) { return x.type === 'rareSign'; });
+      var hs = sc.lever.filter(function (x) { return x.type === 'highStop'; })[0];
+      g.highStop = hs ? hs.reel | 0 : 0;
+      // 停止ボタンの合体（演出）: 押し順ベル（ナビ・/stop を待つゲーム）では使わない（シナリオも出さない）
+      g.merge = !g.bell && mergeOk && sc.lever.some(function (x) { return x.type === 'stopMerge'; });
+      if (!g.bell && !g.merge && mergeOk && sc.lever.some(function (x) { return x.type === 'spinButtons'; })) spinStart(g);
       await new Promise(function (resolve) {
         g.done = resolve; game = g;
         setStopsEnabled();
@@ -481,7 +564,7 @@
       var isEnding = function (x) { return x.type === 'ending'; };
       if (extra.some(isEnding) && !afterSteps.some(isEnding)) afterSteps.push({ type: 'ending', text: 'ENDING', sound: 'ending' });
       // メダルの表示は演出の後（先に増えると告知のネタバレになる。ナビどおりのベルの +8 だけは止めた時点で出す）
-      await Stage.hpDone(4000);                     // HP バトルの攻防（順番待ち）を見せ終わってから
+      await Stage.hpDone(15000);                     // HP バトルの攻防（順番待ち）を見せ終わってから
       if (afterSteps.length) {
         await Stage.bgDone(2500);                    // 第3停止の演出を見せ終わってから（全停止後の演出は順番に）
         Stage.cancelBg();
@@ -496,6 +579,7 @@
         saveHidden(MACHINE.id, { next: pendingNext, shown: shown, shownStats: mstats, stats: heldStats, real: stableStr(state) });
       } else shown = state;
       renderLcd(cue.battleFinal || (!cue.battleTurn && cue.battle === 4) || pendingNext ? null : cue);
+      lastCue = cue;
       renderBar(); updateBgm();
       // 表示をサーバーの値に合わせる（通常はすでに同じ）。「+N」が飛んでいる途中なら、着いてから合わせる
       reconcile(serverMedals);
@@ -517,7 +601,7 @@
     }
     if (stale()) return;
     if (medalsAll() < curBet()) noMedals();
-    if (auto()) setTimeout(pullLever, 250 / (window.slotSpeed || 1));
+    if (auto()) setTimeout(pullLever, 580 / (window.slotSpeed || 1)); // 次のゲームまで約0.58秒（1倍）
   }
   // 隠していた当たりを告知して、液晶・台データ・BGM を本当の state に戻す
   async function revealPending() {
@@ -541,6 +625,7 @@
   function updateBgm() {
     var zone = shown.mode === 'hikimodoshi';
     var name = View.inAT(shown.mode) || zone ? (shown.kiwami ? 'bgm_kiwami' : 'bgm_at') : null;
+    if (battleBgm && lastCue && !lastCue.battleFinal && !pendingNext) name = 'bgm_battle';   // バトルの途中のゲームはバトルの曲のまま
     if (Audio.bgmVolume) Audio.bgmVolume(zone ? 0.6 : 1);
     if (name !== curBgm) { curBgm = name; Audio.bgm(name); }
   }
@@ -551,10 +636,11 @@
     try {
       var order = g.res.navi || ORDERS[Math.floor(Math.random() * ORDERS.length)];
       for (var n = 0; n < 3; n++) {
-        await sleep(220);
+        await sleep(n === 0 ? 450 : 330); // 1倍のテンポ（レバーから約0.45秒、停止の間は約0.33秒）
         while (game === g && g.holding) await sleep(60); // 停止の演出の再生中は待つ
         if (game !== g || !auto()) return;
-        var next = order.filter(function (r) { return !g.pressed[r]; })[0];
+        while (game === g && g.autoSeq) await sleep(60);   // 回転ボタンの後の自動停止は待つ
+        var next = order.filter(function (r) { return !g.pressed[r] && !(g.spinBtn && g.spun[r]); })[0];
         if (next == null) return;
         stopReel(next);
       }
@@ -571,7 +657,7 @@
   }
   function noMedals() {
     msg('メダルが足りません。' + '<a href="' + link() + '">ホール</a>で救済（1日1回）を受け取れる場合があります。' +
-        '<a href="/">勉強してポイントを稼ぐ</a>とメダルも増えます（獲得ptの1/10）。', true);
+        '<a href="/">勉強してポイントを稼ぐ</a>とメダルも増えます（獲得ptの1/4）。', true);
   }
 
   // ── 演出の設定 ─────────────────────────────────────────
@@ -590,12 +676,34 @@
     var o = others[Math.floor(Math.random() * others.length)];
     return { avatar: o.avatar, name: o.username ? tu(o.username) : '' };
   }
-  Stage.configure({ avatar: myAvatar, rival: rivalAvatar, rivalInfo: rivalInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
-                    isAuto: function () { return auto(); } });
+  // バトルの仲間（slot = 参戦順 0..2）: 速報・ランキングの他人から重ならないように。顔ぶれはバトルごとに選び直す（同じバトルの間は同じ人）
+  var allyPick = null;
+  function allyInfo(slot) {
+    if (!allyPick) {
+      var mine = myAvatar(), seen = {};
+      var others = ((hall && hall.feed) || []).concat((hall && hall.ranking) || []).filter(function (f) {
+        var k = (f.username || '') + '|' + f.avatar;
+        if (!f.avatar || f.avatar === mine || seen[k]) return false;
+        seen[k] = true; return true;
+      });
+      for (var i = others.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = others[i]; others[i] = others[j]; others[j] = t; }
+      allyPick = others.map(function (o) { return { avatar: o.avatar, name: o.username ? tu(o.username) : '' }; });
+    }
+    var fb = [{ avatar: '🦊', name: '' }, { avatar: '🐼', name: '' }, { avatar: '🐯', name: '' }];
+    slot = Math.max(0, slot | 0);
+    return allyPick[slot] || fb[slot % fb.length];
+  }
+  Stage.configure({ avatar: myAvatar, myName: function () { return (window.appShell && appShell.user && appShell.user.username) ? tu(appShell.user.username) : ''; }, rival: rivalAvatar, rivalInfo: rivalInfo, allyInfo: allyInfo, enemy: function (n) { return ENEMIES[n] || ENEMIES[2]; },
+                    isAuto: function () { return auto(); },
+                    // 極昇格の大演出: 暗転で BGM を止め、見せ終わったら極の BGM へ（この後の updateBgm は同じ曲なので鳴らし直さない）
+                    onKiwami: function (k) { curBgm = k === 'end' ? 'bgm_kiwami' : null; Audio.bgm(curBgm); },
+                    // 楽曲変化（通常時の金の演出）: このゲームの間だけ特別な BGM（ゲームの終わりの updateBgm でいつもの曲に戻る）
+                    onBgm: function (name) { curBgm = name; Audio.bgm(name); } });
 
   // ── 台画面: 操作 ───────────────────────────────────────
-  function auto() { return $('#auto').checked; }
-  function setAuto(on) { $('#auto').checked = on; }
+  // オート: 台のパーツ風ボタン（aria-pressed。ON は LED が点いて押し込まれた見た目）
+  function auto() { return $('#auto').getAttribute('aria-pressed') === 'true'; }
+  function setAuto(on) { $('#auto').setAttribute('aria-pressed', on ? 'true' : 'false'); }
   // 強制は 1 回だけ（選んだまま毎ゲーム効くと、チャンス目の上乗せで AT が終わらなくなる）
   function forceValue() {
     if ($('#admin-force').hidden) return '';
@@ -613,10 +721,16 @@
   }
   try { setSpeed(Number(localStorage.getItem('slot_speed')) || 1); } catch (e) { setSpeed(1); }
   $('#speed').addEventListener('change', function () { setSpeed(Number(this.value)); this.blur(); });
+  // タブを裏に回している間は台のアニメーション（ランプ・歩くアバター・極の背景など）を止める（見ていないのに CPU・電池を使わない）
+  function syncHidden() { document.documentElement.classList.toggle('page-hidden', document.hidden); }
+  document.addEventListener('visibilitychange', syncHidden); syncHidden();
   // デモ専用のメダル補充。表示を確実にそろえるため、補充したら読み込み直す
   if (DEMO) {
     $('#demo-refill').hidden = false;
     $('#demo-refill').addEventListener('click', function () { backend.refill().then(function () { location.reload(); }); });
+    $('#demo-reroll').hidden = false;
+    $('#demo-fx').hidden = false;                       // 演出の確認ページ（slot-fx.html）
+    $('#demo-reroll').addEventListener('click', function () { backend.reroll().then(function () { location.reload(); }); });
   }
   // 音: 🔇/🔊 と音量（SlotAudio が端末に記憶する。初期はミュート）
   function renderSnd() {
@@ -633,8 +747,9 @@
   renderSnd();
   $('#lever').addEventListener('click', pullLever);
   stopBtns.forEach(function (b, i) { b.addEventListener('click', function () { stopReel(i); }); });
-  $('#auto').addEventListener('change', function () {
-    this.blur();
+  $('#auto').addEventListener('click', function () {
+    setAuto(!auto());
+    if (this.matches(':focus-visible')) { /* キーボード操作ならフォーカスは残す */ } else this.blur();
     if (!auto()) return;
     if (!busy) pullLever(); else if (game) autoStop(game);
   });
@@ -650,6 +765,7 @@
     }
     if (Stage.onKey(e)) return; // PUSH ボタンの表示中は Space / Enter で押す
     if (e.target && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=range]),select,textarea')) return;
+    if (e.target && e.target.id === 'auto' && ['Space', 'Enter', 'NumpadEnter'].indexOf(e.code) >= 0) return;   // オートのボタンは自分で切り替える
     if (e.code === 'Space') { e.preventDefault(); pullLever(); }
     var k = { KeyJ: 0, KeyK: 1, KeyL: 2 }[e.code];
     if (k != null) stopReel(k);
@@ -659,13 +775,17 @@
     $('#machine').hidden = false;
     $('#back').href = link();
     $('#m-title').textContent = '台' + MACHINE.id + '（' + modelName(MACHINE.model) + '）' + (DEMO ? ' 設定' + backend.settings[MACHINE.id - 1] : '');
-    $('#admin-force').hidden = !(DEMO || (appShell.user && appShell.user.isAdmin));
-    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); } // 倍速はデモと管理者だけ
+    $('#admin-force').hidden = !DEMO; // 演出確認・速さはデモだけ（本番では管理者でも使えない）
+    if ($('#admin-force').hidden) { window.slotSpeed = 1; document.documentElement.style.setProperty('--slot-speed', 1); }
     var mine = hall.myState.find(function (x) { return x.machineId === MACHINE.id; });
     state = mine ? mine.state : Engine.publicState(Engine.initialState());
-    Stage.reset();
+    Stage.reset(); Stage.endBattle(); battleBgm = false;   // バトルの画面（HP バー・仲間・戦場・ピンチの心音）は次のバトルのレバーで作り直す
     flushPops();
     medals = hall.medals; serverMedals = medals;
+    // 「今回」= サーバーのこの台の差枚（デモは 0 から画面で数える）
+    serverNet = DEMO ? null : (mine && typeof mine.net === 'number' ? mine.net : 0);
+    sessionGain = serverNet != null ? serverNet : 0;
+    lastSpinMs = mine && mine.ago != null ? Date.now() - mine.ago * 1000 : 0;
     mstats = (hall.machines.find(function (m) { return m.id === MACHINE.id; }) || {}).stats || null;
     // 後告知がまだなら、当たる前の見た目に戻して次のレバーで告知する
     var h = loadHidden(MACHINE.id, state);
@@ -677,6 +797,13 @@
     appShell.dock($('#slot-bar'));
     if (medals < curBet()) noMedals();
     replayLamp(curBet() === 0);
+    startLive();
+  }
+  // いま打っている人（js/slot-live.js）。デモは出さない
+  function startLive() {
+    if (DEMO || !window.SlotLive) return;
+    SlotLive.start({ root: $('#live'), list: $('#live-list'), empty: $('#live-empty'), count: $('#live-count'), machineId: MACHINE.id,
+      fetch: function () { return api.get('/api/slot/live'); }, link: function (id) { return link('m=' + id); } });
   }
 
   // ── 起動 ──────────────────────────────────────────────
@@ -689,7 +816,9 @@
     gen++;
     msg('ログインするとスロットで遊べます（右上からログイン）');
     $('#hall').hidden = true; $('#machine').hidden = true; setAuto(false);
-    curBgm = null; Audio.bgm(null);
+    if (window.SlotLive) SlotLive.stop();
+    curBgm = null; Audio.bgm(null); battleBgm = false;
+    try { Stage.endBattle(); if (Stage.restoreOut) Stage.restoreOut(); } catch (e) { /* 片付けで止めない */ }   // 台の外の演出（題名・カーソル・虹）も戻す
     if (game && game.done) game.done();             // 止める途中のゲームを終わらせる（busy が残らないように）
   }
   // 台の画面を離れたら BGM を止める

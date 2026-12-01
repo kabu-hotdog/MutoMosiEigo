@@ -46,7 +46,7 @@ function check(sc, ctx) {
   // 停止を妨げない: lever / stop1〜3 で待たせるのは reelDelay・reelHold・freeze だけ
   for (const t of ['lever', 'stop1', 'stop2', 'stop3']) for (const s of sc[t]) {
     assert.equal(typeof s.block, 'boolean', s.type);
-    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange'].includes(s.type), t + ' ' + s.type + ' block=' + s.block);
+    assert.equal(s.block, ['reelDelay', 'reelHold', 'freeze', 'cutin', 'sevenRoulette', 'stageChange', 'phoneNotif', 'treasure', 'countdown', 'sevenRain'].includes(s.type) || s.hold === true, t + ' ' + s.type + ' block=' + s.block);
   }
   for (const t of ['after', 'next']) for (const s of sc[t]) assert.equal(typeof s.block, 'boolean', s.type);
   for (const s of sc.after) if (s.type === 'push' || s.type === 'czPush') assert.equal(s.block, true);
@@ -342,7 +342,7 @@ function simulate(modelId, games, seed) {
       bump('normalLeverOnly', leverOnly);
       if (!win && r.cue.heat === 0) bump('normalHeat0Loss', any);
     }
-    if (hidden === 'zencho') { bump('zencho', any); bump('zenchoMultiStop', stopFx && !r.cue.battle); }
+    if (hidden === 'zencho') { bump('zencho', any); bump('zenchoMultiStop', stopFx && !r.cue.battle); if (!r.cue.battle) bump('zenchoNoBattle', any); }
     if (['cz', 'decide', 'at', 'challenge'].includes(hidden)) bump(hidden, any);
     st = r.pendingStop ? Engine.settleStop(model, 6, r.state, r.navi || null, rng).state : r.state;
   }
@@ -356,7 +356,10 @@ test('頻度（エンジンで回して測る）: 通常時 約35%・heat0 の�
     const r = simulate(m, 60000, seed);
     assert.ok(r.normal.rate >= 0.30 && r.normal.rate <= 0.40, m + ' normal ' + JSON.stringify(r.normal));
     assert.ok(r.normalHeat0Loss.rate >= 0.25 && r.normalHeat0Loss.rate <= 0.35, m + ' heat0 ' + JSON.stringify(r.normalHeat0Loss));
-    assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.80, m + ' zencho ' + JSON.stringify(r.zencho));
+    // 前兆中はバトル（毎ゲーム攻防・前兆のゲームの 約25〜30%）が最大 20G と長いので高め（実測 A 約0.76・B 約0.79。
+    // 上限 0.86 ≒ バトルのないゲームの上限 0.80 × 7 割 + バトル 3 割）。バトルのないゲームだけなら従来どおり 62〜80%
+    assert.ok(r.zencho.rate >= 0.62 && r.zencho.rate <= 0.86, m + ' zencho ' + JSON.stringify(r.zencho));
+    assert.ok(r.zenchoNoBattle.rate >= 0.62 && r.zenchoNoBattle.rate <= 0.80, m + ' zencho (no battle) ' + JSON.stringify(r.zenchoNoBattle));
     // 停止ごとの発展は熱いゲームだけ（通常時 2.5〜8%。熱いゲームの一部はカットイン（レバー）になる）。ほとんどはレバーだけの軽い予告
     assert.ok(r.normalMultiStop.rate >= 0.025 && r.normalMultiStop.rate <= 0.08, m + ' multi ' + JSON.stringify(r.normalMultiStop));
     // PUSH はアツいときだけ: 通常時 1% 未満、決着のゲームでも半分以下
@@ -438,7 +441,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
     const ev = rng() < 0.5 ? [{ type: 'uwanose', games: 30, phase: 'at' }] : [{ type: 'kiwami_up', reason: 'chance' }];
     const sc = S.build({ mode: 'at', heat, koyaku: 'chance', cue: { heat }, events: ev }, rng);
     if (teasers(sc).length) shown++;
-    assert.ok(sc.after.some(s => s.type === 'uwanose' || s.type === 'kiwamiUp'));
+    assert.ok(sc.after.some(s => s.type === 'uwanose' || s.type === 'kiwamiGrand'));
   }
   assert.equal(shown, 2000);
   // レア小役だけ: 違和感＋軽い予告1つまで（停止ごとの発展なし）
@@ -452,7 +455,7 @@ test('AT 中のベル・リプレイ・ハズレには予告を出さない（�
 
 test('継続チャレンジ: 復活は使わず、7 に関係する演出と決着だけ', () => {
   const rng = seeded(16);
-  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp',
+  const ALLOWED = ['counter', 'remain', 'lastGame', 'sevenFly', 'challengeStart', 'push', 'continue', 'reversal777', 'rainbow', 'fail', 'ending', 'navi', 'kiwamiUp', 'kiwamiGrand',
                    'sevenRoulette', 'sevenTenpai', 'sevenHeart', 'sevenRain', 'bonusStart', 'bonusSeven', 'bonusEnd', 'meterOverflow', 'naviHidden'];
   let wins = 0;
   for (let i = 0; i < 4000; i++) {
@@ -509,7 +512,8 @@ test('HP バトル: 停止ごとの攻防はサーバーの exchanges そのま�
       h.forEach((s, k) => {
         assert.equal(s.block, false);   // リールは止める
         assert.equal(s.lock, true);     // 攻防を見せ終わるまで次の停止は押せない
-        assert.equal(s.who, ex[k].e.who === 'me' ? 'me' : 'enemy');
+        assert.equal(s.who, ex[k].e.who === 'enemy' ? 'enemy' : ex[k].e.who);
+        if (ex[k].e.element) assert.equal(s.element, ex[k].e.element);
         assert.deepEqual(s.hits, ex[k].e.hits);
         assert.equal(s.to.me, ex[k].e.hp.me); assert.equal(s.to.enemy, ex[k].e.hp.en);
         if (k) assert.deepEqual(s.from, h[k - 1].to);
@@ -619,8 +623,8 @@ test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5
     for (const t of ['stop1', 'stop2', 'stop3']) assert.equal(sc[t].some(s => s.type === 'sevenTenpai'), c.count > 0, t);
     const h = sc.lever.find(s => s.type === 'sevenHeart');
     if (h) { heart++; assert.ok(c.got >= 5 && c.got <= 6 && !c.last); assert.equal(h.n, 7 - c.got); }
-    const rn = steps(sc).find(s => s.type === 'sevenRain');
-    if (rn) { rain++; assert.ok(heat >= 3 && c.count === 0 && !c.last); assert.equal(rn.block, false); }
+    const rn = sc.stop3.find(s => s.type === 'sevenRain');
+    if (rn) { rain++; assert.ok(heat >= 3 && c.count === 0 && !c.last); assert.equal(rn.block, true); }   // 見せ終わるまで最後のリールは止まらない
     const lg = sc.lever.find(s => s.type === 'lastGame');
     if (c.last) {
       assert.ok(lg);
@@ -629,6 +633,34 @@ test('7集め: テンパイは 7 があるゲームの停止ごと・鼓動は 5
     } else assert.ok(!lg);
   }
   assert.ok(rain > 50 && heart > 200, rain + ' ' + heart);
+});
+
+test('7の雨（レバー）: 7 が来るゲームで多く、0 個のゲームはまれ（熱いときだけ）。ルーレット・第3停止の雨と同じゲームには出さない・止められない', () => {
+  const rng = seeded(74);
+  const t = { hit: { n: 0, rain: 0 }, zero: { n: 0, rain: 0 }, zeroHot: { n: 0, rain: 0 } };
+  for (let i = 0; i < 30000; i++) {
+    const heat = Math.floor(rng() * 5);
+    const c = challengeCase(rng, heat);
+    const sc = S.build(c.ctx, rng);
+    const lv = sc.lever.filter(s => s.type === 'sevenRain'), s3 = sc.stop3.filter(s => s.type === 'sevenRain');
+    assert.ok(lv.length <= 1);
+    if (lv.length) {
+      assert.equal(lv[0].block, true);
+      assert.ok(!sc.lever.some(s => s.type === 'sevenRoulette'), 'ルーレットと雨が同じレバー');
+      assert.equal(s3.length, 0, 'レバーと第3停止の雨が両方');
+      assert.ok(c.got + c.count < 7, '7 個に届くゲームで雨');
+      assert.ok(lv[0].color <= heat);
+      if (c.count === 0) assert.ok(heat >= 3);
+    }
+    if (c.got + c.count >= 7) continue;
+    const k = c.count >= 1 ? 'hit' : 'zero';
+    t[k].n++; if (lv.length) t[k].rain++;
+    if (k === 'zero' && heat >= 3) { t.zeroHot.n++; if (lv.length) t.zeroHot.rain++; }
+  }
+  const r = k => t[k].rain / t[k].n;
+  assert.ok(r('hit') > 0.1, 'hit ' + r('hit'));
+  assert.ok(r('zeroHot') <= 0.05, 'zero hot ' + r('zeroHot'));
+  assert.ok(r('hit') > 6 * r('zero'), JSON.stringify(t));
 });
 
 // ── カットイン（レバーで 1〜2 回・2 回なら最後の停止で 3 回目）─────────────

@@ -888,7 +888,7 @@ const AVATARS = [
 // ── Supabase 初期化 ──────────────────────────────────────
 const SUPABASE_URL      = 'https://gwknnqceiozbmxrqjcae.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4MgSWSr8bbuUf5Vp_LSD6Q_SI-ciZ2B';
-const supabaseClient    = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient    = (window.__mutoSb || (window.__mutoSb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY))); // ページ全体で1つだけ（js/api.js などと共有）
 
 // ── 認証 ──────────────────────────────────────────────
 let authToken  = null;

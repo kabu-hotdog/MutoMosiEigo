@@ -8,13 +8,19 @@
   var SUPABASE_ANON_KEY = 'sb_publishable_4MgSWSr8bbuUf5Vp_LSD6Q_SI-ciZ2B';
   var _token = null;
 
+  // ページ全体で 1 つの Supabase クライアント（window.__mutoSb。作るたびにタイマー等が増えるため使い回す）
+  function sbClient() {
+    if (!window.supabase) return null;
+    return window.__mutoSb || (window.__mutoSb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
+  }
+
   async function getToken() {
     _token = null; // 使い回さない(Supabaseのトークンは約1時間で切れる)
     var custom = localStorage.getItem('muto_session');
     if (custom) { _token = custom; return _token; }
     try {
-      if (!window.supabase) return null;
-      var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      var client = sbClient();
+      if (!client) return null;
       var r = await client.auth.getSession();
       _token = (r.data && r.data.session && r.data.session.access_token) || null;
     } catch (e) { /* 未ログイン扱い */ }
@@ -48,6 +54,7 @@
     post: function (p, b) { return request('POST', p, b === undefined ? {} : b); },
     put:  function (p, b) { return request('PUT', p, b === undefined ? {} : b); },
     del:  function (p)    { return request('DELETE', p); },
+    sb:   sbClient,     // 共有の Supabase クライアント（Realtime など。supabase-js が無ければ null）
     _resetToken: function () { _token = null; }
   };
 })();

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>スロットの遊び方 ・ 武藤模試</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/js/prefs.js"></script>
+<link rel="stylesheet" href="/styles/theme.css">
+<style>
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fraunces',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.75}
+  #app-shell-bar{position:fixed;top:0;left:0;right:0;z-index:100}
+  .guide{max-width:760px;margin:0 auto;padding:66px 16px 48px}
+  .guide h1{font-size:1.45rem;margin:.4em 0 .2em}
+  .guide .lead{color:var(--dim);margin:0 0 1.2em}
+  .guide nav.toc{background:var(--card);border:1px solid var(--line-soft);border-radius:10px;padding:10px 14px;margin-bottom:1.4em}
+  .guide nav.toc a{color:var(--teal);text-decoration:none;margin-right:12px;white-space:nowrap;font-size:.9rem}
+  .guide section{background:var(--card);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px;margin:0 0 16px}
+  .guide h2{font-size:1.1rem;margin:0 0 .5em;color:var(--teal)}
+  .guide h3{font-size:.98rem;margin:1em 0 .3em}
+  .guide p{margin:.4em 0}
+  .guide ul,.guide ol{margin:.3em 0;padding-left:1.3em}
+  .guide li{margin:.15em 0}
+  .guide .tbl{overflow-x:auto;margin:.5em 0}
+  .guide table{border-collapse:collapse;width:100%;font-size:.9rem}
+  .guide th,.guide td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  .guide th{background:var(--card2);white-space:nowrap}
+  .guide .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:.5em 0}
+  .guide .flow span{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.88rem}
+  .guide .flow b{color:var(--dim);font-weight:400}
+  .guide .note{color:var(--dim);font-size:.88rem}
+  .heat{display:flex;flex-wrap:wrap;gap:6px;margin:.5em 0}
+  .heat span{border-radius:6px;padding:2px 10px;font-size:.88rem;font-weight:700;color:#111}
+  .h0{background:#f2f2f2}.h1{background:#5aa9ff}.h2{background:#4fd37a}.h3{background:#ff5a5a}.h4{background:#ffc93c}
+  .h5{background:linear-gradient(90deg,#ff5a5a,#ffc93c,#4fd37a,#5aa9ff,#b57bff)}
+  .back{display:inline-block;margin-top:6px;color:var(--teal);text-decoration:none}
+</style>
+</head>
+<body>
+<div id="app-shell-bar"></div>
+
+<main class="guide">
+  <h1>🎰 スロットの遊び方</h1>
+  <p class="lead">勉強でためたメダルで遊ぶパチスロ風のスロットです。勉強のポイントや成績には影響しません。</p>
+
+  <nav class="toc">
+    <a href="#medal">メダル</a><a href="#play">基本の操作</a><a href="#koyaku">小役</a><a href="#flow">ゲームの流れ</a>
+    <a href="#at">AT</a><a href="#kiwami">極</a><a href="#effect">演出の見方</a><a href="#setting">設定と台選び</a><a href="#faq">よくある質問</a>
+  </nav>
+
+  <section id="medal">
+    <h2>メダルの増やし方</h2>
+    <ul>
+      <li><b>勉強する</b>：問題に正解してもらったポイントの 1/4 がメダルになります（100pt で 25 枚）。ポイントは減りません。</li>
+      <li><b>毎日のボーナス</b>：1日1回、スロットのホールを開くと 250 枚。</li>
+      <li><b>0枚救済</b>：メダルが 3 枚未満になったら、1日1回だけ 100 枚まで補充できます。</li>
+    </ul>
+    <p class="note">メダルはポイントに戻せません。日付の区切りは朝 5:00 です。</p>
+  </section>
+
+  <section id="play">
+    <h2>基本の操作</h2>
+    <ol>
+      <li>ホールで台を選びます。台は「荒い」台と「甘い」台の 2 種類で、合わせて 8 台あります。</li>
+      <li><b>レバー</b>（または Space キー）で 1 ゲーム開始。1 ゲームに 3 枚使います。</li>
+      <li><b>停止ボタン</b>（左・中・右。キーボードなら J / K / L）でリールを 1 本ずつ止めます。止める順番が大事なゲームがあります（下の「押し順ベル」）。</li>
+    </ol>
+    <ul>
+      <li><b>オート</b>：自動で回して止めます。AT 中はナビどおりの順番で止めるので取りこぼしません。</li>
+      <li>大事な演出（カウントダウン・宝箱・スマホ通知・7の雨・役物落下・落雷・バトルの攻防など）が出ている間は、止められません。演出が終わるまで待ってください（オートも待ちます）。</li>
+      <li>停止ボタンが金色につながったら、どれか 1 つを押すだけで 3 本とも止まります。</li>
+      <li>レバーを叩いてもリールが回らず、停止ボタンが「回転」になったら激アツ。押したリールから回り始め、3 本とも回ったら自動で止まります（オートでもそのまま進みます）。</li>
+      <li>対応しているスマホでは、音を出しているとき、自分で止めた瞬間に振動することがあります（オートでは振動しません）。</li>
+      <li>音は最初は消えています。台の音ボタンで鳴らせます。</li>
+    </ul>
+  </section>
+
+  <section id="koyaku">
+    <h2>小役（揃う図柄）</h2>
+    <p>ライン（横3本・斜め2本）に揃うと払い出しがあります。</p>
+    <div class="tbl"><table>
+      <tr><th>小役</th><th>払い出し</th><th>メモ</th></tr>
+      <tr><td>リプレイ</td><td>0 枚</td><td>次の 1 ゲームがタダで回せます</td></tr>
+      <tr><td>押し順ベル</td><td>8 枚（順番を外すと 1 枚）</td><td>いちばんよく出る小役。正しい止め順は 6 通りのうち 1 つ</td></tr>
+      <tr><td>チェリー</td><td>2 枚</td><td>レア小役。チャンスにつながることがある</td></tr>
+      <tr><td>スイカ</td><td>6 枚</td><td>レア小役。チェリーより期待できる</td></tr>
+      <tr><td>チャンス目</td><td>1 枚</td><td>いちばんのレア小役。大きなチャンス</td></tr>
+    </table></div>
+    <h3>押し順ベル</h3>
+    <p>正しい順番で止めると 8 枚、外すと 1 枚です。ふだん（通常時）は順番が分からないので 6 回に 1 回くらいしか当たらず、メダルは少しずつ減ります。<b>AT 中は画面に ①②③ のナビが出る</b>ので、そのとおりに止めればメダルが増えていきます。</p>
+  </section>
+
+  <section id="flow">
+    <h2>ゲームの流れ</h2>
+    <div class="flow">
+      <span>通常時</span><b>→</b><span>前兆</span><b>→</b><span>CZ（チャンスゾーン）</span><b>→</b><span>AT</span>
+    </div>
+    <ul>
+      <li><b>通常時</b>：メダルは少しずつ減ります。小役や演出を楽しみながら当たりを待つ時間です。レア小役を引くとチャンス。</li>
+      <li><b>前兆</b>：当たりの気配がある何ゲームか。演出が増え、最後にバトルが起きることも。勝てば当たりです（外れの前兆＝ガセもあります）。</li>
+      <li><b>CZ</b>：数ゲームのチャンスゾーン。成功すれば AT、失敗すれば通常時に戻ります（成功は 3 回に 1 回くらい）。</li>
+      <li><b>天井</b>：当たりがないまま長く回すと（荒い台 1200 ゲーム・甘い台 600 ゲーム）、AT が確定します。天井の AT は半分の確率で「極」になります。</li>
+    </ul>
+    <h3>AT に入るまでの目安（平均）</h3>
+    <div class="tbl"><table>
+      <tr><th>台</th><th>AT に入るまで</th><th>特徴</th></tr>
+      <tr><td>荒い台</td><td>約 210〜300 ゲームに 1 回</td><td>入りにくいが、1 回の AT で大きく増えやすい</td></tr>
+      <tr><td>甘い台</td><td>約 105〜145 ゲームに 1 回</td><td>こまめに入るが、1 回の量は少なめ</td></tr>
+    </table></div>
+    <p class="note">設定（下の「設定と台選び」）が高いほど入りやすくなります。CZ からの当たりも含みます。</p>
+  </section>
+
+  <section id="at">
+    <h2>AT（メダルが増える時間）</h2>
+    <div class="flow">
+      <span>決定フェーズ</span><b>→</b><span>AT 本編</span><b>→</b><span>継続チャレンジ</span><b>→ 継続なら</b><span>決定フェーズ…</span>
+    </div>
+    <ul>
+      <li><b>決定フェーズ</b>：数ゲームのあいだ、毎ゲーム AT のゲーム数が上乗せされます。最後に延長されることも。</li>
+      <li><b>AT 本編</b>：ナビどおりに止めて 8 枚ずつ取ります。レア小役でゲーム数の上乗せ。チャンス目を引くと<b>昇格バトル</b>が始まり、勝てば「極」に上がります。</li>
+      <li><b>継続チャレンジ</b>：10 ゲームのあいだに 7 を 7 個集めれば継続。7 個を超えた分はボーナスとして次の AT に上乗せされます。失敗しても、まれに再チャレンジがあります。</li>
+      <li><b>引き戻しゾーン</b>：AT が終わった直後の数ゲーム。ここで当たれば同じ AT の続きになります。</li>
+      <li><b>ENDING</b>：1 回の AT で 2400 枚に届くとエンディングの演出。AT はそのまま続きます。</li>
+    </ul>
+  </section>
+
+  <section id="kiwami">
+    <h2>極（上位 AT）</h2>
+    <p>AT の中の「当たりの中の当たり」です。極になると、その AT が終わるまで</p>
+    <ul>
+      <li>継続チャレンジが続きやすくなる（70% 以上）</li>
+      <li>決定フェーズの上乗せが多くなる</li>
+      <li>ベルが出やすくなり、1 ゲームあたりの増え方が速くなる</li>
+    </ul>
+    <p>極に上がるきっかけは、昇格バトルの勝利・継続チャレンジの継続・逆転の継続・AT 当選時のフリーズなどです。</p>
+  </section>
+
+  <section id="effect">
+    <h2>演出の見方</h2>
+    <h3>色 = 熱さ（期待度）</h3>
+    <p>演出の色は、どの演出でも同じ順番です。</p>
+    <div class="heat"><span class="h0">白</span><span class="h1">青</span><span class="h2">緑</span><span class="h3">赤</span><span class="h4">金</span><span class="h5">虹</span></div>
+    <ul>
+      <li>白・青は外れでもよく出ます。赤からがチャンス、<b>金は激アツ</b>（外れることはまれ）。</li>
+      <li><b>虹は確定</b>。虹が出たら必ず当たりです。</li>
+      <li>「何かおかしい」演出（違和感・矛盾）も熱いサインです。</li>
+    </ul>
+    <h3>代表的な演出</h3>
+    <ul>
+      <li><b>先読みカウントダウン</b>：レバーを叩くと、ほかの演出より先に数字が大きく出て、1 ゲームずつ減っていきます。0 のゲームに何かが起きるかも。</li>
+      <li><b>7の雨</b>（継続チャレンジ）：レバーで 7 が降ったら、そのゲームに 7 が来るかも。止めたときの「まだまだ！」の雨はまだ続く合図です。</li>
+      <li><b>バトル</b>：前兆の最後や、AT 中のチャンス目のあとに起きます。止めるたびに攻防があり、勝てば当たり／極。戦いの途中で<b>ホールの他のプレイヤーが仲間として駆けつける</b>と熱い展開です。</li>
+      <li><b>ホール速報</b>：液晶の下に、ほかのプレイヤーの AT 突入・極を流します（本当の情報で、自分の当たりやすさとは関係ありません）。</li>
+      <li><b>PUSH ボタン</b>：決着のゲームで出るボタン。色が熱さです。</li>
+      <li><b>液晶のステージ</b>（昼 → 夕方 → 夜）：夜ほどチャンスが近いサインです。</li>
+    </ul>
+    <p class="note">演出は見せ方だけで、結果はレバーを叩いた時点で決まっています。演出で当たりやすさが変わることはありません。</p>
+    <p><a href="/slot-fx.html">演出の一覧を見る</a>（ひとつずつ再生できます・メダルは使いません）</p>
+  </section>
+
+  <section id="setting">
+    <h2>設定と台選び</h2>
+    <ul>
+      <li>各台には 1〜6 の「設定」があり、<b>毎朝 5:00 に変わります</b>。設定が高いほど AT に入りやすく、極にも上がりやすくなります。毎日少なくとも 1 台は設定 4 以上です。</li>
+      <li>設定は公開されませんが、ヒントがあります。
+        <ul>
+          <li><b>台データ</b>：その日、全員が回した合計のゲーム数・AT 回数・小役の回数。スイカとチャンス目は設定が高いほど出やすくなります。</li>
+          <li><b>AT 終了画面とトロフィー</b>：ふだんと違う画面やトロフィーは、設定のヒントです（たとえば銅のトロフィーは設定 2 以上）。</li>
+        </ul>
+      </li>
+      <li>台の取り合いはありません。同じ台を何人でも同時に遊べます。</li>
+      <li><b>いま打っている人</b>：台の画面の右（スマホは台の下）に、ここ 3 分以内に回したほかの人が出ます。通常時のハマり G 数と液晶のステージ（その人の画面に出ているもの）・CZ・AT のセット数・極・継続チャレンジの 7 の数と、<b>今回</b>（その台を今回打ち始めてからの差枚。3 分あいたら 0 から数え直し。画面下の「今回」と同じ数え方）が数秒で更新されます。押すとその台へ移れます。</li>
+    </ul>
+  </section>
+
+  <section id="faq">
+    <h2>よくある質問</h2>
+    <h3>途中でページを閉じたら？</h3>
+    <p>台の状態（AT の残りなど）はサーバーに保存されているので、次に開けば続きから遊べます。止めている途中で閉じた押し順ベルは「外れ（1 枚）」として精算されます。</p>
+    <h3>当たりを見逃した気がする</h3>
+    <p>当たりは、次のゲームのレバーで告知されることがあります（後告知）。次のゲームを回してみてください。</p>
+    <h3>メダルがなくなった</h3>
+    <p>勉強してポイントをためるか、翌日の毎日のボーナス、または 0 枚救済を使ってください。</p>
+  </section>
+
+  <a class="back" href="/slot.html">← スロットへ</a>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/nav.js"></script>
+<script src="/js/app-shell.js"></script>
+<script src="/js/util.js"></script>
+<script>
+appShell.mount(document.getElementById('app-shell-bar'), { nav: window.APP_NAV });
+</script>
+</body>
+</html>

@@ -7,116 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="/styles/theme.css">
 <link rel="stylesheet" href="/styles/slot-stage.css">
-<style>
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fraunces',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-  #app-shell-bar{position:fixed;top:0;left:0;right:0;z-index:100}
-  main{max-width:900px;margin:0 auto;padding:72px 16px 96px}
-  h1{font-size:1.15rem;margin:8px 0 12px}
-  .muted{color:var(--muted);font-size:.8rem}
-  .slot-msg{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
-  .slot-msg.bad{border-color:var(--bad-line);color:var(--bad-ink)}
-  .slot-msg a{color:var(--teal)}
-  .btn{padding:6px 12px;border-radius:8px;border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--ink);cursor:pointer}
-  /* ホール */
-  .hall-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
-  .hall-top .medals{font-size:1.2rem;font-weight:700}
-  .hall-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  @media (max-width:560px){.hall-grid{grid-template-columns:repeat(2,1fr)}}
-  .mcard{display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:10px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--rose);color:var(--ink);text-decoration:none}
-  .mcard.model-B{border-top-color:#3a8ee6}
-  .mcard:hover{border-color:var(--line-strong)}
-  .mcard b{font-size:1.3rem}
-  .mcard .kind{font-size:.75rem;color:var(--muted)}
-  .mcard .data{font-size:.78rem}
-  .mcard .at-badge{margin-top:4px;font-size:.72rem;font-weight:700;color:#2a1600;background:var(--amber);border-radius:6px;padding:1px 6px;align-self:flex-start}
-  .hall-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-  @media (max-width:640px){.hall-side{grid-template-columns:1fr}}
-  .hall-side .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .hall-side h2{font-size:.95rem;margin:0 0 6px}
-  .hall-side ol{margin:0;padding-left:1.4em;font-size:.82rem;line-height:1.7}
-  /* 台 */
-  .mhead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-bottom:10px}
-  .mhead a{white-space:nowrap}
-  .mhead a{color:var(--teal)}
-  .cab{position:relative;background:#0d0d14;border-radius:16px;padding:14px;max-width:440px;margin:0 auto;border:2px solid #2a2a3a;transition:border-color .3s,box-shadow .3s}
-  .cab.at-on{border-color:var(--amber);box-shadow:0 0 24px rgba(246,179,82,.35)}
-  .cab.kiwami{border-color:#e8c25a;box-shadow:0 0 0 3px #7a5a00,0 0 30px rgba(255,210,80,.6)}
-  .lcd{position:relative;height:170px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#2b1055,#7597de);display:flex;align-items:center;justify-content:center;flex-direction:column;margin-bottom:8px;color:#fff;transition:background .3s}
-  /* ステージ: 昼 = 青空と太陽、夕方 = 夕焼け、夜 = 星空と月、前兆 = 赤く脈打つ */
-  .lcd.st-day{background:radial-gradient(circle at 86% 22%,#fff7c2 0 14px,rgba(255,240,160,.55) 15px 26px,transparent 27px),linear-gradient(180deg,#2f8de4,#8fd0ff 70%,#cdeeff)}
-  .lcd.st-evening{background:radial-gradient(circle at 80% 78%,#ffe08a 0 16px,rgba(255,170,90,.5) 17px 30px,transparent 31px),linear-gradient(180deg,#3a1d5c,#c2457a 55%,#ff9a4d)}
-  .lcd.st-night{background:radial-gradient(circle at 84% 24%,#fffbe0 0 12px,transparent 13px),radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 45% 18%,#fff 0 1px,transparent 2px),radial-gradient(circle at 65% 40%,#fff 0 1px,transparent 2px),radial-gradient(circle at 30% 60%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 70%,#fff 0 1px,transparent 2px),linear-gradient(180deg,#02031a,#101a4a 70%,#1d2a66)}
-  .lcd.st-zencho{background:linear-gradient(135deg,#3a0000,#a01818);animation:pulse 1.4s ease-in-out infinite alternate}
-  @keyframes pulse{from{filter:none}to{filter:brightness(1.25)}}
-  .lcd.m-cz{background:linear-gradient(135deg,#00384a,#18b7c9)}
-  .lcd.m-decide{background:linear-gradient(135deg,#4a2a00,#e0a020)}
-  .lcd.m-at{background:linear-gradient(135deg,#7a2a00,#f6b352)}
-  .lcd.m-challenge{background:linear-gradient(135deg,#200040,#c03080)}
-  .cab.kiwami .lcd{box-shadow:inset 0 0 0 3px #ffd34d}
-  .lcd-top{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;font-size:.75rem;font-weight:700;text-shadow:0 1px 2px #000}
-  .lcd-kiwami{background:linear-gradient(180deg,#fff2a8,#d9a400);color:#4a2a00;border-radius:6px;padding:0 7px;font-size:1rem;text-shadow:none;box-shadow:0 0 8px #ffd34d}
-  .lcd-kiwami[hidden]{display:none}
-  .lcd-ava{font-size:44px;line-height:1;animation:walk 1.6s ease-in-out infinite alternate}
-  .lcd-ava.vs{animation:none;display:flex;gap:10px;align-items:center;font-size:36px}
-  .lcd-ava.vs .v{font-size:.9rem;font-weight:800;color:#ffd34d}
-  @keyframes walk{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
-  .lcd-msg{font-weight:700;margin-top:4px;min-height:1.3em;text-align:center;text-shadow:0 1px 3px #000}
-  .lcd-msg .big{font-size:1.5rem}
-  .lcd-sub{font-size:.78rem;min-height:1.1em;text-align:center;text-shadow:0 1px 2px #000;margin-top:2px}
-  .lcd-sub .hint{background:rgba(0,0,0,.5);border-radius:6px;padding:1px 8px}
-  .lcd-sub .navi{font-size:1rem;font-weight:800;color:#ffef7a}
-  .meter{display:flex;gap:4px;margin-top:4px}
-  .meter[hidden]{display:none}
-  .meter i{width:20px;height:24px;border-radius:4px;background:rgba(255,255,255,.18);font-style:normal;font-family:Georgia,serif;font-weight:900;color:transparent;display:flex;align-items:center;justify-content:center}
-  .meter i.on{background:#fff;color:#d00;box-shadow:0 0 6px #fff}
-  .navi-marks{display:flex;gap:8px;width:max-content;margin:0 auto 4px;height:28px;align-items:center;overflow:visible}
-  .navi-marks span{width:84px;height:28px;line-height:28px;text-align:center;font-weight:900;font-size:1.1rem;color:#ffef7a;text-shadow:0 0 6px #f90;transition:opacity .2s,transform .2s}
-  .navi-marks span.wait{opacity:.3;transform:scale(.8);text-shadow:none}
-  .navi-marks span.next{font-size:1.6rem;line-height:28px;color:#fff;text-shadow:0 0 6px #ff0,0 0 14px #f90,0 0 22px #f60;animation:navinext .45s ease-in-out infinite alternate}
-  .navi-marks span.done{opacity:0;transform:scale(.6)}
-  @keyframes navinext{from{transform:scale(1)}to{transform:scale(1.25)}}
-  .reels{position:relative;display:flex;gap:8px;width:max-content;margin:0 auto 12px;--h:52px}
-  .reel{width:84px;height:calc(var(--h) * 3);overflow:hidden;background:#fff;border-radius:8px}
-  .strip{will-change:transform}
-  .strip.spinning{animation:reelspin .35s linear infinite}
-  @keyframes reelspin{from{transform:translateY(calc(var(--h) * -40))}to{transform:translateY(calc(var(--h) * -20))}}
-  .sym{height:var(--h);display:flex;align-items:center;justify-content:center;font-size:30px;color:#111;font-weight:900}
-  .sym.s7{color:#d00;font-size:36px;font-family:Georgia,serif}
-  .sym.sbar span{font-size:15px;background:#111;color:#fff;padding:4px 8px;border-radius:4px;letter-spacing:.05em}
-  .paylines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .paylines line{stroke:rgba(240,113,110,.35);stroke-width:1.5}
-  .paylines line.win{stroke:#ff3b30;stroke-width:4;filter:drop-shadow(0 0 4px #ff3b30)}
-  .end-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;cursor:pointer}
-  .end-ov[hidden]{display:none}
-  .end-card{background:#14121c;color:#fff;border-radius:16px;padding:18px 22px;min-width:240px;max-width:340px;text-align:center;border:4px solid #888;box-shadow:0 10px 40px rgba(0,0,0,.6)}
-  .end-card .ttl{font-weight:800;font-size:1.1rem;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}
-  .end-card .tag{font-size:.72rem;border-radius:6px;padding:1px 6px;background:#ffd34d;color:#3a2400}
-  .end-card .chara{font-size:64px;line-height:1.2;margin-top:8px}
-  .end-card .line{font-weight:700;margin-bottom:8px}
-  .end-card .nums b{font-size:1.6rem}
-  .end-card .trophy{margin-top:10px;font-weight:800;border-radius:8px;padding:4px 10px;display:inline-block}
-  .end-card .close{margin-top:12px;font-size:.72rem;color:#aaa}
-  .end-default{border-color:#888}.end-odd{border-color:#3a8ee6}.end-even{border-color:#3fbf6a}.end-ge2{border-color:#c77b30}
-  .end-gold{border-color:#ffd34d;box-shadow:0 0 30px rgba(255,211,77,.6)}
-  .end-rainbow{border-color:#f3f;box-shadow:0 0 0 4px #3cf,0 0 0 8px #ff3,0 0 30px #f3f}
-  .t-bronze{background:#8a5a2b}.t-silver{background:#9aa3ad;color:#111}.t-gold{background:#e8b923;color:#3a2400}
-  .t-kirin{background:repeating-linear-gradient(45deg,#f2c14e 0 8px,#7a4a1a 8px 12px);color:#fff;text-shadow:0 1px 2px #000}
-  .t-rainbow{background:linear-gradient(90deg,#f33,#f93,#ff3,#3f6,#39f,#93f);text-shadow:0 1px 2px #000}
-  .ctrl{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
-  .lever{width:56px;height:56px;border-radius:50%;background:#c00;border:3px solid #eee;color:#fff;font-weight:700;font-size:.72rem;cursor:pointer}
-  .stop{padding:10px 14px;border-radius:8px;background:#e33;color:#fff;border:none;font-weight:700;cursor:pointer}
-  .lever:disabled,.stop:disabled{opacity:.4;cursor:default}
-  .ctrl label{color:#ddd;font-size:.85rem}
-  .keys{text-align:center;color:#888;font-size:.72rem;margin:8px 0 0}
-  .admin-force{margin-top:10px;text-align:center;font-size:.8rem;color:var(--muted)}
-  .slot-bar{position:fixed;left:0;right:0;bottom:0;background:var(--bar-bg);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:90}
-  .slot-bar .wrap{max-width:900px;margin:0 auto;padding:8px 16px;display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;justify-content:center}
-  .slot-bar.in-head{position:static;background:none;backdrop-filter:none;border:none}
-  .slot-bar.in-head .wrap{max-width:none;margin:0;padding:0;flex-wrap:nowrap;white-space:nowrap}
-  .slot-bar.in-head .wrap>span{flex:none}
-  .slot-bar.in-head #bar-stats{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  @media (prefers-reduced-motion:reduce){.lcd-ava{animation:none}}
-</style>
+<link rel="stylesheet" href="/styles/slot-page.css">
 </head>
 <body>
 <div id="app-shell-bar"></div>
@@ -127,8 +18,9 @@
   <section id="hall" hidden>
     <div class="hall-top">
       <span class="medals">🪙 <span id="hall-medals">0</span>枚</span>
-      <span class="muted">設定は毎朝5:00に変わります・メダルは勉強（獲得ptの1/10）と毎日のボーナスで増えます</span>
-      <button id="rescue" class="btn" hidden>救済を受け取る（30枚）</button>
+      <span class="muted">設定は毎朝5:00に変わります・メダルは勉強（獲得ptの1/4）と毎日のボーナスで増えます</span>
+      <button id="rescue" class="btn" hidden>救済を受け取る（100枚）</button>
+      <a class="guide-link" href="/slot-guide.html">遊び方</a>
     </div>
     <div class="hall-grid" id="hall-grid"></div>
     <div class="hall-side">
@@ -138,7 +30,7 @@
   </section>
 
   <section id="machine" hidden>
-    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b>
+    <div class="mhead"><a id="back" href="/slot.html">← ホール</a><b id="m-title"></b><a class="guide-q" href="/slot-guide.html" title="遊び方" aria-label="遊び方">?</a>
       <span class="snd"><button type="button" id="snd-toggle" title="音のオン・オフ">🔇</button><input type="range" id="snd-vol" min="0" max="1" step="0.05" aria-label="音量"></span></div>
     <div class="cab" id="cab">
       <div class="lcd" id="lcd">
@@ -160,14 +52,19 @@
         </svg>
       </div>
       <div class="ctrl">
-        <button class="lever" id="lever">LEVER<i class="replay-lamp" id="replay-lamp" aria-hidden="true">REPLAY</i></button>
+        <button class="lever" id="lever" type="button" aria-label="レバー（Space）" title="レバー（Space）"><span class="lv-base" aria-hidden="true"></span><span class="lv-arm" aria-hidden="true"><span class="lv-stick"></span><span class="lv-knob"></span></span><i class="replay-lamp" id="replay-lamp" aria-hidden="true">REPLAY</i></button>
         <button class="stop" data-i="0" disabled>停止</button>
         <button class="stop" data-i="1" disabled>停止</button>
         <button class="stop" data-i="2" disabled>停止</button>
-        <label><input type="checkbox" id="auto"> オート</label>
       </div>
+      <button type="button" class="auto-btn" id="auto" aria-pressed="false" title="オート（自動で回す）"><i class="led" aria-hidden="true"></i>AUTO</button>
       <p class="keys">Space = レバー ／ J・K・L = 停止（左・中・右）</p>
     </div>
+    <aside class="live" id="live" hidden aria-label="いま打っている人">
+      <h2>👀 いま打っている人 <span class="n" id="live-count"></span></h2>
+      <div class="live-list" id="live-list"></div>
+      <p class="live-empty" id="live-empty" hidden>いま打っている人はいません</p>
+    </aside>
     <div class="admin-force" id="admin-force" hidden>
       演出確認（管理者）:
       <select id="force">
@@ -198,6 +95,8 @@
         <option value="8">8倍</option>
       </select>
       <button id="demo-refill" class="btn" hidden>メダル補充（+1000）</button>
+      <button id="demo-reroll" class="btn" hidden>設定を再抽選</button>
+      <a id="demo-fx" class="guide-link" href="/slot-fx.html" hidden>演出の一覧</a>
     </div>
     <div class="slot-bar" id="slot-bar"><div class="wrap">
       <span>🪙 <b id="bar-medals">0</b>枚</span>
@@ -217,12 +116,23 @@
 <script src="/js/slot-battle.js"></script>
 <script src="/js/slot-engine.js"></script>
 <script src="/js/slot-reels.js"></script>
+<script src="/js/slot-scenario-fx4.js"></script>
+<script src="/js/slot-scenario-fx5.js"></script>
+<script src="/js/slot-scenario-fx6.js"></script>
+<script src="/js/slot-scenario-fx7.js"></script>
+<script src="/js/slot-scenario-battle.js"></script>
 <script src="/js/slot-scenario.js"></script>
 <script src="/js/slot-audio.js"></script>
 <script src="/js/slot-view.js"></script>
 <script src="/js/slot-stage.js"></script>
 <script src="/js/slot-stage-at.js"></script>
 <script src="/js/slot-stage-fx.js"></script>
+<script src="/js/slot-stage-fx4.js"></script>
+<script src="/js/slot-stage-battle.js"></script>
+<script src="/js/slot-stage-fx5.js"></script>
+<script src="/js/slot-stage-fx6.js"></script>
+<script src="/js/slot-stage-fx7.js"></script>
+<script src="/js/slot-live.js"></script>
 <script src="/js/slot.js"></script>
 </body>
 </html>
