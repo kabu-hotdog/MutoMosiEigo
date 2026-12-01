@@ -1,0 +1,17 @@
+<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg" style="max-width:320px;width:100%;height:auto;display:block;margin:0 auto"><rect x="0" y="0" width="300" height="220" fill="#fff"/>
+  <g stroke="#222" fill="none" stroke-width="1.6">
+    <line x1="20" y1="170" x2="280" y2="170"/>
+    <polygon points="280,170 272,166 272,174" fill="#222" stroke="none"/>
+    <line x1="90" y1="200" x2="90" y2="20"/>
+    <polygon points="90,20 86,28 94,28" fill="#222" stroke="none"/>
+    <polyline points="90,90 110,90 130,70" stroke-width="2.2"/>
+    <polygon points="130,70 122,73 126,80" fill="#222" stroke="none"/>
+    <circle cx="90" cy="90" r="4" fill="#222" stroke="none"/>
+  </g>
+  <g font-size="12.5" fill="#222" stroke="none" font-family="sans-serif">
+    <text x="252" y="186">位相→</text>
+    <text x="22" y="34">ゲイン↑</text>
+    <text x="40" y="86">0°,20logK</text>
+    <text x="134" y="60">90°,高め(+∞)</text>
+  </g>
+</svg>

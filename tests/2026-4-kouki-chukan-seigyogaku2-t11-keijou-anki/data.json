@@ -2,203 +2,156 @@
  "year": 2026,
  "grade": 4,
  "exam": "後期中間試験",
- "title": "制御工学Ⅱ ・ 総まとめ 要素ごとの形暗記(ボード線図・ベクトル軌跡/ニコルス線図)",
- "subtitle": "比例・積分・一次遅れ・一次微分・一次進み(PD)・むだ時間、6要素の形を一気に確認",
+ "title": "制御工学Ⅱ ・ 総まとめ 要素ごとの形暗記(図を見て答える版)",
+ "subtitle": "比例・積分・一次遅れ・一次微分・一次進み(PD)・むだ時間、6要素の形を図で確認",
  "eyebrow": "制御工学Ⅱ ・ 暗記",
- "description": "第1〜7回の総まとめ。配布資料「周波数特性一覧」表4.1(ベクトル軌跡)・表4.2(ボード線図)を中心に、各要素のゲイン曲線・位相曲線・ベクトル軌跡(ナイキスト線図)/ニコルス線図の「形」だけを選ぶ暗記クイズ。計算はしない。ロードマップの最後(前日の前)に置く想定。",
+ "description": "第1〜7回の総まとめ。配布資料「周波数特性一覧」表4.1(ベクトル軌跡)・表4.2(ボード線図)の図そのものを見て、どの要素かを当てる暗記クイズ。ニコルス線図(ゲイン位相線図)は資料に図が無いため、ボード線図から導いた概形をこちらで描いた。計算はしない。",
  "subject": "制御工学Ⅱ",
- "storageKey": "seigyo2_chukan_t11_keijou_anki_v1",
+ "storageKey": "seigyo2_chukan_t11_keijou_anki_zuhan_v1",
  "pointsPerQ": 100,
  "katex": true,
- "tip": "<b>形だけを選ぶ暗記クイズ。</b>計算は不要。各要素について「ω→0でどうなるか」「ω→∞でどうなるか」を思い出せば選べる。迷ったら比例要素(常に一定)を基準に、どこが変わるかで考える。",
- "footer": "制御工学Ⅱ 後期中間試験(12/2) ・ 試験範囲(第1〜7回)の総まとめ。配布資料「周波数特性一覧」表4.1・表4.2(第7回 配布p.1〜2)。⚠️一次微分要素の標準形 $G(j\\omega)=K\\dfrac{j\\omega T}{1+j\\omega T}$ は資料に式が無く、図からの推定(第7回p.9〜11)",
+ "tip": "<b>図を見て形だけで選ぶ暗記クイズ。</b>計算は不要。「ω→0でどうなるか」「ω→∞でどうなるか」を図から読み取れば選べる。迷ったら比例要素(常に一定)を基準に、どこが変わるかで考える。",
+ "footer": "制御工学Ⅱ 後期中間試験(12/2) ・ 試験範囲(第1〜7回)の総まとめ。配布資料「周波数特性一覧」表4.1・表4.2(第7回 配布p.1〜2)。⚠️一次微分要素の標準形 $G(j\\omega)=K\\dfrac{j\\omega T}{1+j\\omega T}$ と、ニコルス線図(ゲイン位相線図、全要素)は資料に式・図が無く、ボード線図からの推定・作図(第7回p.9〜11)",
  "sections": [
   {
    "id": "s1",
    "no": "01",
-   "title": "要素ごとの形 暗記(ボード線図・ベクトル軌跡/ニコルス線図)",
+   "title": "要素ごとの形 暗記(図を見て答える)",
    "qs": [
     {
      "type": "single",
-     "q": "<b>比例要素</b> $G(j\\omega)=K$ のボード線図(ゲイン曲線・位相曲線)の形はどれか。",
-     "opts": [
-      "ゲイン曲線=$20\\log K$ の水平線、位相曲線=$0^\\circ$ の水平線",
-      "ゲイン曲線=$+20$ dB/dec の直線、位相曲線=$90^\\circ$ の水平線",
-      "ゲイン曲線=水平線、位相曲線=$0^\\circ\\to-90^\\circ$",
-      "ゲイン曲線=$-20$ dB/dec の直線、位相曲線=$-90^\\circ$ の水平線"
-     ],
-     "ans": "ゲイン曲線=$20\\log K$ の水平線、位相曲線=$0^\\circ$ の水平線",
-     "note": "比例要素は $G(j\\omega)=K$ で $\\omega$ に関係なく一定。ゲイン($20\\log K$)・位相($0^\\circ$)のどちらも水平線になる。(配布資料「周波数特性一覧」表4.2、KE-032。KD-018・019と一致)",
-     "tag": "比例 ボード線図",
+     "q": "<div style='display:flex;gap:10px;flex-wrap:wrap;justify-content:center'><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_hirei.png\" alt=\"ボード線図\" loading=\"lazy\" style=\"max-width:260px;width:48%;height:auto;border-radius:6px\"><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_hirei.svg\" alt=\"ゲイン位相線図\" loading=\"lazy\" style=\"max-width:200px;width:40%;height:auto;border-radius:6px\"></div><div style='margin-top:8px'>左:ボード線図(ゲイン曲線・位相曲線)、右:ゲイン位相線図(ニコルス線図)。この形になるのはどの要素か。</div>",
+     "opts": ["比例要素", "積分要素", "一次遅れ要素", "一次進み(PD)要素"],
+     "ans": "比例要素",
+     "note": "$G(j\\omega)=K$ は $\\omega$ に関係なく一定なので、ゲイン・位相ともに水平線。ニコルス線図でも位相0°・ゲイン一定の1点にしかならない。(配布資料「周波数特性一覧」表4.2、KE-032)",
+     "tag": "比例 ボード線図+ニコルス線図",
      "kp": ["KE-032"]
     },
     {
      "type": "single",
-     "q": "<b>比例要素</b> $G(j\\omega)=K$ のベクトル軌跡(ナイキスト線図)の形はどれか。",
-     "opts": [
-      "実軸上の点 $K$(ωを変えても動かない)",
-      "虚軸上を通る半直線",
-      "原点中心の円",
-      "$1$ から出る下半円"
-     ],
-     "ans": "実軸上の点 $K$(ωを変えても動かない)",
-     "note": "$G(j\\omega)=K$ は実部 $K$・虚部 $0$ のまま $\\omega$ が変わっても動かないので、実軸上の1点になる。(配布資料「周波数特性一覧」表4.1、KE-032)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/vector_hirei.png\" alt=\"ベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡(ナイキスト線図)になるのはどの要素か。</div>",
+     "opts": ["比例要素", "積分要素", "一次遅れ要素", "むだ時間要素"],
+     "ans": "比例要素",
+     "note": "$G(j\\omega)=K$ は実部 $K$・虚部 $0$ のまま $\\omega$ が変わっても動かないので、実軸上の1点になる。(配布資料 表4.1、KE-032)",
      "tag": "比例 ベクトル軌跡",
      "kp": ["KE-032"]
     },
     {
      "type": "single",
-     "q": "<b>積分要素</b> $G(j\\omega)=\\dfrac1{j\\omega T}$ のボード線図の形はどれか。",
-     "opts": [
-      "ゲイン曲線=全域 $-20$ dB/dec の直線($\\omega=1/T$ で $0$ dB)、位相曲線=$-90^\\circ$ の水平線",
-      "ゲイン曲線=水平線、位相曲線=$0^\\circ$ の水平線",
-      "ゲイン曲線=$+20$ dB/dec の直線、位相曲線=$+90^\\circ$ の水平線",
-      "ゲイン曲線=折点 $1/T$ から $-20$ dB/dec、位相曲線=$0^\\circ\\to-90^\\circ$"
-     ],
-     "ans": "ゲイン曲線=全域 $-20$ dB/dec の直線($\\omega=1/T$ で $0$ dB)、位相曲線=$-90^\\circ$ の水平線",
-     "note": "積分要素は折点を持たず、ゲインは全域で $-20$ dB/dec の直線($\\omega=1/T$ で $0$ dB と交わる)、位相は $\\omega$ に関係なく $-90^\\circ$ で一定。(配布資料 表4.2、KE-033。KD-014・017)",
-     "tag": "積分 ボード線図",
+     "q": "<div style='display:flex;gap:10px;flex-wrap:wrap;justify-content:center'><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_sekibun.png\" alt=\"ボード線図\" loading=\"lazy\" style=\"max-width:260px;width:48%;height:auto;border-radius:6px\"><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_sekibun.svg\" alt=\"ゲイン位相線図\" loading=\"lazy\" style=\"max-width:200px;width:40%;height:auto;border-radius:6px\"></div><div style='margin-top:8px'>左:ボード線図、右:ゲイン位相線図(ニコルス線図)。この形になるのはどの要素か。</div>",
+     "opts": ["比例要素", "積分要素", "一次遅れ要素", "一次微分要素"],
+     "ans": "積分要素",
+     "note": "積分要素は折点を持たず、ゲインは全域 $-20$ dB/dec の直線、位相は $-90^\\circ$ で一定。位相が$\\omega$によらず一定なので、ニコルス線図では位相$-90^\\circ$の垂直な直線になる。(配布資料 表4.2、KE-033)",
+     "tag": "積分 ボード線図+ニコルス線図",
      "kp": ["KE-033"]
     },
     {
      "type": "single",
-     "q": "<b>積分要素</b> $G(j\\omega)=\\dfrac1{j\\omega T}=-j\\dfrac1{\\omega T}$ のベクトル軌跡の形はどれか。",
-     "opts": [
-      "虚軸の負の側を通る半直線(原点から下へ)",
-      "実軸上の点",
-      "$1$ から出る下半円",
-      "原点中心の円"
-     ],
-     "ans": "虚軸の負の側を通る半直線(原点から下へ)",
-     "note": "実部が常に $0$、虚部が $-1/(\\omega T)$ なので、虚軸の負の側だけを $\\omega$ が動くにつれて動く半直線になる。(配布資料 表4.1、KE-033)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/vector_sekibun.png\" alt=\"ベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡になるのはどの要素か。</div>",
+     "opts": ["比例要素", "積分要素", "一次遅れ要素", "一次進み(PD)要素"],
+     "ans": "積分要素",
+     "note": "$G(j\\omega)=\\dfrac1{j\\omega T}=-j\\dfrac1{\\omega T}$ は実部が常に $0$、虚部が負なので、虚軸の負の側を通る半直線になる。(配布資料 表4.1、KE-033)",
      "tag": "積分 ベクトル軌跡",
      "kp": ["KE-033"]
     },
     {
      "type": "single",
-     "q": "<b>一次遅れ要素</b> $G(j\\omega)=\\dfrac1{1+j\\omega T}$ のボード線図の形はどれか。",
-     "opts": [
-      "ゲイン曲線=折点 $1/T$ まで水平、折点から $-20$ dB/dec で下がる。位相曲線=$0^\\circ\\to-90^\\circ$",
-      "ゲイン曲線=全域 $-20$ dB/dec の直線。位相曲線=$-90^\\circ$ の水平線",
-      "ゲイン曲線=折点 $1/T$ まで水平、折点から $+20$ dB/dec で上がる。位相曲線=$0^\\circ\\to+90^\\circ$",
-      "ゲイン曲線=常に水平。位相曲線=$0^\\circ$ の水平線"
-     ],
-     "ans": "ゲイン曲線=折点 $1/T$ まで水平、折点から $-20$ dB/dec で下がる。位相曲線=$0^\\circ\\to-90^\\circ$",
-     "note": "低域($\\omega T\\ll1$)では $G\\approx1$(ゲイン $0$ dB で水平)、高域($\\omega T\\gg1$)では $-20$ dB/dec で下がる。位相は $-\\tan^{-1}\\omega T$ で $0^\\circ$ から $-90^\\circ$ へ。(配布資料 表4.2、KE-034。KD-028・035〜038)",
-     "tag": "一次遅れ ボード線図",
+     "q": "<div style='display:flex;gap:10px;flex-wrap:wrap;justify-content:center'><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_ichijiokure.png\" alt=\"ボード線図\" loading=\"lazy\" style=\"max-width:260px;width:48%;height:auto;border-radius:6px\"><img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_ichijiokure.svg\" alt=\"ゲイン位相線図\" loading=\"lazy\" style=\"max-width:200px;width:40%;height:auto;border-radius:6px\"></div><div style='margin-top:8px'>左:ボード線図、右:ゲイン位相線図(ニコルス線図)。この形になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次遅れ要素", "一次微分要素", "一次進み(PD)要素"],
+     "ans": "一次遅れ要素",
+     "note": "低域はゲイン $0$ dB で水平、折点から $-20$ dB/dec で下がり、位相は $0^\\circ\\to-90^\\circ$。ゲインが下がりながら位相も$-90°$へ近づくので、ニコルス線図では$(0°,0dB)$から左下$(-90°,-\\infty)$へたわむ曲線になる。(配布資料 表4.2、KE-034)",
+     "tag": "一次遅れ ボード線図+ニコルス線図",
      "kp": ["KE-034"]
     },
     {
      "type": "single",
-     "q": "<b>一次遅れ要素</b> $G(j\\omega)=\\dfrac1{1+j\\omega T}$ のベクトル軌跡の形はどれか。",
-     "opts": [
-      "$1$($\\omega=0$)から出て原点($\\omega=+\\infty$)へ戻る下半円",
-      "原点($\\omega=0$)から $K$($\\omega=+\\infty$)へ戻る上半円",
-      "実軸上の点",
-      "虚軸上を通る半直線"
-     ],
-     "ans": "$1$($\\omega=0$)から出て原点($\\omega=+\\infty$)へ戻る下半円",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/vector_ichijiokure.png\" alt=\"ベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次遅れ要素", "一次微分要素", "むだ時間要素"],
+     "ans": "一次遅れ要素",
      "note": "$\\omega=0$ で $G=1$、$\\omega\\to\\infty$ で $G\\to0$ となり、その間を虚部が負の側(下)を通って戻る半円を描く。(配布資料 表4.1、KE-034)",
      "tag": "一次遅れ ベクトル軌跡",
      "kp": ["KE-034"]
     },
     {
      "type": "single",
-     "q": "<b>一次微分要素</b>(低域で微分的に働き、高域で一定値 $K$ に近づく要素、$G(j\\omega)=K\\dfrac{j\\omega T}{1+j\\omega T}$)のボード線図(折れ線近似)の形はどれか。",
-     "opts": [
-      "ゲイン曲線=低域 $+20$ dB/dec の直線、折点 $1/T$ から水平($20\\log K$)。位相曲線=$+90^\\circ\\to0^\\circ$",
-      "ゲイン曲線=低域 $-20$ dB/dec、折点から水平。位相曲線=$0^\\circ\\to-90^\\circ$",
-      "ゲイン曲線=全域水平。位相曲線=$0^\\circ$ の水平線",
-      "ゲイン曲線=折点から $+20$ dB/dec で上がり続ける。位相曲線=$+90^\\circ$ の水平線"
-     ],
-     "ans": "ゲイン曲線=低域 $+20$ dB/dec の直線、折点 $1/T$ から水平($20\\log K$)。位相曲線=$+90^\\circ\\to0^\\circ$",
-     "note": "⚠️一次微分要素の標準形は資料に赤枠の式が無く、図($\\omega\\to+\\infty$ で $K$)から $K\\dfrac{j\\omega T}{1+j\\omega T}$ と推定した形(KD-047の未確認点をKE-018で補った)。低域($\\omega T\\ll1$)は微分的($+20$ dB/dec)、高域($\\omega T\\gg1$)は $K$ で一定(水平)。位相は $+90^\\circ$ から $0^\\circ$ へ下がる。(第7回p.9〜10、KE-018・027)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_bibun.svg\" alt=\"一次微分要素のボード線図(概形)\" loading=\"lazy\" style=\"display:block;max-width:360px;width:80%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>⚠️この図(低域で右肩上がり、折点から水平になるゲイン曲線/高い位相から下がる位相曲線)になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次遅れ要素", "一次微分要素", "一次進み(PD)要素"],
+     "ans": "一次微分要素",
+     "note": "⚠️標準形は資料に式が無く図からの推定($K\\dfrac{j\\omega T}{1+j\\omega T}$)。低域($\\omega T\\ll1$)は微分的に働き$+20$dB/dec、折点$1/T$から水平($20\\log K$)。位相は$+90^\\circ\\to0^\\circ$。この図は資料に無いため推定式から作図。(第7回p.9〜10、KE-018・027)",
      "tag": "一次微分 ボード線図",
      "kp": ["KE-018", "KE-027"]
     },
     {
      "type": "single",
-     "q": "<b>一次微分要素</b> $G(j\\omega)=K\\dfrac{j\\omega T}{1+j\\omega T}$ のベクトル軌跡の形はどれか。",
-     "opts": [
-      "原点($\\omega=0$)から $K$($\\omega=+\\infty$)へ戻る上半円",
-      "$1$ から出る下半円",
-      "実軸上の点",
-      "原点中心の円"
-     ],
-     "ans": "原点($\\omega=0$)から $K$($\\omega=+\\infty$)へ戻る上半円",
-     "note": "⚠️標準形が図からの推定のうえでの形。$\\omega=0$ でG=0(原点)、$\\omega\\to\\infty$ で $G\\to K$(実軸上)となり、一次遅れの下半円と対になる上半円を描く(資料の図に矢印つきで示されている)。(第7回p.9、KE-019・026)",
+     "q": "<img src=\"/lessons/img/seigyo/seigyo2_s7_diff_semicircle.png\" alt=\"一次微分要素のベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡になるのはどの要素か。</div>",
+     "opts": ["一次遅れ要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "一次微分要素",
+     "note": "⚠️標準形が図からの推定のうえでの形。$\\omega=0$ で $G=0$(原点)、$\\omega\\to\\infty$ で $G\\to K$(実軸上)となり、一次遅れの下半円と対になる上半円を描く。(第7回p.9、KE-019・026)",
      "tag": "一次微分 ベクトル軌跡",
      "kp": ["KE-019", "KE-026"]
     },
     {
      "type": "single",
-     "q": "<b>一次進み(PD)要素</b> $G(j\\omega)=K(1+j\\omega T)$ のボード線図の形はどれか。",
-     "opts": [
-      "ゲイン曲線=折点 $1/T$ まで水平($20\\log K$)、折点から $+20$ dB/dec。位相曲線=$0^\\circ\\to+90^\\circ$",
-      "ゲイン曲線=折点から $-20$ dB/dec。位相曲線=$0^\\circ\\to-90^\\circ$",
-      "ゲイン曲線=全域水平。位相曲線=$0^\\circ$ の水平線",
-      "ゲイン曲線=全域 $+20$ dB/dec。位相曲線=$+90^\\circ$ の水平線"
-     ],
-     "ans": "ゲイン曲線=折点 $1/T$ まで水平($20\\log K$)、折点から $+20$ dB/dec。位相曲線=$0^\\circ\\to+90^\\circ$",
-     "note": "低域($\\omega T\\ll1$)は $G\\approx K$(水平、$20\\log K$)、高域($\\omega T\\gg1$)は $+20$ dB/dec で上がる。位相は $\\tan^{-1}\\omega T$ で $0^\\circ$ から $+90^\\circ$ へ。(配布資料 表4.2、KE-036。KD-043・045。配布資料ではPD、授業スライドでは「一次進み」と同じ形)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_bibun.svg\" alt=\"ニコルス線図\" loading=\"lazy\" style=\"display:block;max-width:300px;width:65%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>⚠️このゲイン位相線図(ニコルス線図、位相90°付近の低めのゲインから位相0°の高めのゲインへ上がって平らになる)になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "一次微分要素",
+     "note": "⚠️標準形が図からの推定のうえでの形(資料に図なし、ボード線図から作図)。低域で位相$90^\\circ$・ゲイン低め、折点から位相$0^\\circ$・ゲイン$20\\log K$へ上がって平らになる(KE-028: $(90°,20\\log K-14)\\to(45°,20\\log K)\\to(0°,20\\log K)$の折れ線が目安)。(第7回p.10〜11、KE-028)",
+     "tag": "一次微分 ニコルス線図",
+     "kp": ["KE-028"]
+    },
+    {
+     "type": "single",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_pd.png\" alt=\"ボード線図\" loading=\"lazy\" style=\"display:block;max-width:300px;width:65%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このボード線図(折点まで水平、折点から右肩上がりのゲイン曲線/$0^\\circ$から$+90^\\circ$へ上がる位相曲線)になるのはどの要素か。</div>",
+     "opts": ["一次遅れ要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "一次進み(PD)要素",
+     "note": "低域($\\omega T\\ll1$)は $G\\approx K$(水平、$20\\log K$)、高域($\\omega T\\gg1$)は $+20$ dB/dec で上がる。位相は $0^\\circ$ から $+90^\\circ$ へ。(配布資料 表4.2、KE-036)",
      "tag": "一次進み ボード線図",
      "kp": ["KE-036"]
     },
     {
      "type": "single",
-     "q": "<b>一次進み(PD)要素</b> $G(j\\omega)=K(1+j\\omega T)=K+jK\\omega T$ のベクトル軌跡の形はどれか。",
-     "opts": [
-      "実軸上の $K$ から上向きに伸びる半直線",
-      "$1$ から出る下半円",
-      "原点中心の円",
-      "原点から $K$ へ戻る上半円"
-     ],
-     "ans": "実軸上の $K$ から上向きに伸びる半直線",
-     "note": "実部が常に $K$ で固定、虚部が $\\omega$ とともに増えるので、実軸上の点 $K$ から上向き(虚軸正の方向)へ伸びる半直線になる。(配布資料 表4.1、KE-036)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/vector_pd.png\" alt=\"ベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "一次進み(PD)要素",
+     "note": "$G(j\\omega)=K(1+j\\omega T)=K+jK\\omega T$ は実部が常に $K$ で固定、虚部が $\\omega$ とともに増えるので、実軸上の点 $K$ から上向きに伸びる半直線になる。(配布資料 表4.1、KE-036)",
      "tag": "一次進み ベクトル軌跡",
      "kp": ["KE-036"]
     },
     {
      "type": "single",
-     "q": "<b>むだ時間要素</b> $G(j\\omega)=Ke^{-j\\omega L}$ のボード線図の形はどれか。",
-     "opts": [
-      "ゲイン曲線=$20\\log K$ の水平線(折点なし)。位相曲線=$-\\omega L$[rad] で $\\omega$ に比例して遅れ続ける(対数軸では下に曲がって急に落ちる)",
-      "ゲイン曲線=折点から $-20$ dB/dec。位相曲線=$-90^\\circ$ の水平線",
-      "ゲイン曲線=水平線。位相曲線=$0^\\circ$ の水平線",
-      "ゲイン曲線=全域 $+20$ dB/dec。位相曲線=$+90^\\circ$ の水平線"
-     ],
-     "ans": "ゲイン曲線=$20\\log K$ の水平線(折点なし)。位相曲線=$-\\omega L$[rad] で $\\omega$ に比例して遅れ続ける(対数軸では下に曲がって急に落ちる)",
-     "note": "$|G(j\\omega)|=K$ で $\\omega$ に依らず一定(折点なしの水平線)。位相は $-\\omega L$ で $\\omega$ に比例して遅れ続け、どこでも一定値に止まらない(横軸が対数なので見た目は下に曲がって急に落ちる)。(第7回p.7、KE-016)",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_pd.svg\" alt=\"ニコルス線図\" loading=\"lazy\" style=\"display:block;max-width:300px;width:65%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このゲイン位相線図(ニコルス線図、位相0°の$20\\log K$から位相90°の高いゲイン(+∞)へ上にたわむ)になるのはどの要素か。</div>",
+     "opts": ["一次遅れ要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "一次進み(PD)要素",
+     "note": "ボード線図のゲインが折点から$+20$dB/decで上がり続け位相が$0^\\circ\\to+90^\\circ$なので、ニコルス線図では$(0°,20\\log K)$から右上の$(90°,+\\infty)$へ上にたわむ(KE-008: $(0°,20dB)\\to(45°,20dB)\\to(90°,約34dB)$の折れ線が目安、$K=10$の例)。(第7回p.10〜11、KE-008)",
+     "tag": "一次進み ニコルス線図",
+     "kp": ["KE-008"]
+    },
+    {
+     "type": "single",
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/bode_muda.png\" alt=\"ボード線図\" loading=\"lazy\" style=\"display:block;max-width:300px;width:65%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このボード線図(折点なしで水平なゲイン曲線/だんだん急に落ちていく位相曲線)になるのはどの要素か。</div>",
+     "opts": ["一次遅れ要素", "一次進み(PD)要素", "むだ時間要素", "積分要素"],
+     "ans": "むだ時間要素",
+     "note": "$|G(j\\omega)|=K$ で $\\omega$ に依らず一定(折点なしの水平線)。位相は $-\\omega L$ で $\\omega$ に比例して遅れ続け、どこかの角度で止まらない(対数軸なので見た目は下に曲がって急に落ちる)。(第7回p.7、KE-016)",
      "tag": "むだ時間 ボード線図",
      "kp": ["KE-016"]
     },
     {
      "type": "single",
-     "q": "<b>むだ時間要素</b> $G(j\\omega)=Ke^{-j\\omega L}$ のベクトル軌跡と、ゲイン−位相線図(ニコルス線図)の形はどれか。",
-     "opts": [
-      "ベクトル軌跡=原点中心・半径 $K$ の円。ニコルス線図=ゲイン一定($20\\log K$)の水平線が位相 $0^\\circ$ から左(負の側)へ伸びる",
-      "ベクトル軌跡=実軸上の点。ニコルス線図=位相 $-90^\\circ$ の垂直線",
-      "ベクトル軌跡=$1$ から出る下半円。ニコルス線図=原点中心の円",
-      "ベクトル軌跡=虚軸上の半直線。ニコルス線図=ゲインだけが変わる水平線"
-     ],
-     "ans": "ベクトル軌跡=原点中心・半径 $K$ の円。ニコルス線図=ゲイン一定($20\\log K$)の水平線が位相 $0^\\circ$ から左(負の側)へ伸びる",
-     "note": "$|G|=K$ が一定で位相だけ変わるので、ベクトル軌跡は原点中心・半径 $K$ の円。ニコルス線図(横軸=位相、縦軸=ゲイン)もゲイン一定なので、位相 $0^\\circ$ から負の側へ伸びる水平線になる。(第7回p.6・p.8、KE-017・035)",
-     "tag": "むだ時間 ベクトル軌跡・ニコルス線図",
-     "kp": ["KE-017", "KE-035"]
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/vector_muda.png\" alt=\"ベクトル軌跡\" loading=\"lazy\" style=\"display:block;max-width:260px;width:60%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このベクトル軌跡になるのはどの要素か。</div>",
+     "opts": ["一次遅れ要素", "一次微分要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "むだ時間要素",
+     "note": "$G(j\\omega)=Ke^{-j\\omega L}$ は $|G|=K$ が一定で位相だけ変わるので、原点中心・半径 $K$ の円を描く。(第7回p.6、KE-017)",
+     "tag": "むだ時間 ベクトル軌跡",
+     "kp": ["KE-017"]
     },
     {
      "type": "single",
-     "q": "6要素のうち、<b>ベクトル軌跡が「実軸上を動かない1点」になる</b>のはどれか。",
-     "opts": [
-      "比例要素 $K$",
-      "積分要素 $1/(Ts)$",
-      "一次遅れ要素 $1/(1+Ts)$",
-      "むだ時間要素 $e^{-sL}$"
-     ],
-     "ans": "比例要素 $K$",
-     "note": "比例要素だけが $\\omega$ に依らず実部・虚部とも変化しない。積分は虚軸上の半直線、一次遅れは下半円、むだ時間は原点中心の円を描く。(配布資料「周波数特性一覧」表4.1の見比べ、KE-031〜035)",
-     "tag": "要素の見分け(ベクトル軌跡)",
-     "kp": ["KE-031"]
+     "q": "<img src=\"/tests/2026-4-kouki-chukan-seigyogaku2-t11-keijou-anki/img/nichols_muda.svg\" alt=\"ニコルス線図\" loading=\"lazy\" style=\"display:block;max-width:300px;width:65%;height:auto;margin:0 auto;border-radius:6px\"><div style='margin-top:8px'>このゲイン位相線図(ニコルス線図、ゲイン一定の水平線が位相0°から左へ伸び続ける)になるのはどの要素か。</div>",
+     "opts": ["積分要素", "一次遅れ要素", "一次進み(PD)要素", "むだ時間要素"],
+     "ans": "むだ時間要素",
+     "note": "$|G|=K$ が一定で位相だけ$-\\omega L$で増え続けるので、ニコルス線図(横軸=位相、縦軸=ゲイン)ではゲイン一定($20\\log K$)の水平線が位相$0^\\circ$から負の側へ伸び続ける。(第7回p.8、KE-035)",
+     "tag": "むだ時間 ニコルス線図",
+     "kp": ["KE-035"]
     }
    ]
   }
