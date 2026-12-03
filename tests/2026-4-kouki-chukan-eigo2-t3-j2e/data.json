@@ -1,0 +1,666 @@
+{
+ "year": 2026,
+ "grade": 4,
+ "exam": "後期中間試験",
+ "subject": "科学技術英語Ⅱ",
+ "pointsPerQ": 100,
+ "eyebrow": "科学技術英語Ⅱ ・ 後期中間試験",
+ "footer": "出典: 授業パワーポイント(Unit 6 Robotic Finger)",
+ "title": "科学技術英語Ⅱ ・ ③ 単語テスト 日→英",
+ "description": "仕上げ。日本語から英語を四択で。",
+ "order": 3,
+ "storageKey": "ste2_u6_t3-j2e_v1",
+ "tip": "持ち込み不可の本テストのつもりで、何も見ずに答える。間違えた語は解説を読んでもう一回。",
+ "sections": [
+  {
+   "id": "s1",
+   "no": "01",
+   "title": "Unit 6",
+   "qs": [
+    {
+     "type": "single",
+     "q": "「ロボットの」を表す英語は？",
+     "opts": [
+      "robotic",
+      "step closer",
+      "cover",
+      "seem"
+     ],
+     "ans": "robotic",
+     "note": "形容詞"
+    },
+    {
+     "type": "single",
+     "q": "「覆う」を表す英語は？",
+     "opts": [
+      "tissue",
+      "adapt",
+      "pave",
+      "cover"
+     ],
+     "ans": "cover",
+     "note": "類: veil, shade, conceal"
+    },
+    {
+     "type": "single",
+     "q": "「混ぜる、融和する」を表す英語は？",
+     "opts": [
+      "blend",
+      "living",
+      "researcher",
+      "soak"
+     ],
+     "ans": "blend",
+     "note": "類: mix, mingle, merge"
+    },
+    {
+     "type": "single",
+     "q": "「一段近い」を表す英語は？",
+     "opts": [
+      "step closer",
+      "bend",
+      "blend",
+      "someday"
+     ],
+     "ans": "step closer",
+     "note": "close は「近い」。反対は far"
+    },
+    {
+     "type": "single",
+     "q": "「現実」を表す英語は？",
+     "opts": [
+      "settle into",
+      "reality",
+      "disguise",
+      "heal"
+     ],
+     "ans": "reality",
+     "note": "類: fact"
+    },
+    {
+     "type": "single",
+     "q": "「チーム、組」を表す英語は？",
+     "opts": [
+      "adapt",
+      "team",
+      "biohybrid",
+      "prove"
+     ],
+     "ans": "team",
+     "note": "類: group, party, organization"
+    },
+    {
+     "type": "single",
+     "q": "「研究者(理系寄り)」を表す英語は？",
+     "opts": [
+      "researcher",
+      "colleague",
+      "cover",
+      "rest"
+     ],
+     "ans": "researcher",
+     "note": "文系寄りは scholar"
+    },
+    {
+     "type": "single",
+     "q": "「いつの日か」を表す英語は？",
+     "opts": [
+      "interaction",
+      "step closer",
+      "someday",
+      "settle into"
+     ],
+     "ans": "someday",
+     "note": "類: later, afterward"
+    },
+    {
+     "type": "single",
+     "q": "「現れる」を表す英語は？",
+     "opts": [
+      "appear",
+      "reality",
+      "current",
+      "achievement"
+     ],
+     "ans": "appear",
+     "note": "類: show, come out, unveil"
+    },
+    {
+     "type": "single",
+     "q": "「本当に」を表す英語は？",
+     "opts": [
+      "adapt",
+      "cell",
+      "truly",
+      "layer"
+     ],
+     "ans": "truly",
+     "note": "類: really, actually, indeed"
+    },
+    {
+     "type": "single",
+     "q": "「~に見える」を表す英語は？",
+     "opts": [
+      "seem",
+      "colleague",
+      "thick",
+      "layer"
+     ],
+     "ans": "seem",
+     "note": "You seem very busy."
+    },
+    {
+     "type": "single",
+     "q": "「きめ細やかな、継ぎ目がない」を表す英語は？",
+     "opts": [
+      "seamless",
+      "truly",
+      "cell",
+      "adapt"
+     ],
+     "ans": "seamless",
+     "note": "seam=縫い目 + less"
+    },
+    {
+     "type": "single",
+     "q": "「相互作用」を表す英語は？",
+     "opts": [
+      "interaction",
+      "appeal",
+      "wound",
+      "collagen"
+     ],
+     "ans": "interaction",
+     "note": "reaction は反作用"
+    },
+    {
+     "type": "single",
+     "q": "「証明する(~と判明する)」を表す英語は？",
+     "opts": [
+      "step closer",
+      "layer",
+      "prove",
+      "wound"
+     ],
+     "ans": "prove",
+     "note": "類: demonstrate, testify"
+    },
+    {
+     "type": "single",
+     "q": "「業界、産業」を表す英語は？",
+     "opts": [
+      "matter",
+      "truly",
+      "interaction",
+      "industry"
+     ],
+     "ans": "industry",
+     "note": "類: business"
+    },
+    {
+     "type": "single",
+     "q": "「AかBか(A or B)」を表す英語は？",
+     "opts": [
+      "whether",
+      "bandage",
+      "build",
+      "truly"
+     ],
+     "ans": "whether"
+    },
+    {
+     "type": "single",
+     "q": "「変装する、偽装する」を表す英語は？",
+     "opts": [
+      "blend",
+      "disguise",
+      "rest",
+      "pour"
+     ],
+     "ans": "disguise",
+     "note": "類: pretend"
+    },
+    {
+     "type": "single",
+     "q": "「気味の悪い」を表す英語は？",
+     "opts": [
+      "creepy",
+      "seem",
+      "bandage",
+      "wound"
+     ],
+     "ans": "creepy",
+     "note": "類: chill, frighten"
+    },
+    {
+     "type": "single",
+     "q": "「~に関すること」を表す英語は？",
+     "opts": [
+      "matter",
+      "pour",
+      "embed",
+      "layer"
+     ],
+     "ans": "matter",
+     "note": "a matter of opinion=意見の分かれること"
+    },
+    {
+     "type": "single",
+     "q": "「多分」を表す英語は？",
+     "opts": [
+      "blend",
+      "matter",
+      "living",
+      "probably"
+     ],
+     "ans": "probably",
+     "note": "類: maybe, perhaps"
+    },
+    {
+     "type": "single",
+     "q": "「生き物の機能を製品に活用する(バイオハイブリッド)」を表す英語は？",
+     "opts": [
+      "whether",
+      "biohybrid",
+      "team",
+      "sense"
+     ],
+     "ans": "biohybrid",
+     "note": "生命+混合"
+    },
+    {
+     "type": "single",
+     "q": "「導く、統率する」を表す英語は？",
+     "opts": [
+      "nerve",
+      "lead",
+      "environment",
+      "prove"
+     ],
+     "ans": "lead",
+     "note": "lead-led-led"
+    },
+    {
+     "type": "single",
+     "q": "「同僚」を表す英語は？",
+     "opts": [
+      "liquid",
+      "environment",
+      "cell",
+      "colleague"
+     ],
+     "ans": "colleague",
+     "note": "類: mate, associate"
+    },
+    {
+     "type": "single",
+     "q": "「開発」を表す英語は？",
+     "opts": [
+      "development",
+      "environment",
+      "matter",
+      "seamless"
+     ],
+     "ans": "development",
+     "note": "類: invention, research, achievement"
+    },
+    {
+     "type": "single",
+     "q": "「生きている」を表す英語は？",
+     "opts": [
+      "whether",
+      "nerve",
+      "biohybrid",
+      "living"
+     ],
+     "ans": "living",
+     "note": "類: alive"
+    },
+    {
+     "type": "single",
+     "q": "「コラーゲン(膠原質)」を表す英語は？",
+     "opts": [
+      "achievement",
+      "collagen",
+      "protein",
+      "robotic"
+     ],
+     "ans": "collagen"
+    },
+    {
+     "type": "single",
+     "q": "「タンパク質」を表す英語は？",
+     "opts": [
+      "seem",
+      "protein",
+      "appeal",
+      "truly"
+     ],
+     "ans": "protein",
+     "note": "fat 脂肪 / carbohydrate 炭水化物"
+    },
+    {
+     "type": "single",
+     "q": "「組織、皮膚」を表す英語は？",
+     "opts": [
+      "pave",
+      "rest",
+      "sense",
+      "tissue"
+     ],
+     "ans": "tissue",
+     "note": "ティッシュペーパー(tissue paper)の tissue"
+    },
+    {
+     "type": "single",
+     "q": "「定着する」を表す英語は？",
+     "opts": [
+      "appeal",
+      "nerve",
+      "settle into",
+      "stretchy"
+     ],
+     "ans": "settle into",
+     "note": "類: lay, place"
+    },
+    {
+     "type": "single",
+     "q": "「層、階層」を表す英語は？",
+     "opts": [
+      "someday",
+      "seamless",
+      "appeal",
+      "layer"
+     ],
+     "ans": "layer",
+     "note": "類: stage, tier, floor"
+    },
+    {
+     "type": "single",
+     "q": "「液体」を表す英語は？",
+     "opts": [
+      "industry",
+      "liquid",
+      "settle into",
+      "disguise"
+     ],
+     "ans": "liquid",
+     "note": "solid 固体 / gas 気体"
+    },
+    {
+     "type": "single",
+     "q": "「注ぐ」を表す英語は？",
+     "opts": [
+      "team",
+      "achievement",
+      "embed",
+      "pour"
+     ],
+     "ans": "pour",
+     "note": "この本文では培養液を注いで浸す"
+    },
+    {
+     "type": "single",
+     "q": "「細胞」を表す英語は？",
+     "opts": [
+      "tissue",
+      "step closer",
+      "cell",
+      "build"
+     ],
+     "ans": "cell"
+    },
+    {
+     "type": "single",
+     "q": "「厚い」を表す英語は？",
+     "opts": [
+      "disguise",
+      "build",
+      "thick",
+      "team"
+     ],
+     "ans": "thick",
+     "note": "反対: thin。名詞は thickness"
+    },
+    {
+     "type": "single",
+     "q": "「達成、成果」を表す英語は？",
+     "opts": [
+      "achievement",
+      "tissue",
+      "heal",
+      "stretchy"
+     ],
+     "ans": "achievement",
+     "note": "動詞は achieve"
+    },
+    {
+     "type": "single",
+     "q": "「舗装する → 道をつける」を表す英語は？",
+     "opts": [
+      "soak",
+      "seamless",
+      "stretchy",
+      "pave"
+     ],
+     "ans": "pave",
+     "note": "pavement 舗装"
+    },
+    {
+     "type": "single",
+     "q": "「酷似した、真に迫った」を表す英語は？",
+     "opts": [
+      "embed",
+      "thick",
+      "ultrarealistic",
+      "appeal"
+     ],
+     "ans": "ultrarealistic",
+     "note": "「超リアル」「超現実的」は不適切"
+    },
+    {
+     "type": "single",
+     "q": "「伸縮性のある」を表す英語は？",
+     "opts": [
+      "stretchy",
+      "appear",
+      "disguise",
+      "biohybrid"
+     ],
+     "ans": "stretchy"
+    },
+    {
+     "type": "single",
+     "q": "「曲げる」を表す英語は？",
+     "opts": [
+      "embed",
+      "bend",
+      "wound",
+      "protein"
+     ],
+     "ans": "bend",
+     "note": "bend-bent-bent。類: fold"
+    },
+    {
+     "type": "single",
+     "q": "「癒やす、治す」を表す英語は？",
+     "opts": [
+      "heal",
+      "pour",
+      "thick",
+      "embed"
+     ],
+     "ans": "heal",
+     "note": "類: cure, treat, remedy"
+    },
+    {
+     "type": "single",
+     "q": "「傷」を表す英語は？",
+     "opts": [
+      "stretchy",
+      "wound",
+      "someday",
+      "blend"
+     ],
+     "ans": "wound",
+     "note": "類: cut, injury"
+    },
+    {
+     "type": "single",
+     "q": "「包帯」を表す英語は？",
+     "opts": [
+      "lead",
+      "bandage",
+      "colleague",
+      "prove"
+     ],
+     "ans": "bandage"
+    },
+    {
+     "type": "single",
+     "q": "「残り、余り」を表す英語は？",
+     "opts": [
+      "someday",
+      "rest",
+      "adapt",
+      "heal"
+     ],
+     "ans": "rest",
+     "note": "類: remainder, surplus。「休養」の意味もある"
+    },
+    {
+     "type": "single",
+     "q": "「含める、関わらせる」を表す英語は？",
+     "opts": [
+      "reality",
+      "creepy",
+      "nerve",
+      "involve"
+     ],
+     "ans": "involve",
+     "note": "類: contain, include"
+    },
+    {
+     "type": "single",
+     "q": "「作る、建てる」を表す英語は？",
+     "opts": [
+      "build",
+      "creepy",
+      "adapt",
+      "researcher"
+     ],
+     "ans": "build",
+     "note": "類: develop, compile, manufacture"
+    },
+    {
+     "type": "single",
+     "q": "「訴える」を表す英語は？",
+     "opts": [
+      "rest",
+      "nerve",
+      "appeal",
+      "liquid"
+     ],
+     "ans": "appeal",
+     "note": "類: claim, assert"
+    },
+    {
+     "type": "single",
+     "q": "「感じる」を表す英語は？",
+     "opts": [
+      "reality",
+      "liquid",
+      "disguise",
+      "sense"
+     ],
+     "ans": "sense",
+     "note": "類: feel, recognize, detect"
+    },
+    {
+     "type": "single",
+     "q": "「合わせる、適応する」を表す英語は？",
+     "opts": [
+      "adapt",
+      "embed",
+      "soak",
+      "achievement"
+     ],
+     "ans": "adapt",
+     "note": "類: adjust"
+    },
+    {
+     "type": "single",
+     "q": "「環境(自然)」を表す英語は？",
+     "opts": [
+      "environment",
+      "rest",
+      "heal",
+      "robotic"
+     ],
+     "ans": "environment",
+     "note": "人為的な環境は circumstance"
+    },
+    {
+     "type": "single",
+     "q": "「神経」を表す英語は？",
+     "opts": [
+      "creepy",
+      "truly",
+      "interaction",
+      "nerve"
+     ],
+     "ans": "nerve",
+     "note": "形容詞 nervous は「神経質な」"
+    },
+    {
+     "type": "single",
+     "q": "「埋め込む」を表す英語は？",
+     "opts": [
+      "nutrient",
+      "embed",
+      "colleague",
+      "team"
+     ],
+     "ans": "embed",
+     "note": "類: built-in, implant"
+    },
+    {
+     "type": "single",
+     "q": "「いまの、現在の(継続した時)」を表す英語は？",
+     "opts": [
+      "bandage",
+      "sense",
+      "someday",
+      "current"
+     ],
+     "ans": "current",
+     "note": "瞬間の「いま」は in this moment"
+    },
+    {
+     "type": "single",
+     "q": "「浸す」を表す英語は？",
+     "opts": [
+      "soak",
+      "wound",
+      "liquid",
+      "step closer"
+     ],
+     "ans": "soak",
+     "note": "類: drench, saturate"
+    },
+    {
+     "type": "single",
+     "q": "「栄養(分)」を表す英語は？",
+     "opts": [
+      "researcher",
+      "nutrient",
+      "environment",
+      "achievement"
+     ],
+     "ans": "nutrient",
+     "note": "類: nutrition"
+    }
+   ]
+  }
+ ]
+}

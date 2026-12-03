@@ -1,0 +1,666 @@
+{
+ "year": 2026,
+ "grade": 4,
+ "exam": "後期中間試験",
+ "subject": "科学技術英語Ⅱ",
+ "pointsPerQ": 100,
+ "eyebrow": "科学技術英語Ⅱ ・ 後期中間試験",
+ "footer": "出典: 授業パワーポイント(Unit 6 Robotic Finger)",
+ "title": "科学技術英語Ⅱ ・ ① 単語テスト 英→日",
+ "description": "Unit 6 の重要語を四択で。",
+ "order": 1,
+ "storageKey": "ste2_u6_t1-e2j_v1",
+ "tip": "持ち込み不可の本テストのつもりで、何も見ずに答える。間違えた語は解説を読んでもう一回。",
+ "sections": [
+  {
+   "id": "s1",
+   "no": "01",
+   "title": "Unit 6",
+   "qs": [
+    {
+     "type": "single",
+     "q": "<b>robotic</b> の意味は？",
+     "opts": [
+      "栄養(分)",
+      "伸縮性のある",
+      "いまの、現在の(継続した時)",
+      "ロボットの"
+     ],
+     "ans": "ロボットの",
+     "note": "形容詞"
+    },
+    {
+     "type": "single",
+     "q": "<b>cover</b> の意味は？",
+     "opts": [
+      "混ぜる、融和する",
+      "覆う",
+      "導く、統率する",
+      "埋め込む"
+     ],
+     "ans": "覆う",
+     "note": "類: veil, shade, conceal"
+    },
+    {
+     "type": "single",
+     "q": "<b>blend</b> の意味は？",
+     "opts": [
+      "傷",
+      "浸す",
+      "含める、関わらせる",
+      "混ぜる、融和する"
+     ],
+     "ans": "混ぜる、融和する",
+     "note": "類: mix, mingle, merge"
+    },
+    {
+     "type": "single",
+     "q": "<b>step closer</b> の意味は？",
+     "opts": [
+      "一段近い",
+      "神経",
+      "いつの日か",
+      "訴える"
+     ],
+     "ans": "一段近い",
+     "note": "close は「近い」。反対は far"
+    },
+    {
+     "type": "single",
+     "q": "<b>reality</b> の意味は？",
+     "opts": [
+      "厚い",
+      "細胞",
+      "証明する(~と判明する)",
+      "現実"
+     ],
+     "ans": "現実",
+     "note": "類: fact"
+    },
+    {
+     "type": "single",
+     "q": "<b>team</b> の意味は？",
+     "opts": [
+      "厚い",
+      "作る、建てる",
+      "チーム、組",
+      "研究者(理系寄り)"
+     ],
+     "ans": "チーム、組",
+     "note": "類: group, party, organization"
+    },
+    {
+     "type": "single",
+     "q": "<b>researcher</b> の意味は？",
+     "opts": [
+      "本当に",
+      "癒やす、治す",
+      "業界、産業",
+      "研究者(理系寄り)"
+     ],
+     "ans": "研究者(理系寄り)",
+     "note": "文系寄りは scholar"
+    },
+    {
+     "type": "single",
+     "q": "<b>someday</b> の意味は？",
+     "opts": [
+      "いつの日か",
+      "多分",
+      "コラーゲン(膠原質)",
+      "達成、成果"
+     ],
+     "ans": "いつの日か",
+     "note": "類: later, afterward"
+    },
+    {
+     "type": "single",
+     "q": "<b>appear</b> の意味は？",
+     "opts": [
+      "現れる",
+      "浸す",
+      "変装する、偽装する",
+      "チーム、組"
+     ],
+     "ans": "現れる",
+     "note": "類: show, come out, unveil"
+    },
+    {
+     "type": "single",
+     "q": "<b>truly</b> の意味は？",
+     "opts": [
+      "栄養(分)",
+      "感じる",
+      "組織、皮膚",
+      "本当に"
+     ],
+     "ans": "本当に",
+     "note": "類: really, actually, indeed"
+    },
+    {
+     "type": "single",
+     "q": "<b>seem</b> の意味は？",
+     "opts": [
+      "気味の悪い",
+      "舗装する → 道をつける",
+      "~に見える",
+      "いつの日か"
+     ],
+     "ans": "~に見える",
+     "note": "You seem very busy."
+    },
+    {
+     "type": "single",
+     "q": "<b>seamless</b> の意味は？",
+     "opts": [
+      "きめ細やかな、継ぎ目がない",
+      "傷",
+      "細胞",
+      "~に関すること"
+     ],
+     "ans": "きめ細やかな、継ぎ目がない",
+     "note": "seam=縫い目 + less"
+    },
+    {
+     "type": "single",
+     "q": "<b>interaction</b> の意味は？",
+     "opts": [
+      "液体",
+      "相互作用",
+      "包帯",
+      "浸す"
+     ],
+     "ans": "相互作用",
+     "note": "reaction は反作用"
+    },
+    {
+     "type": "single",
+     "q": "<b>prove</b> の意味は？",
+     "opts": [
+      "合わせる、適応する",
+      "証明する(~と判明する)",
+      "いまの、現在の(継続した時)",
+      "細胞"
+     ],
+     "ans": "証明する(~と判明する)",
+     "note": "類: demonstrate, testify"
+    },
+    {
+     "type": "single",
+     "q": "<b>industry</b> の意味は？",
+     "opts": [
+      "生きている",
+      "業界、産業",
+      "作る、建てる",
+      "感じる"
+     ],
+     "ans": "業界、産業",
+     "note": "類: business"
+    },
+    {
+     "type": "single",
+     "q": "<b>whether</b> の意味は？",
+     "opts": [
+      "業界、産業",
+      "注ぐ",
+      "現実",
+      "A or B で「AかBか」"
+     ],
+     "ans": "A or B で「AかBか」"
+    },
+    {
+     "type": "single",
+     "q": "<b>disguise</b> の意味は？",
+     "opts": [
+      "本当に",
+      "包帯",
+      "混ぜる、融和する",
+      "変装する、偽装する"
+     ],
+     "ans": "変装する、偽装する",
+     "note": "類: pretend"
+    },
+    {
+     "type": "single",
+     "q": "<b>creepy</b> の意味は？",
+     "opts": [
+      "訴える",
+      "気味の悪い",
+      "覆う",
+      "包帯"
+     ],
+     "ans": "気味の悪い",
+     "note": "類: chill, frighten"
+    },
+    {
+     "type": "single",
+     "q": "<b>matter</b> の意味は？",
+     "opts": [
+      "訴える",
+      "覆う",
+      "~に関すること",
+      "細胞"
+     ],
+     "ans": "~に関すること",
+     "note": "a matter of opinion=意見の分かれること"
+    },
+    {
+     "type": "single",
+     "q": "<b>probably</b> の意味は？",
+     "opts": [
+      "曲げる",
+      "感じる",
+      "注ぐ",
+      "多分"
+     ],
+     "ans": "多分",
+     "note": "類: maybe, perhaps"
+    },
+    {
+     "type": "single",
+     "q": "<b>biohybrid</b> の意味は？",
+     "opts": [
+      "注ぐ",
+      "生き物の機能を製品に活用する(バイオハイブリッド)",
+      "気味の悪い",
+      "定着する"
+     ],
+     "ans": "生き物の機能を製品に活用する(バイオハイブリッド)",
+     "note": "生命+混合"
+    },
+    {
+     "type": "single",
+     "q": "<b>lead</b> の意味は？",
+     "opts": [
+      "環境(自然)",
+      "同僚",
+      "導く、統率する",
+      "きめ細やかな、継ぎ目がない"
+     ],
+     "ans": "導く、統率する",
+     "note": "lead-led-led"
+    },
+    {
+     "type": "single",
+     "q": "<b>colleague</b> の意味は？",
+     "opts": [
+      "合わせる、適応する",
+      "作る、建てる",
+      "~に見える",
+      "同僚"
+     ],
+     "ans": "同僚",
+     "note": "類: mate, associate"
+    },
+    {
+     "type": "single",
+     "q": "<b>development</b> の意味は？",
+     "opts": [
+      "覆う",
+      "開発",
+      "達成、成果",
+      "同僚"
+     ],
+     "ans": "開発",
+     "note": "類: invention, research, achievement"
+    },
+    {
+     "type": "single",
+     "q": "<b>living</b> の意味は？",
+     "opts": [
+      "業界、産業",
+      "生きている",
+      "訴える",
+      "いまの、現在の(継続した時)"
+     ],
+     "ans": "生きている",
+     "note": "類: alive"
+    },
+    {
+     "type": "single",
+     "q": "<b>collagen</b> の意味は？",
+     "opts": [
+      "コラーゲン(膠原質)",
+      "相互作用",
+      "神経",
+      "生き物の機能を製品に活用する(バイオハイブリッド)"
+     ],
+     "ans": "コラーゲン(膠原質)"
+    },
+    {
+     "type": "single",
+     "q": "<b>protein</b> の意味は？",
+     "opts": [
+      "浸す",
+      "タンパク質",
+      "残り、余り",
+      "舗装する → 道をつける"
+     ],
+     "ans": "タンパク質",
+     "note": "fat 脂肪 / carbohydrate 炭水化物"
+    },
+    {
+     "type": "single",
+     "q": "<b>tissue</b> の意味は？",
+     "opts": [
+      "一段近い",
+      "ロボットの",
+      "組織、皮膚",
+      "混ぜる、融和する"
+     ],
+     "ans": "組織、皮膚",
+     "note": "ティッシュペーパー(tissue paper)の tissue"
+    },
+    {
+     "type": "single",
+     "q": "<b>settle into</b> の意味は？",
+     "opts": [
+      "混ぜる、融和する",
+      "定着する",
+      "一段近い",
+      "癒やす、治す"
+     ],
+     "ans": "定着する",
+     "note": "類: lay, place"
+    },
+    {
+     "type": "single",
+     "q": "<b>layer</b> の意味は？",
+     "opts": [
+      "合わせる、適応する",
+      "現実",
+      "伸縮性のある",
+      "層、階層"
+     ],
+     "ans": "層、階層",
+     "note": "類: stage, tier, floor"
+    },
+    {
+     "type": "single",
+     "q": "<b>liquid</b> の意味は？",
+     "opts": [
+      "液体",
+      "神経",
+      "作る、建てる",
+      "合わせる、適応する"
+     ],
+     "ans": "液体",
+     "note": "solid 固体 / gas 気体"
+    },
+    {
+     "type": "single",
+     "q": "<b>pour</b> の意味は？",
+     "opts": [
+      "注ぐ",
+      "気味の悪い",
+      "ロボットの",
+      "曲げる"
+     ],
+     "ans": "注ぐ",
+     "note": "この本文では培養液を注いで浸す"
+    },
+    {
+     "type": "single",
+     "q": "<b>cell</b> の意味は？",
+     "opts": [
+      "業界、産業",
+      "いつの日か",
+      "訴える",
+      "細胞"
+     ],
+     "ans": "細胞"
+    },
+    {
+     "type": "single",
+     "q": "<b>thick</b> の意味は？",
+     "opts": [
+      "導く、統率する",
+      "ロボットの",
+      "厚い",
+      "現実"
+     ],
+     "ans": "厚い",
+     "note": "反対: thin。名詞は thickness"
+    },
+    {
+     "type": "single",
+     "q": "<b>achievement</b> の意味は？",
+     "opts": [
+      "タンパク質",
+      "舗装する → 道をつける",
+      "達成、成果",
+      "現れる"
+     ],
+     "ans": "達成、成果",
+     "note": "動詞は achieve"
+    },
+    {
+     "type": "single",
+     "q": "<b>pave</b> の意味は？",
+     "opts": [
+      "多分",
+      "舗装する → 道をつける",
+      "混ぜる、融和する",
+      "現れる"
+     ],
+     "ans": "舗装する → 道をつける",
+     "note": "pavement 舗装"
+    },
+    {
+     "type": "single",
+     "q": "<b>ultrarealistic</b> の意味は？",
+     "opts": [
+      "酷似した、真に迫った",
+      "本当に",
+      "いつの日か",
+      "曲げる"
+     ],
+     "ans": "酷似した、真に迫った",
+     "note": "「超リアル」「超現実的」は不適切"
+    },
+    {
+     "type": "single",
+     "q": "<b>stretchy</b> の意味は？",
+     "opts": [
+      "層、階層",
+      "埋め込む",
+      "本当に",
+      "伸縮性のある"
+     ],
+     "ans": "伸縮性のある"
+    },
+    {
+     "type": "single",
+     "q": "<b>bend</b> の意味は？",
+     "opts": [
+      "業界、産業",
+      "埋め込む",
+      "曲げる",
+      "ロボットの"
+     ],
+     "ans": "曲げる",
+     "note": "bend-bent-bent。類: fold"
+    },
+    {
+     "type": "single",
+     "q": "<b>heal</b> の意味は？",
+     "opts": [
+      "タンパク質",
+      "生きている",
+      "癒やす、治す",
+      "相互作用"
+     ],
+     "ans": "癒やす、治す",
+     "note": "類: cure, treat, remedy"
+    },
+    {
+     "type": "single",
+     "q": "<b>wound</b> の意味は？",
+     "opts": [
+      "残り、余り",
+      "含める、関わらせる",
+      "気味の悪い",
+      "傷"
+     ],
+     "ans": "傷",
+     "note": "類: cut, injury"
+    },
+    {
+     "type": "single",
+     "q": "<b>bandage</b> の意味は？",
+     "opts": [
+      "いまの、現在の(継続した時)",
+      "訴える",
+      "神経",
+      "包帯"
+     ],
+     "ans": "包帯"
+    },
+    {
+     "type": "single",
+     "q": "<b>rest</b> の意味は？",
+     "opts": [
+      "残り、余り",
+      "業界、産業",
+      "傷",
+      "きめ細やかな、継ぎ目がない"
+     ],
+     "ans": "残り、余り",
+     "note": "類: remainder, surplus。「休養」の意味もある"
+    },
+    {
+     "type": "single",
+     "q": "<b>involve</b> の意味は？",
+     "opts": [
+      "含める、関わらせる",
+      "開発",
+      "合わせる、適応する",
+      "酷似した、真に迫った"
+     ],
+     "ans": "含める、関わらせる",
+     "note": "類: contain, include"
+    },
+    {
+     "type": "single",
+     "q": "<b>build</b> の意味は？",
+     "opts": [
+      "液体",
+      "層、階層",
+      "作る、建てる",
+      "傷"
+     ],
+     "ans": "作る、建てる",
+     "note": "類: develop, compile, manufacture"
+    },
+    {
+     "type": "single",
+     "q": "<b>appeal</b> の意味は？",
+     "opts": [
+      "環境(自然)",
+      "開発",
+      "訴える",
+      "研究者(理系寄り)"
+     ],
+     "ans": "訴える",
+     "note": "類: claim, assert"
+    },
+    {
+     "type": "single",
+     "q": "<b>sense</b> の意味は？",
+     "opts": [
+      "定着する",
+      "研究者(理系寄り)",
+      "開発",
+      "感じる"
+     ],
+     "ans": "感じる",
+     "note": "類: feel, recognize, detect"
+    },
+    {
+     "type": "single",
+     "q": "<b>adapt</b> の意味は？",
+     "opts": [
+      "合わせる、適応する",
+      "達成、成果",
+      "いまの、現在の(継続した時)",
+      "~に見える"
+     ],
+     "ans": "合わせる、適応する",
+     "note": "類: adjust"
+    },
+    {
+     "type": "single",
+     "q": "<b>environment</b> の意味は？",
+     "opts": [
+      "定着する",
+      "訴える",
+      "舗装する → 道をつける",
+      "環境(自然)"
+     ],
+     "ans": "環境(自然)",
+     "note": "人為的な環境は circumstance"
+    },
+    {
+     "type": "single",
+     "q": "<b>nerve</b> の意味は？",
+     "opts": [
+      "混ぜる、融和する",
+      "~に見える",
+      "生き物の機能を製品に活用する(バイオハイブリッド)",
+      "神経"
+     ],
+     "ans": "神経",
+     "note": "形容詞 nervous は「神経質な」"
+    },
+    {
+     "type": "single",
+     "q": "<b>embed</b> の意味は？",
+     "opts": [
+      "証明する(~と判明する)",
+      "埋め込む",
+      "開発",
+      "作る、建てる"
+     ],
+     "ans": "埋め込む",
+     "note": "類: built-in, implant"
+    },
+    {
+     "type": "single",
+     "q": "<b>current</b> の意味は？",
+     "opts": [
+      "いまの、現在の(継続した時)",
+      "傷",
+      "液体",
+      "業界、産業"
+     ],
+     "ans": "いまの、現在の(継続した時)",
+     "note": "瞬間の「いま」は in this moment"
+    },
+    {
+     "type": "single",
+     "q": "<b>soak</b> の意味は？",
+     "opts": [
+      "癒やす、治す",
+      "浸す",
+      "伸縮性のある",
+      "証明する(~と判明する)"
+     ],
+     "ans": "浸す",
+     "note": "類: drench, saturate"
+    },
+    {
+     "type": "single",
+     "q": "<b>nutrient</b> の意味は？",
+     "opts": [
+      "栄養(分)",
+      "傷",
+      "開発",
+      "多分"
+     ],
+     "ans": "栄養(分)",
+     "note": "類: nutrition"
+    }
+   ]
+  }
+ ]
+}

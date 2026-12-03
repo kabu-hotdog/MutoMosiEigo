@@ -1,0 +1,47 @@
+{
+ "year": 2026,
+ "grade": 4,
+ "exam": "後期中間試験",
+ "subject": "科学技術英語Ⅱ",
+ "title": "科学技術英語Ⅱ ・ ロードマップ",
+ "storageKey": "ste2_roadmap_v1",
+ "intro": "【目的】後期中間試験(範囲は Unit 6)の単語を落とさないこと。本テストは持ち込み不可。\n【順番】①英→日 → ②類語・仲間の語 → ③日→英。合計で約35分。\n【時間がない日】①だけやる。",
+ "steps": [
+  {
+   "id": "S1",
+   "phase": "単語",
+   "label": "① 単語テスト 英→日",
+   "href": "/quiz.html?d=tests/2026-4-kouki-chukan-eigo2-t1-e2j/data.json",
+   "minutes": 12,
+   "why": "Unit 6 の重要語を四択で。",
+   "done": {
+    "quiz": "ste2_u6_t1-e2j_v1",
+    "total": 54
+   }
+  },
+  {
+   "id": "S2",
+   "phase": "単語",
+   "label": "② 単語テスト 類語・仲間の語",
+   "href": "/quiz.html?d=tests/2026-4-kouki-chukan-eigo2-t2-ruigo/data.json",
+   "minutes": 10,
+   "why": "授業で一緒に出た語を四択で。",
+   "done": {
+    "quiz": "ste2_u6_t2-ruigo_v1",
+    "total": 41
+   }
+  },
+  {
+   "id": "S3",
+   "phase": "単語",
+   "label": "③ 単語テスト 日→英",
+   "href": "/quiz.html?d=tests/2026-4-kouki-chukan-eigo2-t3-j2e/data.json",
+   "minutes": 12,
+   "why": "仕上げ。日本語から英語を四択で。",
+   "done": {
+    "quiz": "ste2_u6_t3-j2e_v1",
+    "total": 54
+   }
+  }
+ ]
+}

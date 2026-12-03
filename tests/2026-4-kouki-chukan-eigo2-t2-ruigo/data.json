@@ -1,0 +1,511 @@
+{
+ "year": 2026,
+ "grade": 4,
+ "exam": "後期中間試験",
+ "subject": "科学技術英語Ⅱ",
+ "pointsPerQ": 100,
+ "eyebrow": "科学技術英語Ⅱ ・ 後期中間試験",
+ "footer": "出典: 授業パワーポイント(Unit 6 Robotic Finger)",
+ "title": "科学技術英語Ⅱ ・ ② 単語テスト 類語・仲間の語",
+ "description": "授業で一緒に出た語を四択で。",
+ "order": 2,
+ "storageKey": "ste2_u6_t2-ruigo_v1",
+ "tip": "持ち込み不可の本テストのつもりで、何も見ずに答える。間違えた語は解説を読んでもう一回。",
+ "sections": [
+  {
+   "id": "s1",
+   "no": "01",
+   "title": "Unit 6",
+   "qs": [
+    {
+     "type": "single",
+     "q": "「人工の」を表す語は？",
+     "opts": [
+      "actual",
+      "alive",
+      "artificial",
+      "ancient"
+     ],
+     "ans": "artificial",
+     "note": "manmade(手作り)、homemade(自家製)も仲間"
+    },
+    {
+     "type": "single",
+     "q": "人間を改造したものを指すのは？",
+     "opts": [
+      "android",
+      "humanoid",
+      "machine",
+      "cyborg"
+     ],
+     "ans": "cyborg",
+     "note": "android と humanoid は人間そっくりに見えるもの"
+    },
+    {
+     "type": "single",
+     "q": "「覆う」の cover に近い語は？",
+     "opts": [
+      "bend",
+      "pour",
+      "reveal",
+      "conceal"
+     ],
+     "ans": "conceal",
+     "note": "veil, shade, envelop も類語"
+    },
+    {
+     "type": "single",
+     "q": "envelop の仲間で「封筒」は？",
+     "opts": [
+      "blanket",
+      "veil",
+      "clad",
+      "envelope"
+     ],
+     "ans": "envelope",
+     "note": "envelop は「包む」、envelope は封筒"
+    },
+    {
+     "type": "single",
+     "q": "blend に近い語は？",
+     "opts": [
+      "heal",
+      "prove",
+      "mingle",
+      "soak"
+     ],
+     "ans": "mingle",
+     "note": "mix, merge も類語"
+    },
+    {
+     "type": "single",
+     "q": "「仮想現実」は virtual ○○。○○は？",
+     "opts": [
+      "reality",
+      "truly",
+      "nature",
+      "fact paper"
+     ],
+     "ans": "reality",
+     "note": "virtual は「仮想の」"
+    },
+    {
+     "type": "single",
+     "q": "文系寄りの「学者」は？",
+     "opts": [
+      "scholar",
+      "engineer",
+      "researcher",
+      "colleague"
+     ],
+     "ans": "scholar",
+     "note": "researcher は理系寄り"
+    },
+    {
+     "type": "single",
+     "q": "appear に近い語は？",
+     "opts": [
+      "veil",
+      "shade",
+      "conceal",
+      "unveil"
+     ],
+     "ans": "unveil",
+     "note": "show, come out も類語"
+    },
+    {
+     "type": "single",
+     "q": "truly に近い語は？",
+     "opts": [
+      "indeed",
+      "seamlessly",
+      "perhaps",
+      "later"
+     ],
+     "ans": "indeed",
+     "note": "really, actually も同じ"
+    },
+    {
+     "type": "single",
+     "q": "「反作用」は？",
+     "opts": [
+      "attraction",
+      "reaction",
+      "interaction",
+      "action"
+     ],
+     "ans": "reaction",
+     "note": "interaction は相互作用"
+    },
+    {
+     "type": "single",
+     "q": "高等教育機関の「教員」は？",
+     "opts": [
+      "colleagues only",
+      "scholars",
+      "industries",
+      "faculty members"
+     ],
+     "ans": "faculty members",
+     "note": "Professor などの総称"
+    },
+    {
+     "type": "single",
+     "q": "-less が付く careless の意味は？",
+     "opts": [
+      "終わりがない",
+      "継ぎ目がない",
+      "注意が足りない",
+      "注意深い"
+     ],
+     "ans": "注意が足りない",
+     "note": "-less は「~がない」。endless=終わりがない"
+    },
+    {
+     "type": "single",
+     "q": "drinkable の -able の意味は？",
+     "opts": [
+      "~のような",
+      "~がない",
+      "~し直す",
+      "~できる"
+     ],
+     "ans": "~できる",
+     "note": "drinkable water=飲料水"
+    },
+    {
+     "type": "single",
+     "q": "prove に近い語は？",
+     "opts": [
+      "dissolve",
+      "demonstrate",
+      "distinguish",
+      "disguise"
+     ],
+     "ans": "demonstrate",
+     "note": "名詞は demonstration"
+    },
+    {
+     "type": "single",
+     "q": "「区別する」は？",
+     "opts": [
+      "settle",
+      "pretend",
+      "disguise",
+      "distinguish"
+     ],
+     "ans": "distinguish",
+     "note": "characterize も仲間"
+    },
+    {
+     "type": "single",
+     "q": "creepy に近い語は？",
+     "opts": [
+      "heal",
+      "appeal",
+      "frighten",
+      "involve"
+     ],
+     "ans": "frighten",
+     "note": "chill も仲間"
+    },
+    {
+     "type": "single",
+     "q": "probably に近い語は？",
+     "opts": [
+      "truly",
+      "indeed",
+      "perhaps",
+      "someday"
+     ],
+     "ans": "perhaps",
+     "note": "maybe も同じ"
+    },
+    {
+     "type": "single",
+     "q": "タンパク質の仲間で「脂肪」は？",
+     "opts": [
+      "nutrient",
+      "carbohydrate",
+      "fat",
+      "protein"
+     ],
+     "ans": "fat",
+     "note": "三大栄養素: protein, fat, carbohydrate"
+    },
+    {
+     "type": "single",
+     "q": "「炭水化物」は？",
+     "opts": [
+      "carbohydrate",
+      "liquid",
+      "collagen",
+      "protein"
+     ],
+     "ans": "carbohydrate"
+    },
+    {
+     "type": "single",
+     "q": "「固体」は？",
+     "opts": [
+      "solid",
+      "liquid",
+      "gas",
+      "soil"
+     ],
+     "ans": "solid",
+     "note": "liquid=液体、gas=気体"
+    },
+    {
+     "type": "single",
+     "q": "「気体」は？",
+     "opts": [
+      "gas",
+      "liquid",
+      "solid",
+      "air layer"
+     ],
+     "ans": "gas"
+    },
+    {
+     "type": "single",
+     "q": "layer に近い語は？",
+     "opts": [
+      "team",
+      "wound",
+      "tier",
+      "rest"
+     ],
+     "ans": "tier",
+     "note": "stage, floor も仲間"
+    },
+    {
+     "type": "single",
+     "q": "thick の反対は？",
+     "opts": [
+      "deep",
+      "fat",
+      "strong",
+      "thin"
+     ],
+     "ans": "thin",
+     "note": "thin-sliced bread=薄切りのパン"
+    },
+    {
+     "type": "single",
+     "q": "skin と並んで「皮膚、組織」の意味で覚える語は？",
+     "opts": [
+      "bandage",
+      "collagen",
+      "tissue",
+      "nerve"
+     ],
+     "ans": "tissue"
+    },
+    {
+     "type": "single",
+     "q": "「2週間後」の After two weeks の言いかえは？",
+     "opts": [
+      "two weeks later",
+      "two weeks ago",
+      "two weeks before",
+      "for two weeks"
+     ],
+     "ans": "two weeks later"
+    },
+    {
+     "type": "single",
+     "q": "a few の意味は？",
+     "opts": [
+      "全くない",
+      "少しある",
+      "たくさん",
+      "ほとんどない"
+     ],
+     "ans": "少しある",
+     "note": "few は「ほとんどない」"
+    },
+    {
+     "type": "single",
+     "q": "「Swiss-made」の -made の意味は？",
+     "opts": [
+      "~風の",
+      "~がない",
+      "~向けの",
+      "~製の"
+     ],
+     "ans": "~製の",
+     "note": "lab-made=研究室で作られた"
+    },
+    {
+     "type": "single",
+     "q": "break の過去形・過去分詞は？",
+     "opts": [
+      "breaked - breaked",
+      "broke - broken",
+      "brake - braked",
+      "broken - broke"
+     ],
+     "ans": "broke - broken",
+     "note": "brake はブレーキ"
+    },
+    {
+     "type": "single",
+     "q": "heal に近い語は？",
+     "opts": [
+      "soak",
+      "wound",
+      "injure",
+      "remedy"
+     ],
+     "ans": "remedy",
+     "note": "cure, treat も仲間"
+    },
+    {
+     "type": "single",
+     "q": "「傷つける」(動詞)は？",
+     "opts": [
+      "injure",
+      "heal",
+      "cure",
+      "adjust"
+     ],
+     "ans": "injure",
+     "note": "名詞は injury"
+    },
+    {
+     "type": "single",
+     "q": "rest「余り」に近い語は？",
+     "opts": [
+      "surplus",
+      "ease",
+      "relief",
+      "nerve"
+     ],
+     "ans": "surplus",
+     "note": "remainder, remains も仲間。ease, relief は「休養・安心」側"
+    },
+    {
+     "type": "single",
+     "q": "involve に近い語は？",
+     "opts": [
+      "include",
+      "exclude",
+      "pour",
+      "conceal"
+     ],
+     "ans": "include",
+     "note": "contain も仲間"
+    },
+    {
+     "type": "single",
+     "q": "build(作る)に近い語は？",
+     "opts": [
+      "appeal",
+      "soak",
+      "distinguish",
+      "manufacture"
+     ],
+     "ans": "manufacture",
+     "note": "develop, compile も仲間"
+    },
+    {
+     "type": "single",
+     "q": "step forward に近い語は？",
+     "opts": [
+      "proceed",
+      "conceal",
+      "retreat",
+      "settle"
+     ],
+     "ans": "proceed",
+     "note": "crawl, creep も仲間。名詞は progress"
+    },
+    {
+     "type": "single",
+     "q": "adapt に近い語は？",
+     "opts": [
+      "assert",
+      "achieve",
+      "adjust",
+      "adopt"
+     ],
+     "ans": "adjust",
+     "note": "adopt(採用する)と区別"
+    },
+    {
+     "type": "single",
+     "q": "自然ではなく人為的な「環境・状況」は？",
+     "opts": [
+      "circumstance",
+      "nature",
+      "nutrient",
+      "surroundings"
+     ],
+     "ans": "circumstance",
+     "note": "surroundings は周囲の環境"
+    },
+    {
+     "type": "single",
+     "q": "appeal に近い語は？",
+     "opts": [
+      "adjust",
+      "insist on",
+      "give up",
+      "detect"
+     ],
+     "ans": "insist on",
+     "note": "claim, assert も仲間"
+    },
+    {
+     "type": "single",
+     "q": "embed に近い語は？",
+     "opts": [
+      "implant",
+      "unveil",
+      "conceal only",
+      "pour"
+     ],
+     "ans": "implant",
+     "note": "built-in も仲間"
+    },
+    {
+     "type": "single",
+     "q": "soak に近い語は？",
+     "opts": [
+      "pave",
+      "stretch",
+      "prove",
+      "saturate"
+     ],
+     "ans": "saturate",
+     "note": "drench も仲間"
+    },
+    {
+     "type": "single",
+     "q": "complex(複雑な)に近い語は？",
+     "opts": [
+      "creepy",
+      "complicated",
+      "current",
+      "completed"
+     ],
+     "ans": "complicated",
+     "note": "子どもでも分かる言い方は difficult"
+    },
+    {
+     "type": "single",
+     "q": "routine の意味は？",
+     "opts": [
+      "栄養",
+      "道順",
+      "神経",
+      "繰り返し(の作業)"
+     ],
+     "ans": "繰り返し(の作業)",
+     "note": "動詞は repeat"
+    }
+   ]
+  }
+ ]
+}
