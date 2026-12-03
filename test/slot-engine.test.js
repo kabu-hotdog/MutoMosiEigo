@@ -204,9 +204,10 @@ test('エンディング: settleStop のベルで到達しても演出だけ（A
 
 test('エンディングを見せた AT が終わると at_end.ending = true', () => {
   const st = Object.assign(E.initialState(), { mode: 'at', atLeft: 1, atSets: 2, atGain: A.endingGain + 10, endingShown: true });
-  let cur = st, end = null;
+  let cur = st, end = null, seed = 4242;
+  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };   // 固定の乱数（引き戻し当選で別の AT になって揺れないように）
   for (let i = 0; i < 400 && !end; i++) {
-    const r = E.spin(A, 1, cur, Math.random, 'miss');
+    const r = E.spin(A, 1, cur, rng, 'miss');
     cur = r.state; end = r.events.find(e => e.type === 'at_end') || null;
     if (cur.pending) { const s = E.settleStop(A, 1, cur, null); cur = s.state; end = end || s.events.find(e => e.type === 'at_end') || null; }
   }

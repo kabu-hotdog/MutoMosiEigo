@@ -640,8 +640,9 @@
     naviHidden(out, ctx);
     if (pre && pre.bonus) return sceneBonus(out, ctx, pre, seven);
     var leftBefore = pre && typeof pre.left === 'number' ? pre.left : null;
-    // 残りゲーム数のカウンター（毎ゲーム。1G 減らす）
-    add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore != null ? Math.max(0, leftBefore - 1) : null, got: gotBefore });
+    // 残りゲーム数のカウンター（AT・CZ と同じ数え方: ゲーム中はこのゲームを含めた残り = 最後のゲームは「残り1G」、終わったら 1G 減らす）
+    add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: leftBefore, got: gotBefore });
+    if (leftBefore != null) out.after.unshift({ type: 'counter', target: 'challenge', gamesLeft: Math.max(0, leftBefore - 1) });
     var count = seven ? seven.count | 0 : cue.sevens | 0;
     var cont = findEv(ctx.events, 'continue');
     var final = ctx.push != null || leftBefore === 1;
@@ -726,7 +727,8 @@
   function sceneBonus(out, ctx, pre, seven) {
     var count = seven ? seven.count | 0 : ctx.cue.sevens | 0;
     out.theme = 'bonus';
-    add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: typeof pre.left === 'number' ? Math.max(0, pre.left - 1) : null, got: pre.got | 0 });
+    add(out, 'lever', { type: 'counter', target: 'challenge', gamesLeft: typeof pre.left === 'number' ? pre.left : null, got: pre.got | 0 });
+    if (typeof pre.left === 'number') out.after.unshift({ type: 'counter', target: 'challenge', gamesLeft: Math.max(0, pre.left - 1) });
     if (count > 0) ['stop1', 'stop2', 'stop3'].forEach(function (t) { add(out, t, { type: 'sevenTenpai' }); });
     allEv(ctx.events, 'seven_bonus').forEach(function (e) {
       add(out, 'after', { type: 'bonusSeven', count: e.count | 0, games: e.games | 0, sound: 'seven_get', announce: true });

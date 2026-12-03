@@ -107,12 +107,14 @@ test('場面: カウンター・帯・メーター・ナビの数字が液晶の
     if (s.mode === 'at' && a.mode === 'at') assert.equal(a.atLeft, s.atLeft + counted(e, 'at'), t + ' AT 残りG');
     if (s.mode === 'decide' && a.mode === 'decide') assert.equal(a.decide.total, s.decide.total + counted(e, 'decide'), t + ' 決定フェーズの合計');
     if (s.mode === 'decide' && a.mode === 'at') assert.equal(a.atLeft, s.decide.total + counted(e, 'decide'), t + ' AT の G 数 = 決定フェーズの合計');
-    // 継続チャレンジ: レバーで残りG を 1 減らす（ゲームの終わりは 残り 0G）
+    // 継続チャレンジ: AT・CZ と同じ数え方。ゲーム中はこのゲームを含めた残り（レバーのカウンター = 前の残り）、全停止後に 1G 減らす
     if (s.mode === 'challenge') {
       const ct = ofType(c, 'counter').filter(x => x.target === 'challenge');
-      assert.equal(ct.length, 1, t + ' 継続チャレンジの残りG カウンター');
-      assert.equal(ct[0].gamesLeft, Math.max(0, s.challenge.left - 1), t + ' 残りG');
+      assert.equal(ct.length, 2, t + ' 継続チャレンジの残りG カウンター（レバー・全停止後）');
+      assert.equal(ct[0].gamesLeft, s.challenge.left, t + ' ゲーム中の残りG');
       assert.equal(ct[0].got, s.challenge.got, t);
+      assert.equal(ct[1].gamesLeft, Math.max(0, s.challenge.left - 1), t + ' 全停止後の残りG');
+      assert.equal((c.seq.after || []).filter(x => x !== '$')[0], ct[1], t + ' 全停止後の最初に減らす');
       // 7 の飛翔 → メーター = 回した後の 7 の数（7 で満タン）
       ofType(c, 'sevenFly').concat(t === 'sevenFly' ? [target(e)] : []).forEach(f => {
         assert.equal(f.got, Math.min(7, s.challenge.got + f.count), t + ' 7 の飛翔の got');
@@ -131,15 +133,14 @@ test('場面: カウンター・帯・メーター・ナビの数字が液晶の
 
 test('場面: その演出の意味どおりの液晶・リール（ラスト1G・ゲームの終わり・7の雨・7-7-7・ENDING・極・KO など）', () => {
   const E = C.ENTRIES, ch = t => E[t].ctx.state.challenge;
-  // ラスト1G: 液晶は 残り 1G のまま「ラスト1G」→ その後で 0G（カウンターは演出の後）
+  // ラスト1G: ゲーム中の液晶は 残り 1G、全停止後に 0G
   assert.equal(ch('lastGame').left, 1);
   assert.equal(E.lastGame.step.need, 7 - ch('lastGame').got);
-  const lv = E.lastGame.ctx.seq.lever, mi = lv.indexOf('$'), ci = lv.findIndex(x => x !== '$' && x.type === 'counter');
-  assert.ok(ci > mi && lv[ci].gamesLeft === 0, 'ラスト1G の後で 残り 0G');
-  // 継続チャレンジの終わり（失敗・再チャレンジ・逆転 7-7-7）: 最後のゲーム = レバーで 残り 0G
+  assert.deepEqual(ofType(E.lastGame.ctx, 'counter').map(x => x.gamesLeft), [1, 0], 'ラスト1G の間は 残り 1G・全停止後に 0G');
+  // 継続チャレンジの終わり（失敗・再チャレンジ・逆転 7-7-7）: 最後のゲーム = ゲーム中 残り 1G → 全停止後に 0G
   for (const t of ['fail', 'retry', 'reversal777']) {
     assert.equal(ch(t).left, 1, t);
-    assert.equal(ofType(E[t].ctx, 'counter')[0].gamesLeft, 0, t + ' 残り 0G');
+    assert.deepEqual(ofType(E[t].ctx, 'counter').map(x => x.gamesLeft), [1, 0], t + ' 残り 1G → 0G');
   }
   assert.equal(E.fail.step.remain, 7 - Math.min(7, ch('fail').got + ofType(E.fail.ctx, 'sevenFly').reduce((a, f) => a + f.count, 0)), 'あと N 個');
   assert.notEqual(E.fail.ctx.after.mode, 'challenge', '失敗の後は継続チャレンジではない');

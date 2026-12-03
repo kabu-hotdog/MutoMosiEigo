@@ -116,11 +116,6 @@ function record(r, before, sc, settle, order) {
       const list = sc[tt].filter(o => o === s || ((STRUCT.has(o.type) || o.type === s.type) && !(t === 'next')));
       if (list.length) seq[tt] = list.map(o => o === s ? '$' : Object.assign({}, o));
     });
-    // ラスト1G: 「ラスト1G」は残り 1G の液晶の上で見せ、その後に 0G へ（ユーザーの要望）
-    if (s.type === 'lastGame' && seq.lever) {
-      const i = seq.lever.indexOf('$'), ci = seq.lever.findIndex(o => o !== '$' && o.type === 'counter');
-      if (ci >= 0 && ci < i) { const c = seq.lever.splice(ci, 1)[0]; seq.lever.splice(seq.lever.indexOf('$') + 1, 0, c); }
-    }
     const step = Object.assign({}, s); delete step.type; delete step.block;
     let ctx;
     if (t === 'next') {
