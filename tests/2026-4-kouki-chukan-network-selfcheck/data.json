@@ -6,17 +6,17 @@
   "title": "情報ネットワーク工学 ・ ② セルフチェック(Moodle そのまま)",
   "subtitle": "Moodle セルフチェック50問を元の形のまま。授業の回ごとに並べ直し",
   "eyebrow": "情報ネットワーク工学 ・ 後期中間試験(12/11) ・ ②",
-  "description": "第1〜5回の Moodle セルフチェック50問を、元の形のまま出します。授業の回ごとに、その回までに習った内容で解ける問題を集め直しました(Moodle の回の分け方とは違います)。まずここで穴を見つけてください。表面だけ変えた類題は④、全回を混ぜた総合ミックスは⑤です。範囲は第5回 p.31(7章の演習7.4)まで。",
-  "storageKey": "ine_chukan_selfcheck_v4",
+  "description": "第1〜5回の Moodle セルフチェック50問を、元の形のまま出します(第5回は2026修正版に差し替え済み)。授業の回ごとに、その回までに習った内容で解ける問題を集め直しました(Moodle の回の分け方とは違います)。まずここで穴を見つけてください。表面だけ変えた類題は④、全回を混ぜた総合ミックスは⑤です。範囲は第5回 p.31(7章の演習7.4)まで。",
+  "storageKey": "ine_chukan_selfcheck_v5",
   "pointsPerQ": 100,
   "katex": false,
   "tip": "各問はタップで即採点&一行解説。略語の正式名称は【1語ずつ順に選ぶ】: 頭文字が同じ別の単語の中から、1語目、2語目…と選びます。1語でも間違えたら不正解(赤い語が直す所)。間違えた略語は紙にも書き直すと本番に強くなります。解説の末尾の[A3]などは出題ヒント番号。間違えた問題は数問あけて、次の日にもう一度。",
-  "footer": "出典: 第1〜5回講義資料(森川先生)、Moodle セルフチェック第1〜5回の正解。(資料外)と付いた所は資料に無く、Moodle正解または一般知識で確定。",
+  "footer": "出典: 第1〜5回講義資料(森川先生)、Moodle セルフチェック第1〜5回の正解(第5回は2026修正版・10/10で正解確認済み)。(資料外)と付いた所は資料に無く、Moodle正解または一般知識で確定。",
   "sections": [
     {
       "id": "s1",
       "no": "01",
-      "title": "授業第1回の範囲(Moodle そのまま・11問)",
+      "title": "授業第1回の範囲(Moodle そのまま・6問)",
       "qs": [
         {
           "type": "seq",
@@ -214,188 +214,13 @@
           ],
           "answer": "User Datagram Protocol",
           "note": "User Datagram Protocol(資料外・Moodle正解)。第4層でデータ単位は「データグラム」(第3回 p.14)。×Protocal は綴り違い、Datagram を Data にしない。第1回 Q9。[A2]"
-        },
-        {
-          "type": "seq",
-          "q": "LTE の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "Long",
-              "opts": [
-                "Long",
-                "Line",
-                "Local",
-                "Layer"
-              ]
-            },
-            {
-              "ans": "Term",
-              "opts": [
-                "Term",
-                "Terminal",
-                "Tone",
-                "Time"
-              ]
-            },
-            {
-              "ans": "Evolution",
-              "opts": [
-                "Evolution",
-                "Encryption",
-                "Edge",
-                "Echo"
-              ]
-            }
-          ],
-          "answer": "Long Term Evolution",
-          "note": "Long Term Evolution(資料外・Moodle正解)。第3.9世代、多元接続はOFDMA(第2回 p.4)。Time は似た語、×Evoluton は綴り違い、Advanced は第4世代 LTE-Advanced の語。第5回 Q2。[A4][A2]"
-        },
-        {
-          "type": "seq",
-          "q": "TCP の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "Transmission",
-              "opts": [
-                "Transmission",
-                "Tunnel",
-                "Text",
-                "Twisted"
-              ]
-            },
-            {
-              "ans": "Control",
-              "opts": [
-                "Control",
-                "Clock",
-                "Cache",
-                "Coaxial"
-              ]
-            },
-            {
-              "ans": "Protocol",
-              "opts": [
-                "Protocol",
-                "Packet",
-                "Path",
-                "Point"
-              ]
-            }
-          ],
-          "answer": "Transmission Control Protocol",
-          "note": "Transmission Control Protocol(資料外・Moodle正解)。第4層でデータ単位はセグメント(第3回 p.14)。×Transmision は綴り違い、Transport・Transfer は似た語。第5回 Q4。[A2]"
-        },
-        {
-          "type": "seq",
-          "q": "CATV の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "CAble",
-              "opts": [
-                "CAble",
-                "CHannel",
-                "CArrier",
-                "CEll"
-              ]
-            },
-            {
-              "ans": "TeleVision",
-              "opts": [
-                "TeleVision",
-                "TeleText",
-                "TeleCom",
-                "TeleMetry"
-              ]
-            }
-          ],
-          "answer": "CAble TeleVision",
-          "note": "CAble TeleVision(第5回 p.12。CA・T・V が大文字。Moodleの正解表記)。Community Antenna Television はMoodleで不正解、小文字の cable/Television 版も一致しない。第5回 Q5(間違えた問題)。[A23][A2]"
-        },
-        {
-          "type": "seq",
-          "q": "ITU の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "International",
-              "opts": [
-                "International",
-                "Infrastructure",
-                "Internet",
-                "Impulse"
-              ]
-            },
-            {
-              "ans": "Telecommunication",
-              "opts": [
-                "Telecommunication",
-                "Transmission",
-                "Tunnel",
-                "Time"
-              ]
-            },
-            {
-              "ans": "Union",
-              "opts": [
-                "Union",
-                "Utility",
-                "Uplink",
-                "Unshielded"
-              ]
-            }
-          ],
-          "answer": "International Telecommunication Union",
-          "note": "International Telecommunication Union(資料外・Moodle正解)。Telecommunication は単数形。×Telecommunications は複数形、Unit は似た語。第5回 Q6。[A2]"
-        },
-        {
-          "type": "seq",
-          "q": "DoS の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "Denial",
-              "opts": [
-                "Denial",
-                "Delivery",
-                "Directory",
-                "Dynamic"
-              ]
-            },
-            {
-              "ans": "of",
-              "opts": [
-                "of",
-                "on",
-                "or",
-                "off"
-              ]
-            },
-            {
-              "ans": "Service",
-              "opts": [
-                "Service",
-                "Shielded",
-                "Switch",
-                "Subscriber"
-              ]
-            },
-            {
-              "ans": "attack",
-              "opts": [
-                "attack",
-                "access",
-                "alarm",
-                "array"
-              ]
-            }
-          ],
-          "answer": "Denial of Service attack",
-          "note": "Denial of Service attack(資料外。Moodleは attack 付きが正解で、付けないと不正解)。×Servise は綴り違い、Distributed は DDoS の語。第5回 Q7(間違えた問題)。[C8][A2]"
         }
       ]
     },
     {
       "id": "s2",
       "no": "02",
-      "title": "授業第2回の範囲(Moodle そのまま・19問)",
+      "title": "授業第2回の範囲(Moodle そのまま・14問)",
       "qs": [
         {
           "type": "single",
@@ -666,133 +491,6 @@
             "FM"
           ],
           "note": "アナログ変調=AM(振幅)・FM(周波数)・PM(位相)(第2回 p.14)。PCMは符号化、QAMはディジタル変調(第3回 p.5)。[A31]"
-        },
-        {
-          "type": "single",
-          "q": "携帯電話のGSM方式は、どの世代に分類されますか。",
-          "opts": [
-            "第2世代",
-            "第3世代",
-            "第5世代",
-            "第4世代",
-            "第1世代"
-          ],
-          "ans": "第2世代",
-          "note": "GSM・PDC・IS-95は第2世代(TDMA/CDMA)。W-CDMAは第3世代、LTEは第3.9世代(第2回 p.4 表1.1)。[A4]"
-        },
-        {
-          "type": "seq",
-          "q": "FDMA の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "Frequency",
-              "opts": [
-                "Frequency",
-                "Firewall",
-                "Filter",
-                "Full"
-              ]
-            },
-            {
-              "ans": "Division",
-              "opts": [
-                "Division",
-                "Device",
-                "Directory",
-                "Distributed"
-              ]
-            },
-            {
-              "ans": "Multiple",
-              "opts": [
-                "Multiple",
-                "Message",
-                "Mail",
-                "Media"
-              ]
-            },
-            {
-              "ans": "Access",
-              "opts": [
-                "Access",
-                "Address",
-                "Algorithm",
-                "Adapter"
-              ]
-            }
-          ],
-          "answer": "Frequency Division Multiple Access",
-          "note": "Frequency Division Multiple Access(周波数分割多元接続。第2回 p.5。Moodleは各語頭大文字)。Time は TDMA、×Acces は綴り違い。第5回 Q3。[A3][A2]"
-        },
-        {
-          "type": "single",
-          "q": "インターネットのもととなったといわれているアメリカ国防省のネットワークの名称はどれですか。",
-          "opts": [
-            "GlobalNet",
-            "CERN",
-            "NFSNET",
-            "WIDE",
-            "ARPANET"
-          ],
-          "ans": "ARPANET",
-          "note": "1969年 ARPANET(アメリカ)がインターネットの始まり(第2回 p.7 赤字)。WIDEは1988年の日本のプロジェクト、CERNはMosaic(WWWブラウザ)の所属。[A5]"
-        },
-        {
-          "type": "seq",
-          "q": "TDMA の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
-          "parts": [
-            {
-              "ans": "Time",
-              "opts": [
-                "Time",
-                "Television",
-                "Trunk",
-                "Throughput"
-              ]
-            },
-            {
-              "ans": "Division",
-              "opts": [
-                "Division",
-                "Dynamic",
-                "Directory",
-                "Device"
-              ]
-            },
-            {
-              "ans": "Multiple",
-              "opts": [
-                "Multiple",
-                "Modulation",
-                "Metric",
-                "Mail"
-              ]
-            },
-            {
-              "ans": "Access",
-              "opts": [
-                "Access",
-                "Application",
-                "Analog",
-                "Array"
-              ]
-            }
-          ],
-          "answer": "Time Division Multiple Access",
-          "note": "Time Division Multiple Access(時分割多元接続。第2回 p.5)。Code は CDMA、×Acces は綴り違い、Divisional は語尾違い。第5回 Q10。[A3][A2]"
-        },
-        {
-          "type": "single",
-          "q": "インターネットの中核をなす技術として適切なのはどれですか。",
-          "opts": [
-            "WWW",
-            "ADSL",
-            "LAN",
-            "TCP/IP",
-            "FTTH"
-          ],
-          "ans": "TCP/IP",
-          "note": "インターネットの基礎技術=TCP/IP・UDP/IP・OSI参照モデル(第2回 p.7 赤字太字)。WWWはブラウザ側、ADSL・FTTHは回線、LANは範囲の名前。[A5]"
         }
       ]
     },
@@ -1134,6 +832,219 @@
             "CATV"
           ],
           "note": "ISDNは2024年1月、ADSLは2024年3月にサービス終了済み(第5回 p.7-8, p.10)。移行先はFTTH・CATV・WiMAX2等。※確信度低め→06に類題あり。[A22][A21]"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "no": "05",
+      "title": "授業第5回の範囲(Moodle 2026修正版・10問)",
+      "qs": [
+        {
+          "type": "single",
+          "q": "ISDNのBチャネル1本の基本的な通信速度(ISDNの実際の伝送速度)として適切なのはどれですか。",
+          "opts": [
+            "128 Mbps",
+            "64 kbps",
+            "32 kbps",
+            "256 kbps",
+            "128 kbps"
+          ],
+          "ans": "64 kbps",
+          "note": "ISDNのBチャネル1本=64 kbps(基本インターフェース 2B+D なら B2本で128 kbps)。Mbps や 128 kbps は引っかけ。(第5回 2026修正版 Q1)"
+        },
+        {
+          "type": "single",
+          "q": "ISDNの基本インターフェースのチャネル表現として正しいのはどれですか。",
+          "opts": [
+            "2B+D",
+            "23B+D",
+            "2B+2D",
+            "2D+B",
+            "64B+32D"
+          ],
+          "ans": "2B+D",
+          "note": "基本インターフェース=2B+D(Bチャネル2本+Dチャネル1本)。23B+D は一次群速度インターフェース。(第5回 2026修正版 Q2)"
+        },
+        {
+          "type": "multi",
+          "q": "光ケーブルで用いられるネットワーク規格に該当する項目はどれですか。(全て選ぶ)",
+          "opts": [
+            "10BASE-F",
+            "100BASE-TX",
+            "1000BASE-SX",
+            "10BASE-T",
+            "FDDI"
+          ],
+          "ans": [
+            "10BASE-F",
+            "1000BASE-SX",
+            "FDDI"
+          ],
+          "note": "光ファイバー=10BASE-F・1000BASE-SX・FDDI。10BASE-T・100BASE-TX は末尾が T=ツイストペア(UTP)(第5回 p.18-22)。Moodle採点で正解確認済み。(第5回 2026修正版 Q3)"
+        },
+        {
+          "type": "seq",
+          "q": "UTP の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
+          "parts": [
+            {
+              "ans": "Unshielded",
+              "opts": [
+                "Unshielded",
+                "Unicast",
+                "Universal",
+                "Unified"
+              ]
+            },
+            {
+              "ans": "Twisted",
+              "opts": [
+                "Twisted",
+                "Terminal",
+                "Token",
+                "Tunnel"
+              ]
+            },
+            {
+              "ans": "Pair",
+              "opts": [
+                "Pair",
+                "Packet",
+                "Port",
+                "Protocol"
+              ]
+            }
+          ],
+          "answer": "Unshielded Twisted Pair",
+          "note": "Unshielded Twisted Pair(シールドなしより対線。外部雑音に弱い。第5回 p.18)。STP は Shielded で雑音に強い。(第5回 2026修正版 Q4)"
+        },
+        {
+          "type": "single",
+          "q": "LANケーブルの一般的な最大伝送距離として適切なのはどれですか。",
+          "opts": [
+            "200 [m]",
+            "500 [m]",
+            "1 [km]",
+            "50 [m]",
+            "100 [m]"
+          ],
+          "ans": "100 [m]",
+          "note": "UTPのLANケーブル(10BASE-T・100BASE-TX・1000BASE-T など)は最大100 m(第5回 p.19)。(第5回 2026修正版 Q5)"
+        },
+        {
+          "type": "seq",
+          "q": "UDP の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
+          "parts": [
+            {
+              "ans": "User",
+              "opts": [
+                "User",
+                "Unicast",
+                "Universal",
+                "Uplink"
+              ]
+            },
+            {
+              "ans": "Datagram",
+              "opts": [
+                "Datagram",
+                "Data",
+                "Digital",
+                "Downlink"
+              ]
+            },
+            {
+              "ans": "Protocol",
+              "opts": [
+                "Protocol",
+                "Packet",
+                "Port",
+                "Process"
+              ]
+            }
+          ],
+          "answer": "User Datagram Protocol",
+          "note": "User Datagram Protocol(コネクションレス型のトランスポート層プロトコル。TCP は Transmission Control Protocol)。(第5回 2026修正版 Q6)"
+        },
+        {
+          "type": "single",
+          "q": "xDSLに該当しない形式はどれですか。",
+          "opts": [
+            "HDSL",
+            "SDSL",
+            "ADSL",
+            "ZDSL",
+            "VDSL"
+          ],
+          "ans": "ZDSL",
+          "note": "xDSL=VDSL・ADSL・HDSL・SDSL(図6.14、第5回 p.8)。ZDSL という方式は無い。(第5回 2026修正版 Q7)"
+        },
+        {
+          "type": "single",
+          "q": "ISDNの端末装置の名称はどれですか。",
+          "opts": [
+            "ONU",
+            "DSU",
+            "ケーブルモデム",
+            "ADSLモデム",
+            "STB"
+          ],
+          "ans": "DSU",
+          "note": "ISDN=DSU(Digital Service Unit)。ONU=光(FTTH)、ケーブルモデム/STB=CATV、ADSLモデム=ADSL。第4回 Q9と同じ組み合わせ。(第5回 2026修正版 Q8)"
+        },
+        {
+          "type": "multi",
+          "q": "ベーシック手順のフォーマットに関連する項目はどれですか。(全て選ぶ)",
+          "opts": [
+            "ETX(テキスト終了,End of TeXt)",
+            "テキスト",
+            "STX(テキスト開始,Start of TeXt)",
+            "SOH(ヘッディング開始,Start Of Heading)",
+            "ヘッディング"
+          ],
+          "ans": [
+            "ETX(テキスト終了,End of TeXt)",
+            "テキスト",
+            "STX(テキスト開始,Start of TeXt)",
+            "SOH(ヘッディング開始,Start Of Heading)",
+            "ヘッディング"
+          ],
+          "note": "ベーシック手順のフレーム=SOH → ヘッディング → STX → テキスト → ETX(→ BCC)。選択肢5つ全部が当てはまる。Moodle採点で正解確認済み。(第5回 2026修正版 Q9)"
+        },
+        {
+          "type": "seq",
+          "q": "STP の正式名称は?<br><span style=\"font-size:.82em;color:var(--muted)\">1語ずつ、順に選ぶ</span>",
+          "parts": [
+            {
+              "ans": "Shielded",
+              "opts": [
+                "Shielded",
+                "Simple",
+                "Switched",
+                "Serial"
+              ]
+            },
+            {
+              "ans": "Twisted",
+              "opts": [
+                "Twisted",
+                "Terminal",
+                "Token",
+                "Tunnel"
+              ]
+            },
+            {
+              "ans": "Pair",
+              "opts": [
+                "Pair",
+                "Packet",
+                "Port",
+                "Protocol"
+              ]
+            }
+          ],
+          "answer": "Shielded Twisted Pair",
+          "note": "Shielded Twisted Pair(シールドありより対線。外部雑音に強い。第5回 p.18)。UTP は Unshielded。(第5回 2026修正版 Q10)"
         }
       ]
     }
