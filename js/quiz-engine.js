@@ -149,6 +149,26 @@ section>.q.q-num,section>.q.q-fc,section>.q:has(.katex),section>.q:has(.num-svg)
 let _data, _sections, _storageKey, _state = {};
 const _seqOrder = {}; // 1語ずつ選ぶ問題の選択肢の並び(画面を開いている間だけ保つ)
 const _fcFlipped = {}; // 単語帳の表裏。保存しない（再読み込みで必ず表に戻る）
+// 略語の発音ボタン(data.speak が true のテストだけ。ブラウザの音声合成で読み上げる)
+const SAY_WORD = {LAN:'lan',MAC:'mack',PON:'pon',SINET:'sy net',SIP:'sip',DoS:'doss',VoIP:'voyp',WEP:'wep',QAM:'kwam',WWW:'double u double u double u',FDDI:'F D D I',CATV:'C A T V'};
+function sayText(abbr) {
+  if (q_say_override(abbr)) return q_say_override(abbr);
+  return abbr.split('/').map(p => /^[A-Z0-9]+$/.test(p) ? p.split('').join(' ') : p).join(', ');
+}
+function q_say_override(abbr) { return SAY_WORD[abbr] || ''; }
+window.sayAbbr = function (abbr) {
+  if (!window.speechSynthesis) { alert('このブラウザは音声読み上げに対応していません'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(sayText(abbr));
+  u.lang = 'en-US'; u.rate = 0.85;
+  speechSynthesis.speak(u);
+};
+function speakBtn(q) {
+  if (!_data.speak || typeof q.q !== 'string') return '';
+  const m = q.q.match(/<b>([A-Za-z0-9\/]+)<\/b>/);
+  if (!m) return '';
+  return ` <button type="button" class="btn ghost" style="padding:2px 10px;font-size:.8rem;vertical-align:middle" title="発音を聞く" onclick="sayAbbr('${m[1]}')">🔊 発音</button>`;
+}
 
 function getQ(secId, key) {
   const sec = _sections.find(s => s.id === secId);
@@ -307,7 +327,7 @@ function buildQuestion(q, qi, key, secId) {
   div.id = `q_${key}`;
 
   const isNum = q.type === 'numeric';
-  let inner = `<div class="q-top"><span class="qn">Q${qi + 1}</span><div class="q-body">${isNum ? '<div class="num-cols"><div class="num-main">' : ''}${q.q != null ? `<div class="prompt">${q.q}</div>` : ''}${q.ref ? `<div class="q-ref">${q.ref}</div>` : ''}${(!isNum && q.svg) ? `<div class="num-svg">${q.svg}</div>` : ''}`;
+  let inner = `<div class="q-top"><span class="qn">Q${qi + 1}</span><div class="q-body">${isNum ? '<div class="num-cols"><div class="num-main">' : ''}${q.q != null ? `<div class="prompt">${q.q}${speakBtn(q)}</div>` : ''}${q.ref ? `<div class="q-ref">${q.ref}</div>` : ''}${(!isNum && q.svg) ? `<div class="num-svg">${q.svg}</div>` : ''}`;
 
   if (q.type === 'single') {
     inner += `<div class="opts">`;
